@@ -68,7 +68,7 @@ jobs:
         working-directory: mobile/android
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest --no-daemon
+          ./gradlew :app:testDebugUnitTest --no-daemon
       - name: Rename release APK artifacts
         working-directory: mobile/build/app/outputs/flutter-apk
         run: |
