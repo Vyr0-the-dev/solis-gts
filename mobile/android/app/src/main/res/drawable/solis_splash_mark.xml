@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Crisp vector Monolith 5x5 dot-matrix mark padded strictly inside Android 12/13's 288dp safe circular zone -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+
+    <!-- Matte dark anthracite squircle centered at (144,144), size 92x92 (well inside 160dp Android 12 safe circle) -->
+    <path
+        android:fillColor="#181A1F"
+        android:strokeColor="#2E323B"
+        android:strokeWidth="1.8"
+        android:pathData="M118,98 L170,98 C181,98 190,107 190,118 L190,170 C190,181 181,190 170,190 L118,190 C107,190 98,181 98,170 L98,118 C98,107 107,98 118,98 Z" />
+
+    <!-- Row 0 (4 crisp white dots + 1 SOLIS vermilion #FF3B1F top-right dot) -->
+    <path android:fillColor="#F4F5F8" android:pathData="M118,118 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path android:fillColor="#F4F5F8" android:pathData="M131,118 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path android:fillColor="#F4F5F8" android:pathData="M144,118 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path android:fillColor="#F4F5F8" android:pathData="M157,118 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path android:fillColor="#FF3B1F" android:pathData="M170,118 m-4.0,0 a4.0,4.0 0 1,0 8.0,0 a4.0,4.0 0 1,0 -8.0,0" />
+
+    <!-- Row 1 -->
+    <path android:fillColor="#F4F5F8" android:pathData="M118,131 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path android:fillColor="#F4F5F8" android:pathData="M131,131 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path android:fillColor="#F4F5F8" android:pathData="M144,131 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path android:fillColor="#F4F5F8" android:pathData="M157,131 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path android:fillColor="#F4F5F8" android:pathData="M170,131 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+
+    <!-- Row 2 -->
+    <path android:fillColor="#F4F5F8" android:pathData="M118,144 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path android:fillColor="#F4F5F8" android:pathData="M131,144 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path android:fillColor="#F4F5F8" android:pathData="M144,144 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path android:fillColor="#F4F5F8" android:pathData="M157,144 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path android:fillColor="#F4F5F8" android:pathData="M170,144 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+
+    <!-- Row 3 -->
+    <path android:fillColor="#F4F5F8" android:pathData="M118,157 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path android:fillColor="#F4F5F8" android:pathData="M131,157 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path android:fillColor="#F4F5F8" android:pathData="M144,157 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path android:fillColor="#F4F5F8" android:pathData="M157,157 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path android:fillColor="#F4F5F8" android:pathData="M170,157 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+
+    <!-- Row 4 -->
+    <path android:fillColor="#F4F5F8" android:pathData="M118,170 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path android:fillColor="#F4F5F8" android:pathData="M131,170 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path android:fillColor="#F4F5F8" android:pathData="M144,170 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path android:fillColor="#F4F5F8" android:pathData="M157,170 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+    <path android:fillColor="#F4F5F8" android:pathData="M170,170 m-3.6,0 a3.6,3.6 0 1,0 7.2,0 a3.6,3.6 0 1,0 -7.2,0" />
+</vector>

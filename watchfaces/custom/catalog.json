@@ -1,0 +1,304 @@
+{
+  "schemaVersion": 1,
+  "device": "WA22GTSA",
+  "firmware": "RH303LDV002985",
+  "compressionMode": 2,
+  "watchfaces": [
+    {
+      "snNo": 15728641,
+      "snNoHex": "0x00F00001",
+      "name": "Banksy Cleaner",
+      "file": "Banksy Cleaner/Banksy_Cleaner.bin",
+      "preview": "Banksy Cleaner/preview.png",
+      "builder": "watchfaces/builders/build_banksy_cleaner.py"
+    },
+    {
+      "snNo": 15728642,
+      "snNoHex": "0x00F00002",
+      "name": "Digital Sport",
+      "file": "Digital Sport/Digital_Sport.bin",
+      "preview": "Digital Sport/preview.png",
+      "builder": "watchfaces/builders/build_retro_digital.py"
+    },
+    {
+      "snNo": 15728643,
+      "snNoHex": "0x00F00003",
+      "name": "FeazOS",
+      "file": "FeazOS/FeazOS.bin",
+      "preview": "FeazOS/preview.png",
+      "builder": "watchfaces/builders/build_feaz_os.py"
+    },
+    {
+      "snNo": 15728644,
+      "snNoHex": "0x00F00004",
+      "name": "G3 Digital",
+      "file": "G3 Digital/G3_Digital.bin",
+      "preview": "G3 Digital/preview.png",
+      "builder": "watchfaces/builders/build_g3_digital.py"
+    },
+    {
+      "snNo": 15728645,
+      "snNoHex": "0x00F00005",
+      "name": "Minimal Watchface",
+      "file": "Minimal Watchface/Minimal_Watchface.bin",
+      "preview": "Minimal Watchface/Minimal_Watchface_preview.png",
+      "builder": "watchfaces/builders/build_minimal_v8.py"
+    },
+    {
+      "snNo": 15728646,
+      "snNoHex": "0x00F00006",
+      "name": "Mono Split",
+      "file": "Mono Split/Mono_Split.bin",
+      "preview": "Mono Split/preview.png",
+      "builder": "watchfaces/builders/build_mono_split.py"
+    },
+    {
+      "snNo": 15728647,
+      "snNoHex": "0x00F00007",
+      "name": "Lunar Depth",
+      "file": "Lunar Depth/Lunar_Depth.bin",
+      "preview": "Lunar Depth/preview.png",
+      "builder": "watchfaces/builders/build_lunar_depth.py"
+    },
+    {
+      "snNo": 15728648,
+      "snNoHex": "0x00F00008",
+      "name": "Nocturne Editorial",
+      "file": "Nocturne Editorial/Nocturne_Editorial.bin",
+      "preview": "Nocturne Editorial/preview.png",
+      "builder": "watchfaces/builders/build_nocturne_editorial.py"
+    },
+    {
+      "snNo": 15728649,
+      "snNoHex": "0x00F00009",
+      "name": "Nothing Dot",
+      "file": "Nothing Dot/Nothing_Dot.bin",
+      "preview": "Nothing Dot/preview.png",
+      "builder": "watchfaces/builders/build_nothing_dot.py"
+    },
+    {
+      "snNo": 15728650,
+      "snNoHex": "0x00F0000A",
+      "name": "Sumi-e Depth",
+      "file": "Sumi-e Depth/Sumi-e_Depth.bin",
+      "preview": "Sumi-e Depth/preview.png",
+      "builder": "watchfaces/builders/build_sumie_depth.py"
+    },
+    {
+      "snNo": 15728651,
+      "snNoHex": "0x00F0000B",
+      "name": "Cartier Santos",
+      "file": "Cartier Santos/Cartier_Santos.bin",
+      "preview": "Cartier Santos/preview.png",
+      "builder": "watchfaces/builders/build_cartier_santos.py"
+    },
+    {
+      "snNo": 15728652,
+      "snNoHex": "0x00F0000C",
+      "name": "Glashutte Seventies",
+      "file": "Glashutte Seventies/Glashutte_Seventies.bin",
+      "preview": "Glashutte Seventies/preview.png",
+      "builder": "watchfaces/builders/build_glashutte_seventies.py"
+    },
+    {
+      "snNo": 15728653,
+      "snNoHex": "0x00F0000D",
+      "name": "Apple Flux",
+      "file": "Apple Flux/Apple_Flux.bin",
+      "preview": "Apple Flux/preview.png",
+      "builder": "watchfaces/builders/build_apple_flux.py"
+    },
+    {
+      "snNo": 15728657,
+      "snNoHex": "0x00F00011",
+      "name": "Chrono Oscilloscope",
+      "file": "Chrono Oscilloscope/Chrono_Oscilloscope.bin",
+      "preview": "Chrono Oscilloscope/preview.png",
+      "builder": "watchfaces/builders/build_chrono_oscilloscope.py"
+    },
+    {
+      "snNo": 15728658,
+      "snNoHex": "0x00F00012",
+      "name": "Open Heart Tourbillon",
+      "file": "Open Heart Tourbillon/Open_Heart_Tourbillon.bin",
+      "preview": "Open Heart Tourbillon/preview.png",
+      "builder": "watchfaces/builders/build_open_heart_tourbillon.py"
+    },
+    {
+      "snNo": 15728659,
+      "snNoHex": "0x00F00013",
+      "name": "Aurora Depth",
+      "file": "Aurora Depth/Aurora_Depth.bin",
+      "preview": "Aurora Depth/preview.png",
+      "builder": "watchfaces/builders/build_aurora_horizon.py"
+    },
+    {
+      "snNo": 15728660,
+      "snNoHex": "0x00F00014",
+      "name": "Midnight Campfire",
+      "file": "Midnight Campfire/Midnight_Campfire.bin",
+      "preview": "Midnight Campfire/preview.png",
+      "builder": "watchfaces/builders/build_pixel_campfire.py"
+    },
+    {
+      "snNo": 15728661,
+      "snNoHex": "0x00F00015",
+      "name": "Ronin Sakura",
+      "file": "Ronin Sakura/Ronin_Sakura.bin",
+      "preview": "Ronin Sakura/preview.png",
+      "builder": "watchfaces/builders/build_pixel_samurai.py"
+    },
+    {
+      "snNo": 15728662,
+      "snNoHex": "0x00F00016",
+      "name": "Pool Relax",
+      "file": "Pool Relax/Pool_Relax.bin",
+      "preview": "Pool Relax/preview.png",
+      "builder": "watchfaces/builders/build_pool_relax.py"
+    },
+    {
+      "snNo": 15728663,
+      "snNoHex": "0x00F00017",
+      "name": "Spaceman",
+      "file": "Spaceman/Spaceman.bin",
+      "preview": "Spaceman/preview.png",
+      "builder": "watchfaces/builders/build_spaceman.py"
+    },
+    {
+      "snNo": 15728664,
+      "snNoHex": "0x00F00018",
+      "name": "Cartier Geneve",
+      "file": "Cartier Geneve/Cartier_Geneve.bin",
+      "preview": "Cartier Geneve/preview.png",
+      "builder": "watchfaces/builders/build_wfb_ports.py"
+    },
+    {
+      "snNo": 15728665,
+      "snNoHex": "0x00F00019",
+      "name": "Cronografo AWU",
+      "file": "Cronografo AWU/Cronografo_AWU.bin",
+      "preview": "Cronografo AWU/preview.png",
+      "builder": "watchfaces/builders/build_wfb_ports.py"
+    },
+    {
+      "snNo": 15728666,
+      "snNoHex": "0x00F0001A",
+      "name": "Mickey Watch",
+      "file": "Mickey Watch/Mickey_Watch.bin",
+      "preview": "Mickey Watch/preview.png",
+      "builder": "watchfaces/builders/build_wfb_ports.py"
+    },
+    {
+      "snNo": 15728667,
+      "snNoHex": "0x00F0001B",
+      "name": "NTD Nexus",
+      "file": "NTD Nexus/NTD_Nexus.bin",
+      "preview": "NTD Nexus/preview.png",
+      "builder": "watchfaces/builders/build_wfb_ports.py"
+    },
+    {
+      "snNo": 15728668,
+      "snNoHex": "0x00F0001C",
+      "name": "VRL Tactical",
+      "file": "VRL Tactical/VRL_Tactical.bin",
+      "preview": "VRL Tactical/preview.png",
+      "builder": "watchfaces/builders/build_wfb_ports.py"
+    },
+    {
+      "snNo": 15728669,
+      "snNoHex": "0x00F0001D",
+      "name": "Mountain Sunset",
+      "file": "Mountain Sunset/Mountain_Sunset.bin",
+      "preview": "Mountain Sunset/preview.png",
+      "builder": "watchfaces/builders/build_wfb_ports.py"
+    },
+    {
+      "snNo": 15728670,
+      "snNoHex": "0x00F0001E",
+      "name": "Chronos Arc",
+      "file": "Chronos Arc/Chronos_Arc.bin",
+      "preview": "Chronos Arc/preview.png",
+      "builder": "watchfaces/builders/build_chronos_collection.py"
+    },
+    {
+      "snNo": 15728671,
+      "snNoHex": "0x00F0001F",
+      "name": "Minimal Pill",
+      "file": "Minimal Pill/Minimal_Pill.bin",
+      "preview": "Minimal Pill/preview.png",
+      "builder": "watchfaces/builders/build_editorial_trio.py"
+    },
+    {
+      "snNo": 15728672,
+      "snNoHex": "0x00F00020",
+      "name": "Orbit Dual",
+      "file": "Orbit Dual/Orbit_Dual.bin",
+      "preview": "Orbit Dual/preview.png",
+      "builder": "watchfaces/builders/build_editorial_trio.py"
+    },
+    {
+      "snNo": 15728673,
+      "snNoHex": "0x00F00021",
+      "name": "Chronos Gold",
+      "file": "Chronos Gold/Chronos_Gold.bin",
+      "preview": "Chronos Gold/preview.png",
+      "builder": "watchfaces/builders/build_chronos_collection.py"
+    },
+    {
+      "snNo": 15728675,
+      "snNoHex": "0x00F00023",
+      "name": "Chronos Mint",
+      "file": "Chronos Mint/Chronos_Mint.bin",
+      "preview": "Chronos Mint/preview.png",
+      "builder": "watchfaces/builders/build_chronos_collection.py"
+    },
+    {
+      "snNo": 15728676,
+      "snNoHex": "0x00F00024",
+      "name": "Sage Copper",
+      "file": "Sage Copper/Sage_Copper.bin",
+      "preview": "Sage Copper/preview.png",
+      "builder": "watchfaces/builders/build_jl_picks.py"
+    },
+    {
+      "snNo": 15728677,
+      "snNoHex": "0x00F00025",
+      "name": "Layered Mint",
+      "file": "Layered Mint/Layered_Mint.bin",
+      "preview": "Layered Mint/preview.png",
+      "builder": "watchfaces/builders/build_jl_picks.py"
+    },
+    {
+      "snNo": 15728678,
+      "snNoHex": "0x00F00026",
+      "name": "Midnight Mist",
+      "file": "Midnight Mist/Midnight_Mist.bin",
+      "preview": "Midnight Mist/preview.png",
+      "builder": "watchfaces/builders/build_jl_picks.py"
+    },
+    {
+      "snNo": 15728679,
+      "snNoHex": "0x00F00027",
+      "name": "Retro Palms",
+      "file": "Retro Palms/Retro_Palms.bin",
+      "preview": "Retro Palms/preview.png",
+      "builder": "watchfaces/builders/build_jl_picks.py"
+    },
+    {
+      "snNo": 15728680,
+      "snNoHex": "0x00F00028",
+      "name": "Blossom Type",
+      "file": "Blossom Type/Blossom_Type.bin",
+      "preview": "Blossom Type/preview.png",
+      "builder": "watchfaces/builders/build_jl_picks.py"
+    },
+    {
+      "snNo": 15728681,
+      "snNoHex": "0x00F00029",
+      "name": "Misty Pines",
+      "file": "Misty Pines/Misty_Pines.bin",
+      "preview": "Misty Pines/preview.png",
+      "builder": "watchfaces/builders/build_jl_picks.py"
+    }
+  ]
+}

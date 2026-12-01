@@ -1,0 +1,488 @@
+import 'dart:convert';
+
+class StepHourlyRecord {
+  const StepHourlyRecord({
+    required this.dateKey,
+    required this.hour,
+    required this.steps,
+    required this.calories,
+    required this.distanceKm,
+  });
+
+  final String dateKey; // YYYYMMDD
+  final int hour; // 0..23
+  final int steps;
+  final double calories;
+  final double distanceKm;
+
+  factory StepHourlyRecord.fromMap(Map<String, dynamic> map) => StepHourlyRecord(
+        dateKey: map['dateKey'] as String? ?? map['date_key'] as String? ?? '',
+        hour: (map['hour'] as num?)?.toInt() ?? 0,
+        steps: (map['steps'] as num?)?.toInt() ?? 0,
+        calories: (map['calories'] as num?)?.toDouble() ?? 0.0,
+        distanceKm: (map['distanceKm'] as num? ?? map['distance_km'] as num?)?.toDouble() ?? 0.0,
+      );
+
+  Map<String, dynamic> toNativeMap() => {
+        'dateKey': dateKey,
+        'hour': hour,
+        'steps': steps,
+        'calories': calories,
+        'distanceKm': distanceKm,
+      };
+}
+
+class HrSampleRecord {
+  const HrSampleRecord({
+    required this.dateKey,
+    required this.minuteOfDay,
+    required this.bpm,
+  });
+
+  final String dateKey;
+  final int minuteOfDay; // 0..1439
+  final int bpm;
+
+  factory HrSampleRecord.fromMap(Map<String, dynamic> map) => HrSampleRecord(
+        dateKey: map['dateKey'] as String? ?? map['date_key'] as String? ?? '',
+        minuteOfDay: (map['minuteOfDay'] as num? ?? map['minute_of_day'] as num?)?.toInt() ?? 0,
+        bpm: (map['bpm'] as num?)?.toInt() ?? 0,
+      );
+
+  Map<String, dynamic> toNativeMap() => {
+        'dateKey': dateKey,
+        'minuteOfDay': minuteOfDay,
+        'bpm': bpm,
+      };
+}
+
+class SleepSegment {
+  const SleepSegment({
+    required this.startMin,
+    required this.endMin,
+    required this.durationMin,
+    required this.stage,
+  });
+
+  final int startMin; // 0..1439
+  final int endMin; // 0..1439
+  final int durationMin;
+  final int stage; // 0=Deep, 1=Light, 2=Awake, 3=REM
+
+  factory SleepSegment.fromMap(Map<String, dynamic> map) => SleepSegment(
+        startMin: (map['startMin'] as num?)?.toInt() ?? 0,
+        endMin: (map['endMin'] as num?)?.toInt() ?? 0,
+        durationMin: (map['durationMin'] as num?)?.toInt() ?? 0,
+        stage: (map['stage'] as num?)?.toInt() ?? 1,
+      );
+
+  Map<String, dynamic> toMap() => {
+        'startMin': startMin,
+        'endMin': endMin,
+        'durationMin': durationMin,
+        'stage': stage,
+      };
+}
+
+class SleepNightRecord {
+  const SleepNightRecord({
+    required this.dateKey,
+    required this.totalMin,
+    required this.deepMin,
+    required this.lightMin,
+    required this.remMin,
+    required this.awakeMin,
+    required this.awakeCount,
+    required this.segments,
+  });
+
+  final String dateKey;
+  final int totalMin; // Deep + Light + REM (excluding awake)
+  final int deepMin;
+  final int lightMin;
+  final int remMin;
+  final int awakeMin;
+  final int awakeCount;
+  final List<SleepSegment> segments;
+
+  /// Evidence-based sleep quality score (0..100) from real duration, Deep %, REM %, and wakeups.
+  int get sleepScore {
+    if (totalMin <= 0) return 0;
+    final durScore = ((totalMin / 450.0).clamp(0.0, 1.0) * 50.0);
+    final deepRatio = deepMin / totalMin;
+    final remRatio = remMin / totalMin;
+    final deepScore = ((deepRatio / 0.22).clamp(0.0, 1.0) * 22.0);
+    final remScore = ((remRatio / 0.20).clamp(0.0, 1.0) * 18.0);
+    final continuity = (10.0 - awakeCount * 2.0 - (awakeMin / 20.0)).clamp(0.0, 10.0);
+    return (durScore + deepScore + remScore + continuity).round().clamp(1, 100);
+  }
+
+  String get bedtimeLabel {
+    if (segments.isEmpty) return '--:--';
+    return formatMinuteOfDay(segments.first.startMin);
+  }
+
+  String get wakeTimeLabel {
+    if (segments.isEmpty) return '--:--';
+    return formatMinuteOfDay(segments.last.endMin);
+  }
+
+  static String formatMinuteOfDay(int min) {
+    final m = ((min % 1440) + 1440) % 1440;
+    final h = (m ~/ 60).toString().padLeft(2, '0');
+    final mm = (m % 60).toString().padLeft(2, '0');
+    return '$h:$mm';
+  }
+
+  factory SleepNightRecord.fromNativeMap(Map<String, dynamic> map) {
+    final rawSegs = (map['segments'] as List?) ?? const [];
+    return SleepNightRecord(
+      dateKey: map['dateKey'] as String? ?? '',
+      totalMin: (map['totalMin'] as num?)?.toInt() ?? 0,
+      deepMin: (map['deepMin'] as num?)?.toInt() ?? 0,
+      lightMin: (map['lightMin'] as num?)?.toInt() ?? 0,
+      remMin: (map['remMin'] as num?)?.toInt() ?? 0,
+      awakeMin: (map['awakeMin'] as num?)?.toInt() ?? 0,
+      awakeCount: (map['awakeCount'] as num?)?.toInt() ?? 0,
+      segments: rawSegs
+          .whereType<Map>()
+          .map((e) => SleepSegment.fromMap(Map<String, dynamic>.from(e)))
+          .toList(),
+    );
+  }
+
+  factory SleepNightRecord.fromDbRow(Map<String, Object?> row) {
+    final rawJson = row['segments_json'] as String? ?? '[]';
+    final decoded = (jsonDecode(rawJson) as List?) ?? const [];
+    return SleepNightRecord(
+      dateKey: row['date_key'] as String? ?? '',
+      totalMin: (row['total_min'] as num?)?.toInt() ?? 0,
+      deepMin: (row['deep_min'] as num?)?.toInt() ?? 0,
+      lightMin: (row['light_min'] as num?)?.toInt() ?? 0,
+      remMin: (row['rem_min'] as num?)?.toInt() ?? 0,
+      awakeMin: (row['awake_min'] as num?)?.toInt() ?? 0,
+      awakeCount: (row['awake_count'] as num?)?.toInt() ?? 0,
+      segments: decoded
+          .whereType<Map>()
+          .map((e) => SleepSegment.fromMap(Map<String, dynamic>.from(e)))
+          .toList(),
+    );
+  }
+
+  Map<String, dynamic> toNativeMap() => {
+        'dateKey': dateKey,
+        'totalMin': totalMin,
+        'deepMin': deepMin,
+        'lightMin': lightMin,
+        'remMin': remMin,
+        'awakeMin': awakeMin,
+        'awakeCount': awakeCount,
+        'segments': segments.map((s) => s.toMap()).toList(),
+      };
+}
+
+class Spo2SampleRecord {
+  const Spo2SampleRecord({
+    required this.dateKey,
+    required this.minuteOfDay,
+    required this.spo2,
+  });
+
+  final String dateKey;
+  final int minuteOfDay;
+  final int spo2;
+
+  factory Spo2SampleRecord.fromMap(Map<String, dynamic> map) => Spo2SampleRecord(
+        dateKey: map['dateKey'] as String? ?? map['date_key'] as String? ?? '',
+        minuteOfDay: (map['minuteOfDay'] as num? ?? map['minute_of_day'] as num?)?.toInt() ?? 0,
+        spo2: (map['spo2'] as num?)?.toInt() ?? 0,
+      );
+
+  Map<String, dynamic> toNativeMap() => {
+        'dateKey': dateKey,
+        'minuteOfDay': minuteOfDay,
+        'spo2': spo2,
+      };
+}
+
+class StressSampleRecord {
+  const StressSampleRecord({
+    required this.dateKey,
+    required this.minuteOfDay,
+    required this.mood,
+    required this.stress,
+    required this.fatigue,
+  });
+
+  final String dateKey;
+  final int minuteOfDay;
+  final int mood; // -1 if unavailable
+  final int stress; // 0..100
+  final int fatigue; // 0..100
+
+  factory StressSampleRecord.fromMap(Map<String, dynamic> map) => StressSampleRecord(
+        dateKey: map['dateKey'] as String? ?? map['date_key'] as String? ?? '',
+        minuteOfDay: (map['minuteOfDay'] as num? ?? map['minute_of_day'] as num?)?.toInt() ?? 0,
+        mood: (map['mood'] as num?)?.toInt() ?? -1,
+        stress: (map['stress'] as num?)?.toInt() ?? -1,
+        fatigue: (map['fatigue'] as num?)?.toInt() ?? -1,
+      );
+}
+
+class HrZoneDistribution {
+  const HrZoneDistribution({
+    required this.z1WarmupSec,
+    required this.z2FatBurnSec,
+    required this.z3AerobicSec,
+    required this.z4AnaerobicSec,
+    required this.z5PeakSec,
+  });
+
+  final int z1WarmupSec;
+  final int z2FatBurnSec;
+  final int z3AerobicSec;
+  final int z4AnaerobicSec;
+  final int z5PeakSec;
+
+  int get totalSec => z1WarmupSec + z2FatBurnSec + z3AerobicSec + z4AnaerobicSec + z5PeakSec;
+}
+
+class WorkoutSessionRecord {
+  const WorkoutSessionRecord({
+    required this.id,
+    required this.sportId,
+    required this.startMs,
+    required this.durationSec,
+    required this.steps,
+    required this.calories,
+    required this.distanceKm,
+    required this.avgHr,
+    required this.maxHr,
+    required this.minHr,
+    required this.paceSec,
+    required this.hrIntervalSec,
+    required this.hrSamples,
+  });
+
+  final String id;
+  final int sportId;
+  final int startMs;
+  final int durationSec;
+  final int steps;
+  final int calories;
+  final double distanceKm;
+  final int avgHr;
+  final int maxHr;
+  final int minHr;
+  final int paceSec;
+  final int hrIntervalSec;
+  final List<int> hrSamples;
+
+  DateTime get startTime => DateTime.fromMillisecondsSinceEpoch(startMs);
+
+  /// Computes real Z1–Z5 HR training zones from watch-recorded `hrSamples` (default max HR 192 BPM).
+  HrZoneDistribution computeHrZones({int maxHrEstimate = 192}) {
+    var z1 = 0;
+    var z2 = 0;
+    var z3 = 0;
+    var z4 = 0;
+    var z5 = 0;
+    final stepSec = hrIntervalSec > 0 ? hrIntervalSec : 10;
+    for (final bpm in hrSamples) {
+      if (bpm <= 30) continue;
+      final ratio = bpm / maxHrEstimate;
+      if (ratio < 0.60) {
+        z1 += stepSec;
+      } else if (ratio < 0.70) {
+        z2 += stepSec;
+      } else if (ratio < 0.80) {
+        z3 += stepSec;
+      } else if (ratio < 0.90) {
+        z4 += stepSec;
+      } else {
+        z5 += stepSec;
+      }
+    }
+    return HrZoneDistribution(
+      z1WarmupSec: z1,
+      z2FatBurnSec: z2,
+      z3AerobicSec: z3,
+      z4AnaerobicSec: z4,
+      z5PeakSec: z5,
+    );
+  }
+
+  factory WorkoutSessionRecord.fromNativeMap(Map<String, dynamic> map) {
+    final rawHr = (map['hrSamples'] as List?) ?? const [];
+    return WorkoutSessionRecord(
+      id: map['id'] as String? ?? '',
+      sportId: (map['sportId'] as num?)?.toInt() ?? 0,
+      startMs: (map['startMs'] as num?)?.toInt() ?? 0,
+      durationSec: (map['durationSec'] as num?)?.toInt() ?? 0,
+      steps: (map['steps'] as num?)?.toInt() ?? 0,
+      calories: (map['calories'] as num?)?.toInt() ?? 0,
+      distanceKm: (map['distanceKm'] as num?)?.toDouble() ?? 0.0,
+      avgHr: (map['avgHr'] as num?)?.toInt() ?? 0,
+      maxHr: (map['maxHr'] as num?)?.toInt() ?? 0,
+      minHr: (map['minHr'] as num?)?.toInt() ?? 0,
+      paceSec: (map['paceSec'] as num?)?.toInt() ?? 0,
+      hrIntervalSec: (map['hrIntervalSec'] as num?)?.toInt() ?? 10,
+      hrSamples: rawHr.whereType<num>().map((e) => e.toInt()).toList(),
+    );
+  }
+
+  factory WorkoutSessionRecord.fromDbRow(Map<String, Object?> row) {
+    final rawJson = row['hr_samples_json'] as String? ?? '[]';
+    final decoded = (jsonDecode(rawJson) as List?) ?? const [];
+    return WorkoutSessionRecord(
+      id: row['id'] as String? ?? '',
+      sportId: (row['sport_id'] as num?)?.toInt() ?? 0,
+      startMs: (row['start_ms'] as num?)?.toInt() ?? 0,
+      durationSec: (row['duration_sec'] as num?)?.toInt() ?? 0,
+      steps: (row['steps'] as num?)?.toInt() ?? 0,
+      calories: (row['calories'] as num?)?.toInt() ?? 0,
+      distanceKm: (row['distance_km'] as num?)?.toDouble() ?? 0.0,
+      avgHr: (row['avg_hr'] as num?)?.toInt() ?? 0,
+      maxHr: (row['max_hr'] as num?)?.toInt() ?? 0,
+      minHr: (row['min_hr'] as num?)?.toInt() ?? 0,
+      paceSec: (row['pace_sec'] as num?)?.toInt() ?? 0,
+      hrIntervalSec: (row['hr_interval_sec'] as num?)?.toInt() ?? 10,
+      hrSamples: decoded.whereType<num>().map((e) => e.toInt()).toList(),
+    );
+  }
+
+  Map<String, dynamic> toNativeMap(String sportName) => {
+        'id': id,
+        'sportId': sportId,
+        'sportName': sportName,
+        'startMs': startMs,
+        'durationSec': durationSec,
+        'steps': steps,
+        'calories': calories,
+        'distanceKm': distanceKm,
+      };
+}
+
+class LiveWorkoutTelemetry {
+  const LiveWorkoutTelemetry({
+    required this.sportId,
+    required this.hr,
+    required this.calories,
+    required this.paceSec,
+    required this.steps,
+    required this.count,
+    required this.distanceKm,
+  });
+
+  final int sportId;
+  final int hr;
+  final int calories;
+  final int paceSec;
+  final int steps;
+  final int count;
+  final double distanceKm;
+
+  factory LiveWorkoutTelemetry.fromMap(Map<String, dynamic> map) => LiveWorkoutTelemetry(
+        sportId: (map['sportId'] as num?)?.toInt() ?? 0,
+        hr: (map['hr'] as num?)?.toInt() ?? 0,
+        calories: (map['calories'] as num?)?.toInt() ?? 0,
+        paceSec: (map['paceSec'] as num?)?.toInt() ?? 0,
+        steps: (map['steps'] as num?)?.toInt() ?? 0,
+        count: (map['count'] as num?)?.toInt() ?? 0,
+        distanceKm: (map['distanceKm'] as num?)?.toDouble() ?? 0.0,
+      );
+}
+
+class HealthConnectStatus {
+  const HealthConnectStatus({
+    required this.availability,
+    required this.hasPermissions,
+    required this.grantedCount,
+    required this.requiredCount,
+  });
+
+  final String availability; // available, update_required, unavailable
+  final bool hasPermissions;
+  final int grantedCount;
+  final int requiredCount;
+
+  bool get isAvailable => availability == 'available';
+
+  factory HealthConnectStatus.fromMap(Map<String, dynamic> map) => HealthConnectStatus(
+        availability: map['availability'] as String? ?? 'unavailable',
+        hasPermissions: map['hasPermissions'] == true,
+        grantedCount: (map['grantedCount'] as num?)?.toInt() ?? 0,
+        requiredCount: (map['requiredCount'] as num?)?.toInt() ?? 7,
+      );
+}
+
+class HealthMonitorPrefs {
+  const HealthMonitorPrefs({
+    this.hr24hEnabled = true,
+    this.hrAlertsEnabled = false,
+    this.hrMinBpm = 50,
+    this.hrMaxBpm = 160,
+    this.stepGoal = 8000,
+    this.autoSpo2Enabled = false,
+    this.autoStressEnabled = false,
+    this.heightCm = 175,
+    this.weightKg = 72.0,
+  });
+
+  final bool hr24hEnabled;
+  final bool hrAlertsEnabled;
+  final int hrMinBpm;
+  final int hrMaxBpm;
+  final int stepGoal;
+  final bool autoSpo2Enabled;
+  final bool autoStressEnabled;
+  final int heightCm;
+  final double weightKg;
+
+  HealthMonitorPrefs copyWith({
+    bool? hr24hEnabled,
+    bool? hrAlertsEnabled,
+    int? hrMinBpm,
+    int? hrMaxBpm,
+    int? stepGoal,
+    bool? autoSpo2Enabled,
+    bool? autoStressEnabled,
+    int? heightCm,
+    double? weightKg,
+  }) =>
+      HealthMonitorPrefs(
+        hr24hEnabled: hr24hEnabled ?? this.hr24hEnabled,
+        hrAlertsEnabled: hrAlertsEnabled ?? this.hrAlertsEnabled,
+        hrMinBpm: hrMinBpm ?? this.hrMinBpm,
+        hrMaxBpm: hrMaxBpm ?? this.hrMaxBpm,
+        stepGoal: stepGoal ?? this.stepGoal,
+        autoSpo2Enabled: autoSpo2Enabled ?? this.autoSpo2Enabled,
+        autoStressEnabled: autoStressEnabled ?? this.autoStressEnabled,
+        heightCm: heightCm ?? this.heightCm,
+        weightKg: weightKg ?? this.weightKg,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'hr24hEnabled': hr24hEnabled,
+        'hrAlertsEnabled': hrAlertsEnabled,
+        'hrMinBpm': hrMinBpm,
+        'hrMaxBpm': hrMaxBpm,
+        'stepGoal': stepGoal,
+        'autoSpo2Enabled': autoSpo2Enabled,
+        'autoStressEnabled': autoStressEnabled,
+        'heightCm': heightCm,
+        'weightKg': weightKg,
+      };
+
+  factory HealthMonitorPrefs.fromJson(Map<String, dynamic> map) => HealthMonitorPrefs(
+        hr24hEnabled: map['hr24hEnabled'] != false,
+        hrAlertsEnabled: map['hrAlertsEnabled'] == true,
+        hrMinBpm: (map['hrMinBpm'] as num?)?.toInt() ?? 50,
+        hrMaxBpm: (map['hrMaxBpm'] as num?)?.toInt() ?? 160,
+        stepGoal: (map['stepGoal'] as num?)?.toInt() ?? 8000,
+        autoSpo2Enabled: map['autoSpo2Enabled'] == true,
+        autoStressEnabled: map['autoStressEnabled'] == true,
+        heightCm: (map['heightCm'] as num?)?.toInt() ?? 175,
+        weightKg: (map['weightKg'] as num?)?.toDouble() ?? 72.0,
+      );
+}

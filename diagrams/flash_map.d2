@@ -1,0 +1,141 @@
+# QCY Watch GTS — Flash Memory Map
+# d2 --theme 200 --layout elk flash_map.d2 flash_map.svg
+
+direction: right
+
+classes: {
+  boot_sec: {
+    style: {
+      fill: "#2e0b0b"
+      stroke: "#ff6b6b"
+      stroke-width: 2
+      font-color: "#ff6b6b"
+      border-radius: 4
+      font-size: 11
+    }
+  }
+  code_sec: {
+    style: {
+      fill: "#0b1e2e"
+      stroke: "#00d4ff"
+      stroke-width: 2
+      font-color: "#00d4ff"
+      border-radius: 4
+      font-size: 11
+    }
+  }
+  proto_sec: {
+    style: {
+      fill: "#2d1b00"
+      stroke: "#ffd93d"
+      stroke-width: 2
+      font-color: "#ffd93d"
+      border-radius: 4
+      font-size: 11
+    }
+  }
+  data_sec: {
+    style: {
+      fill: "#1a1a1a"
+      stroke: "#888888"
+      stroke-width: 1
+      font-color: "#aaaaaa"
+      border-radius: 4
+      font-size: 11
+    }
+  }
+  gui_sec: {
+    style: {
+      fill: "#0b2e13"
+      stroke: "#6bff6b"
+      stroke-width: 2
+      font-color: "#6bff6b"
+      border-radius: 4
+      font-size: 11
+    }
+  }
+  audio_sec: {
+    style: {
+      fill: "#1e0b2e"
+      stroke: "#c084fc"
+      stroke-width: 2
+      font-color: "#c084fc"
+      border-radius: 4
+      font-size: 11
+    }
+  }
+  storage_sec: {
+    style: {
+      fill: "#2e1b00"
+      stroke: "#ff9f43"
+      stroke-width: 2
+      font-color: "#ff9f43"
+      border-radius: 4
+      font-size: 11
+    }
+  }
+  empty_sec: {
+    style: {
+      fill: "#1a1a1a"
+      stroke: "#555555"
+      stroke-width: 1
+      font-color: "#666666"
+      border-radius: 4
+      stroke-dash: 3
+      font-size: 10
+    }
+  }
+}
+
+title: "QCY Watch GTS Flash Memory Map (1.67 MB)" {
+  style.font-size: 20
+  style.font-color: "#e0e0e0"
+  near: top-center
+}
+
+ota: "0x000000\nOTA Header\n512 B\nMagic: 0x474DF493" { class: boot_sec }
+tlv: "0x000200\nTLV Config\n3 KB\nMAC · RF Cal" { class: boot_sec }
+vector: "0x000E00\nVector Table\n512 B\nARM Cortex-M4" { class: boot_sec }
+bootloader: "0x001000\nBootloader\n7 KB\nROM Patch" { class: boot_sec }
+config: "0x002BC0\nConfig Data\n224 B\nCalibration" { class: boot_sec }
+
+app_thumb: "0x002CA0\nApp FW\nARM Thumb\n~205 KB\n938 funcs" { class: code_sec }
+app_main: "0x036000\nApp FW Main\n~393 KB\nCore Logic" { class: code_sec }
+data_patch: "0x096200\nData+Patch\n~135 KB\nLUTs · CRC" { class: data_sec }
+
+ute_layer: "0x0B7E00\nUTE App Layer\n~14 KB\nYucheng SDK" { class: proto_sec }
+ble_stack: "0x0BB600\nBLE Stack\n~8 KB\nGATT · GAP" { class: proto_sec }
+
+gap: "0x0BD600\nGap\n~10 KB\nAlignment" { class: empty_sec }
+
+runtime: "0x0C0000\nRuntime Data\n~8 KB\nRAM Init" { class: data_sec }
+graphics: "0x0C2200\nGraphics+GUI\n~343 KB\n★ Largest\n223 widgets" { class: gui_sec }
+fonts: "0x116000\nFont+Resource\n~40 KB\nBitmap fonts" { class: gui_sec }
+more_code: "0x120000\nMore Code\n~47 KB\nDebug console" { class: code_sec }
+padding: "0x12BE00\nPadding\n~48 KB\nErased 0xFF" { class: empty_sec }
+strings: "0x138000\nString Table\n~4 KB\n~2000 strings" { class: gui_sec }
+resources: "0x139000\nResource Data\n~92 KB\nIcons · Sounds" { class: gui_sec }
+dsp_gui: "0x150000\nDSP+APP4 GUI\n~58 KB\nGUI engine" { class: audio_sec }
+dsp_config: "0x15EA00\nDSP Config\n~17 KB\nEQ · ANC" { class: audio_sec }
+littlefs: "0x162E00\nLittleFS\n~284 KB\n39 sysparams" { class: storage_sec }
+
+ota -> tlv: {style.opacity: 0.3}
+tlv -> vector: {style.opacity: 0.3}
+vector -> bootloader: {style.opacity: 0.3}
+bootloader -> config: {style.opacity: 0.3}
+config -> app_thumb: {style.opacity: 0.3}
+app_thumb -> app_main: {style.opacity: 0.3}
+app_main -> data_patch: {style.opacity: 0.3}
+data_patch -> ute_layer: {style.opacity: 0.3}
+ute_layer -> ble_stack: {style.opacity: 0.3}
+ble_stack -> gap: {style.opacity: 0.3}
+gap -> runtime: {style.opacity: 0.3}
+runtime -> graphics: {style.opacity: 0.3}
+graphics -> fonts: {style.opacity: 0.3}
+fonts -> more_code: {style.opacity: 0.3}
+more_code -> padding: {style.opacity: 0.3}
+padding -> strings: {style.opacity: 0.3}
+strings -> resources: {style.opacity: 0.3}
+resources -> dsp_gui: {style.opacity: 0.3}
+dsp_gui -> dsp_config: {style.opacity: 0.3}
+dsp_config -> littlefs: {style.opacity: 0.3}

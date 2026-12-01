@@ -1,0 +1,334 @@
+package com.solis.solis_gts.ble
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.media.AudioManager
+import android.os.Binder
+import android.os.Build
+import android.os.IBinder
+import android.os.SystemClock
+import android.util.Log
+import android.view.KeyEvent
+import androidx.core.app.NotificationCompat
+import com.solis.solis_gts.MainActivity
+import com.solis.solis_gts.R
+import com.solis.solis_gts.smart.FindPhoneAlarmController
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import java.util.concurrent.CopyOnWriteArrayList
+
+/**
+ * Bound background BLE service hosting [GtsBleManager], notification/media relays,
+ * and Find Phone alarm.
+ *
+ * By design, stays completely silent with ZERO persistent top status-bar notification
+ * during normal use. Promotes temporarily to a minimal foreground notification ONLY while
+ * actively uploading a watchface binary or ringing Find Phone, then immediately removes it.
+ */
+class GtsForegroundService : Service() {
+    companion object {
+        private const val TAG = "SolisBleService"
+        private const val LEGACY_CHANNEL_ID = "solis_watch_link"
+        private const val CHANNEL_ID = "solis_watch_link_quiet"
+        private const val NOTIFICATION_ID = 4201
+        private const val ACTION_STOP = "com.solis.solis_gts.ACTION_STOP_SERVICE"
+        private const val ACTION_SILENCE_FIND_PHONE = "com.solis.solis_gts.ACTION_SILENCE_FIND_PHONE"
+
+        @Volatile
+        var activeInstance: GtsForegroundService? = null
+            private set
+    }
+
+    inner class LocalBinder : Binder() {
+        fun service(): GtsForegroundService = this@GtsForegroundService
+    }
+
+    private val binder = LocalBinder()
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val listeners = CopyOnWriteArrayList<(Map<String, Any?>) -> Unit>()
+    @Volatile private var isForegroundActive: Boolean = false
+
+    lateinit var bleManager: GtsBleManager
+        private set
+
+    lateinit var findPhoneController: FindPhoneAlarmController
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        activeInstance = this
+        setupQuietNotificationChannel()
+        findPhoneController = FindPhoneAlarmController(applicationContext)
+        bleManager = GtsBleManager(
+            context = applicationContext,
+            onEvent = { event ->
+                handleForegroundLifecycleForEvent(event)
+                broadcastEvent(event)
+            },
+            onNotificationTextChanged = { text ->
+                if (isForegroundActive) {
+                    updateNotification(text)
+                }
+            },
+            onWatchAction = { action, payload -> handleWatchAction(action, payload) },
+        )
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_STOP -> {
+                demoteFromForeground()
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            ACTION_SILENCE_FIND_PHONE -> {
+                stopFindPhoneAlarm()
+            }
+        }
+        return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        findPhoneController.stopRinging {}
+        demoteFromForeground()
+        activeInstance = null
+        serviceScope.cancel()
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder = binder
+
+    fun addEventListener(listener: (Map<String, Any?>) -> Unit) {
+        listeners.add(listener)
+    }
+
+    fun removeEventListener(listener: (Map<String, Any?>) -> Unit) {
+        listeners.remove(listener)
+    }
+
+    fun pushIncomingNotificationAsync(
+        cleanedText: String,
+        messageType: Int,
+        packageName: String,
+    ) {
+        serviceScope.launch {
+            bleManager.sendNotificationText(cleanedText, messageType)
+            broadcastEvent(
+                mapOf(
+                    "type" to "notification_relayed",
+                    "packageName" to packageName,
+                    "text" to cleanedText,
+                    "messageType" to messageType,
+                    "timestampMs" to System.currentTimeMillis(),
+                )
+            )
+        }
+    }
+
+    fun onMediaSnapshotUpdated(
+        title: String,
+        artist: String,
+        app: String,
+        isPlaying: Boolean,
+        volumePercent: Int,
+        pushToWatch: Boolean,
+        combinedWatchLabel: String,
+    ) {
+        broadcastEvent(
+            mapOf(
+                "type" to "media_state",
+                "title" to title,
+                "artist" to artist,
+                "app" to app,
+                "isPlaying" to isPlaying,
+            )
+        )
+        if (pushToWatch) {
+            serviceScope.launch {
+                bleManager.pushMusicMetadata(combinedWatchLabel, isPlaying, volumePercent)
+            }
+        }
+    }
+
+    fun dispatchMediaKey(action: String) {
+        val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        when (action) {
+            "play_pause", "media_play_pause" -> sendMediaKeyEvent(audio, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+            "next", "media_next" -> sendMediaKeyEvent(audio, KeyEvent.KEYCODE_MEDIA_NEXT)
+            "previous", "media_previous" -> sendMediaKeyEvent(audio, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+            "volume_up", "media_volume_up" ->
+                audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
+            "volume_down", "media_volume_down" ->
+                audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
+        }
+    }
+
+    fun stopFindPhoneAlarm() {
+        findPhoneController.stopRinging { ringing ->
+            broadcastEvent(mapOf("type" to "find_phone_state", "ringing" to ringing))
+            if (!ringing) {
+                demoteFromForeground()
+            }
+        }
+    }
+
+    private fun handleForegroundLifecycleForEvent(event: Map<String, Any?>) {
+        if (event["type"] != "upload_progress") return
+        val phase = event["phase"] as? String ?: return
+        when (phase) {
+            "handshake", "transfer", "finalizing", "verifying" -> {
+                val pct = (event["percent"] as? Number)?.toInt() ?: 0
+                promoteToForeground("SOLIS · Kadran aktarılıyor (%$pct)…")
+            }
+            "complete", "error", "idle" -> {
+                if (!findPhoneController.isRinging) {
+                    demoteFromForeground()
+                }
+            }
+        }
+    }
+
+    private fun handleWatchAction(action: String, payload: Map<String, Any?>) {
+        when (action) {
+            "media_play_pause", "media_next", "media_previous", "media_volume_up", "media_volume_down" -> {
+                dispatchMediaKey(action)
+                broadcastEvent(mapOf("type" to "watch_media_action", "action" to action))
+            }
+            "find_phone_start" -> {
+                findPhoneController.startRinging { ringing ->
+                    broadcastEvent(mapOf("type" to "find_phone_state", "ringing" to ringing))
+                    if (ringing) {
+                        promoteToForeground("SOLIS · Telefonu Bul çalıyor! Susturmak için dokun")
+                    } else {
+                        demoteFromForeground()
+                    }
+                }
+            }
+            "find_phone_stop" -> stopFindPhoneAlarm()
+            "camera_shutter" -> {
+                val out = LinkedHashMap<String, Any?>()
+                out["type"] = "camera_shutter"
+                out.putAll(payload)
+                broadcastEvent(out)
+            }
+            "call_reject" -> broadcastEvent(mapOf("type" to "call_reject"))
+        }
+    }
+
+    private fun sendMediaKeyEvent(audio: AudioManager, keyCode: Int) {
+        val now = SystemClock.uptimeMillis()
+        audio.dispatchMediaKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0))
+        audio.dispatchMediaKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0))
+    }
+
+    private fun broadcastEvent(event: Map<String, Any?>) {
+        for (listener in listeners) {
+            listener(event)
+        }
+    }
+
+    private fun setupQuietNotificationChannel() {
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        manager.cancel(NOTIFICATION_ID)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            // Clean up legacy low-importance channel so Samsung One UI never shows a sticky icon
+            manager.deleteNotificationChannel(LEGACY_CHANNEL_ID)
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                "SOLIS Aktif İşlemler",
+                NotificationManager.IMPORTANCE_MIN,
+            ).apply {
+                description = "Yalnızca kadran yüklerken veya Telefonu Bul çalarken geçici görünür"
+                setShowBadge(false)
+            }
+            manager.createNotificationChannel(channel)
+        }
+    }
+
+    private fun buildNotification(contentText: String): Notification {
+        val openIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val openPending = PendingIntent.getActivity(
+            this,
+            0,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle("SOLIS")
+            .setContentText(contentText)
+            .setOngoing(true)
+            .setSilent(true)
+            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setContentIntent(openPending)
+
+        if (::findPhoneController.isInitialized && findPhoneController.isRinging) {
+            val silenceIntent = Intent(this, GtsForegroundService::class.java).apply {
+                action = ACTION_SILENCE_FIND_PHONE
+            }
+            val silencePending = PendingIntent.getService(
+                this,
+                1,
+                silenceIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            builder.addAction(0, "Sustur", silencePending)
+        }
+
+        return builder.build()
+    }
+
+    @Synchronized
+    private fun promoteToForeground(text: String) {
+        try {
+            val notification = buildNotification(text)
+            if (!isForegroundActive) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    startForeground(
+                        NOTIFICATION_ID,
+                        notification,
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
+                            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+                    )
+                } else {
+                    startForeground(NOTIFICATION_ID, notification)
+                }
+                isForegroundActive = true
+            } else {
+                updateNotification(text)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Unable to promote temporary foreground notification: ${e.message}")
+        }
+    }
+
+    @Synchronized
+    private fun demoteFromForeground() {
+        if (!isForegroundActive) return
+        isForegroundActive = false
+        try {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } catch (e: Exception) {
+            Log.w(TAG, "Unable to remove temporary foreground notification: ${e.message}")
+        }
+    }
+
+    private fun updateNotification(text: String) {
+        val manager = getSystemService(NotificationManager::class.java)
+        manager?.notify(NOTIFICATION_ID, buildNotification(text))
+    }
+}

@@ -1,0 +1,272 @@
+# QCY Watch GTS — Firmware Architecture Diagram
+# Render: d2 --theme 200 --layout elk architecture.d2 architecture.svg
+# Or: d2 --sketch architecture.d2 architecture.svg
+
+direction: down
+
+# === STYLING ===
+classes: {
+  chip: {
+    style: {
+      font-color: "#e0e0e0"
+      fill: "#1a1a2e"
+      stroke: "#00d4ff"
+      stroke-width: 2
+      border-radius: 8
+      font-size: 14
+    }
+  }
+  fw_block: {
+    style: {
+      font-color: "#e0e0e0"
+      fill: "#16213e"
+      stroke: "#0f3460"
+      stroke-width: 2
+      border-radius: 6
+      font-size: 12
+    }
+  }
+  protocol: {
+    style: {
+      font-color: "#ffd93d"
+      fill: "#2d1b00"
+      stroke: "#ffd93d"
+      stroke-width: 2
+      border-radius: 6
+    }
+  }
+  sensor: {
+    style: {
+      font-color: "#6bff6b"
+      fill: "#0b2e13"
+      stroke: "#6bff6b"
+      stroke-width: 2
+      border-radius: 6
+    }
+  }
+  danger: {
+    style: {
+      font-color: "#ff6b6b"
+      fill: "#2e0b0b"
+      stroke: "#ff6b6b"
+      stroke-width: 3
+      border-radius: 6
+    }
+  }
+  storage: {
+    style: {
+      font-color: "#c084fc"
+      fill: "#1e0b2e"
+      stroke: "#c084fc"
+      stroke-width: 2
+      border-radius: 6
+    }
+  }
+}
+
+# === HARDWARE LAYER ===
+hardware: "🔧 Hardware Layer" {
+  style.fill: "#0a0a0f"
+  style.stroke: "#333"
+  style.border-radius: 12
+
+  rtl8763e: "Realtek RTL8763E\nARM Cortex-M4F\n160 MHz · BLE 5.3" {
+    shape: rectangle
+    class: chip
+  }
+
+  dsp: "DSP Core\nHiFi2 MP3 · EQ\nANC · WDRC" {
+    shape: rectangle
+    class: chip
+  }
+
+  display: "ST7789v3\n240×280 LCD\nTFT Controller" {
+    shape: rectangle
+    class: chip
+  }
+
+  touch: "CST816D/S/T\nCapacitive Touch" {
+    shape: rectangle
+    class: chip
+  }
+
+  accel: "STK8321/8325\nAccelerometer" {
+    shape: rectangle
+    class: sensor
+  }
+
+  ppg: "PPG Optical\nHR + SpO2" {
+    shape: rectangle
+    class: sensor
+  }
+
+  temp: "IR Thermistor\nBody Temp" {
+    shape: rectangle
+    class: sensor
+  }
+
+  flash: "SPI NOR Flash\n1.67 MB\n4-bit · 160MHz" {
+    shape: cylinder
+    class: storage
+  }
+
+  rxi300: "RXI300\nRadio Transceiver" {
+    shape: rectangle
+    class: chip
+  }
+
+  rtl8763e -> dsp: "I2S/IPC" {style.stroke: "#00d4ff"}
+  rtl8763e -> display: "SPI" {style.stroke: "#00d4ff"}
+  rtl8763e -> touch: "I2C" {style.stroke: "#00d4ff"}
+  rtl8763e -> accel: "I2C" {style.stroke: "#6bff6b"}
+  rtl8763e -> ppg: "ADC" {style.stroke: "#6bff6b"}
+  rtl8763e -> temp: "ADC" {style.stroke: "#6bff6b"}
+  rtl8763e -> flash: "SPI NOR" {style.stroke: "#c084fc"}
+  rtl8763e -> rxi300: "RF" {style.stroke: "#ffd93d"}
+}
+
+# === BOOT LAYER ===
+boot: "⚡ Boot Sequence" {
+  style.fill: "#0a0a0f"
+  style.stroke: "#333"
+  style.border-radius: 12
+
+  fsbl: "FSBL\nROM Bootloader\nRSA-2048 Verify" {
+    shape: rectangle
+    class: fw_block
+  }
+
+  sbl: "Second Stage BL\n0x1000-0x2BC0\nROM Patches\nPLL 160MHz" {
+    shape: rectangle
+    class: fw_block
+  }
+
+  app_entry: "App Entry\n0x002CA0\nARM Thumb Mode" {
+    shape: rectangle
+    class: fw_block
+  }
+
+  fsbl -> sbl: "Verified" {style.stroke: "#00d4ff"}
+  sbl -> app_entry: "Jump" {style.stroke: "#00d4ff"}
+}
+
+# === RTOS / FIRMWARE LAYER ===
+rtos: "📦 FreeRTOS Application Layer" {
+  style.fill: "#0a0a0f"
+  style.stroke: "#333"
+  style.border-radius: 12
+
+  main_task: "app_main_task\nMain Application" {
+    shape: rectangle
+    class: fw_block
+  }
+
+  dfu_task: "dfu_main_task\nOTA Updates" {
+    shape: rectangle
+    class: danger
+  }
+
+  console: "console task\nDebug Terminal\nroot@BBPRO:/#" {
+    shape: rectangle
+    class: fw_block
+  }
+
+  gui_task: "UTE GUI Task\nute app · ute gui\nAPP4 Framework" {
+    shape: rectangle
+    class: fw_block
+  }
+
+  ble_task: "BLE Stack Task\nGATT · GAP\nANCS · iAP2" {
+    shape: rectangle
+    class: protocol
+  }
+
+  audio_task: "Audio Task\nA2DP · HFP\nAVRCP · PBAP" {
+    shape: rectangle
+    class: protocol
+  }
+
+  sensor_task: "Sensor Task\nHR · SpO2 · Steps\nSleep · Stress" {
+    shape: rectangle
+    class: sensor
+  }
+
+  notif_task: "Notification Task\n25+ Apps\nANCS · MAP" {
+    shape: rectangle
+    class: protocol
+  }
+
+  main_task -> gui_task
+  main_task -> ble_task
+  main_task -> audio_task
+  main_task -> sensor_task
+  main_task -> notif_task
+  main_task -> dfu_task: "OTA trigger" {style.stroke-dash: 3; style.stroke: "#ff6b6b"}
+  main_task -> console
+}
+
+# === PROTOCOL STACK ===
+protocols: "📡 Protocol Stack" {
+  style.fill: "#0a0a0f"
+  style.stroke: "#333"
+  style.border-radius: 12
+
+  hfp: "HFP\nHands-Free" {class: protocol}
+  a2dp: "A2DP\nAudio Streaming" {class: protocol}
+  avrcp: "AVRCP\nMedia Control" {class: protocol}
+  pbap: "PBAP\nPhone Book" {class: protocol}
+  ancs: "ANCS\nApple Notif." {class: protocol}
+  iap2: "iAP2\nApple iPod" {class: protocol}
+  spp: "SPP\nSerial Port" {class: protocol}
+  ota: "OTA DFU\nFirmware Update" {class: danger}
+
+  hfp -> a2dp: "BT Classic" {style.stroke: "#ffd93d"}
+  avrcp -> a2dp: "Control" {style.stroke: "#ffd93d"}
+}
+
+# === STORAGE ===
+storage_layer: "💾 Storage Layer" {
+  style.fill: "#0a0a0f"
+  style.stroke: "#333"
+  style.border-radius: 12
+
+  littlefs: "LittleFS\n284 KB\nWear Leveling" {
+    shape: cylinder
+    class: storage
+  }
+
+  sysparam: "systemparam/\n39 Settings Files\nUser Data · Config" {
+    shape: rectangle
+    class: storage
+  }
+
+  logs: "log/\nSleep · Debug\nSample Data" {
+    shape: rectangle
+    class: storage
+  }
+
+  game: "game/flyBird\n🎮 Hidden Game!" {
+    shape: rectangle
+    class: danger
+  }
+
+  littlefs -> sysparam
+  littlefs -> logs
+  littlefs -> game
+}
+
+# === CONNECTIONS BETWEEN LAYERS ===
+hardware.rtl8763e -> boot.fsbl: "Power On\nSecure Boot" {style.stroke: "#00d4ff"}
+boot.app_entry -> rtos.main_task: "RTOS Init" {style.stroke: "#00d4ff"}
+rtos.ble_task -> protocols.hfp
+rtos.ble_task -> protocols.a2dp
+rtos.ble_task -> protocols.ancs
+rtos.ble_task -> protocols.iap2
+rtos.sensor_task -> hardware.ppg: "Read" {style.stroke: "#6bff6b"}
+rtos.sensor_task -> hardware.accel: "Read" {style.stroke: "#6bff6b"}
+rtos.gui_task -> hardware.display: "Render" {style.stroke: "#00d4ff"}
+rtos.gui_task -> hardware.touch: "Input" {style.stroke: "#00d4ff"}
+rtos.audio_task -> hardware.dsp: "IPC" {style.stroke: "#00d4ff"}
+rtos.sensor_task -> storage_layer.littlefs: "Store" {style.stroke: "#c084fc"}
+rtos.main_task -> storage_layer.littlefs: "R/W" {style.stroke: "#c084fc"}
+hardware.flash -> boot.fsbl: "Load" {style.stroke: "#c084fc"}

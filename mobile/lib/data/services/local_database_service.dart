@@ -1,0 +1,448 @@
+import 'dart:convert';
+
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
+
+import '../../domain/models/health_models.dart';
+import '../../domain/models/watch_telemetry.dart';
+import '../../domain/models/watchface_item.dart';
+
+/// Offline-first local SQLite storage for real `A2` battery curves, upload logs,
+/// user-created Depth Studio watchfaces, and Phase 4 biometric & workout history.
+class LocalDatabaseService {
+  Database? _db;
+
+  Future<Database> _open() async {
+    if (_db != null) return _db!;
+    final dbDir = await getDatabasesPath();
+    final dbPath = p.join(dbDir, 'solis_gts.db');
+    _db = await openDatabase(
+      dbPath,
+      version: 3,
+      onCreate: (db, version) async {
+        await db.execute('''
+          CREATE TABLE battery_samples (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            timestamp_ms INTEGER NOT NULL,
+            battery_a2 INTEGER NOT NULL,
+            battery_gatt_2a19 INTEGER,
+            mac TEXT
+          )
+        ''');
+        await db.execute('''
+          CREATE INDEX idx_battery_ts ON battery_samples(timestamp_ms DESC)
+        ''');
+        await db.execute('''
+          CREATE TABLE upload_history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            timestamp_ms INTEGER NOT NULL,
+            dial_name TEXT NOT NULL,
+            sn_no INTEGER NOT NULL,
+            size_bytes INTEGER NOT NULL,
+            duration_sec REAL NOT NULL,
+            speed_kibs REAL NOT NULL,
+            verified_sn_no INTEGER,
+            success INTEGER NOT NULL
+          )
+        ''');
+        await _createStudioTable(db);
+        await _createHealthTables(db);
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await _createStudioTable(db);
+        }
+        if (oldVersion < 3) {
+          await _createHealthTables(db);
+        }
+      },
+    );
+    return _db!;
+  }
+
+  Future<void> _createHealthTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS steps_hourly (
+        date_key TEXT NOT NULL,
+        hour INTEGER NOT NULL,
+        steps INTEGER NOT NULL,
+        calories REAL NOT NULL,
+        distance_km REAL NOT NULL,
+        PRIMARY KEY (date_key, hour)
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS hr_samples (
+        date_key TEXT NOT NULL,
+        minute_of_day INTEGER NOT NULL,
+        bpm INTEGER NOT NULL,
+        PRIMARY KEY (date_key, minute_of_day)
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS sleep_nights (
+        date_key TEXT PRIMARY KEY,
+        total_min INTEGER NOT NULL,
+        deep_min INTEGER NOT NULL,
+        light_min INTEGER NOT NULL,
+        rem_min INTEGER NOT NULL,
+        awake_min INTEGER NOT NULL,
+        awake_count INTEGER NOT NULL,
+        segments_json TEXT NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS spo2_samples (
+        date_key TEXT NOT NULL,
+        minute_of_day INTEGER NOT NULL,
+        spo2 INTEGER NOT NULL,
+        PRIMARY KEY (date_key, minute_of_day)
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS stress_samples (
+        date_key TEXT NOT NULL,
+        minute_of_day INTEGER NOT NULL,
+        mood INTEGER NOT NULL,
+        stress INTEGER NOT NULL,
+        fatigue INTEGER NOT NULL,
+        PRIMARY KEY (date_key, minute_of_day)
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS workouts (
+        id TEXT PRIMARY KEY,
+        sport_id INTEGER NOT NULL,
+        start_ms INTEGER NOT NULL,
+        duration_sec INTEGER NOT NULL,
+        steps INTEGER NOT NULL,
+        calories INTEGER NOT NULL,
+        distance_km REAL NOT NULL,
+        avg_hr INTEGER NOT NULL,
+        max_hr INTEGER NOT NULL,
+        min_hr INTEGER NOT NULL,
+        pace_sec INTEGER NOT NULL,
+        hr_interval_sec INTEGER NOT NULL,
+        hr_samples_json TEXT NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_workouts_start ON workouts(start_ms DESC)
+    ''');
+  }
+
+  Future<void> _createStudioTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS studio_watchfaces (
+        id TEXT PRIMARY KEY,
+        sn_no INTEGER NOT NULL,
+        sn_no_hex TEXT NOT NULL,
+        name TEXT NOT NULL,
+        size_bytes INTEGER NOT NULL,
+        original_size_bytes INTEGER,
+        bin_path TEXT NOT NULL,
+        preview_path TEXT,
+        created_ms INTEGER NOT NULL
+      )
+    ''');
+  }
+
+  Future<void> insertBatterySample(BatterySample sample) async {
+    final db = await _open();
+    await db.insert('battery_samples', {
+      'timestamp_ms': sample.timestamp.millisecondsSinceEpoch,
+      'battery_a2': sample.batteryA2,
+      'battery_gatt_2a19': sample.batteryGatt2A19,
+      'mac': sample.mac,
+    });
+  }
+
+  Future<List<BatterySample>> recentBatterySamples({int limit = 96}) async {
+    final db = await _open();
+    final rows = await db.query(
+      'battery_samples',
+      orderBy: 'timestamp_ms DESC',
+      limit: limit,
+    );
+    return rows.reversed
+        .map(
+          (row) => BatterySample(
+            timestamp: DateTime.fromMillisecondsSinceEpoch(row['timestamp_ms'] as int),
+            batteryA2: row['battery_a2'] as int,
+            batteryGatt2A19: row['battery_gatt_2a19'] as int?,
+            mac: row['mac'] as String?,
+          ),
+        )
+        .toList();
+  }
+
+  Future<void> insertUploadRecord(UploadHistoryRecord record) async {
+    final db = await _open();
+    await db.insert('upload_history', {
+      'timestamp_ms': record.timestamp.millisecondsSinceEpoch,
+      'dial_name': record.dialName,
+      'sn_no': record.snNo,
+      'size_bytes': record.sizeBytes,
+      'duration_sec': record.durationSeconds,
+      'speed_kibs': record.speedKiBs,
+      'verified_sn_no': record.verifiedSnNo,
+      'success': record.success ? 1 : 0,
+    });
+  }
+
+  Future<List<UploadHistoryRecord>> recentUploads({int limit = 25}) async {
+    final db = await _open();
+    final rows = await db.query(
+      'upload_history',
+      orderBy: 'timestamp_ms DESC',
+      limit: limit,
+    );
+    return rows
+        .map(
+          (row) => UploadHistoryRecord(
+            timestamp: DateTime.fromMillisecondsSinceEpoch(row['timestamp_ms'] as int),
+            dialName: row['dial_name'] as String,
+            snNo: row['sn_no'] as int,
+            sizeBytes: row['size_bytes'] as int,
+            durationSeconds: (row['duration_sec'] as num).toDouble(),
+            speedKiBs: (row['speed_kibs'] as num).toDouble(),
+            verifiedSnNo: row['verified_sn_no'] as int?,
+            success: (row['success'] as int) == 1,
+          ),
+        )
+        .toList();
+  }
+
+  Future<void> upsertStudioWatchface(WatchfaceItem item) async {
+    final db = await _open();
+    await db.insert(
+      'studio_watchfaces',
+      {
+        'id': item.id,
+        'sn_no': item.snNo,
+        'sn_no_hex': item.snNoHex,
+        'name': item.name,
+        'size_bytes': item.sizeBytes,
+        'original_size_bytes': item.originalSizeBytes,
+        'bin_path': item.localFilePath ?? '',
+        'preview_path': item.previewFilePath,
+        'created_ms': DateTime.now().millisecondsSinceEpoch,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<List<WatchfaceItem>> loadStudioWatchfaces() async {
+    final db = await _open();
+    final rows = await db.query('studio_watchfaces', orderBy: 'created_ms DESC');
+    return rows
+        .map(
+          (row) => WatchfaceItem(
+            id: row['id'] as String,
+            snNo: row['sn_no'] as int,
+            snNoHex: row['sn_no_hex'] as String,
+            name: row['name'] as String,
+            sizeBytes: row['size_bytes'] as int,
+            originalSizeBytes: row['original_size_bytes'] as int?,
+            compressionMode: 2,
+            source: WatchfaceSource.studioCreated,
+            localFilePath: row['bin_path'] as String,
+            previewFilePath: row['preview_path'] as String?,
+          ),
+        )
+        .toList();
+  }
+
+  Future<void> deleteStudioWatchface(String id) async {
+    final db = await _open();
+    await db.delete('studio_watchfaces', where: 'id = ?', whereArgs: [id]);
+  }
+
+  // ── Phase 4: Health Biometrics & Multi-Sports Persistence ──────────────────
+
+  Future<void> upsertHealthBatch({
+    required List<StepHourlyRecord> stepsHourly,
+    required List<HrSampleRecord> hrSamples,
+    required List<SleepNightRecord> sleepNights,
+    required List<Spo2SampleRecord> spo2Samples,
+    required List<StressSampleRecord> stressSamples,
+    required List<WorkoutSessionRecord> workouts,
+  }) async {
+    final db = await _open();
+    await db.transaction((txn) async {
+      final batch = txn.batch();
+      for (final s in stepsHourly) {
+        batch.insert(
+          'steps_hourly',
+          {
+            'date_key': s.dateKey,
+            'hour': s.hour,
+            'steps': s.steps,
+            'calories': s.calories,
+            'distance_km': s.distanceKm,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      for (final h in hrSamples) {
+        batch.insert(
+          'hr_samples',
+          {
+            'date_key': h.dateKey,
+            'minute_of_day': h.minuteOfDay,
+            'bpm': h.bpm,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      for (final n in sleepNights) {
+        batch.insert(
+          'sleep_nights',
+          {
+            'date_key': n.dateKey,
+            'total_min': n.totalMin,
+            'deep_min': n.deepMin,
+            'light_min': n.lightMin,
+            'rem_min': n.remMin,
+            'awake_min': n.awakeMin,
+            'awake_count': n.awakeCount,
+            'segments_json': jsonEncode(n.segments.map((e) => e.toMap()).toList()),
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      for (final o in spo2Samples) {
+        batch.insert(
+          'spo2_samples',
+          {
+            'date_key': o.dateKey,
+            'minute_of_day': o.minuteOfDay,
+            'spo2': o.spo2,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      for (final st in stressSamples) {
+        batch.insert(
+          'stress_samples',
+          {
+            'date_key': st.dateKey,
+            'minute_of_day': st.minuteOfDay,
+            'mood': st.mood,
+            'stress': st.stress,
+            'fatigue': st.fatigue,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      for (final w in workouts) {
+        batch.insert(
+          'workouts',
+          {
+            'id': w.id,
+            'sport_id': w.sportId,
+            'start_ms': w.startMs,
+            'duration_sec': w.durationSec,
+            'steps': w.steps,
+            'calories': w.calories,
+            'distance_km': w.distanceKm,
+            'avg_hr': w.avgHr,
+            'max_hr': w.maxHr,
+            'min_hr': w.minHr,
+            'pace_sec': w.paceSec,
+            'hr_interval_sec': w.hrIntervalSec,
+            'hr_samples_json': jsonEncode(w.hrSamples),
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      await batch.commit(noResult: true);
+    });
+  }
+
+  Future<void> upsertSingleHrSample(HrSampleRecord sample) async {
+    final db = await _open();
+    await db.insert(
+      'hr_samples',
+      {
+        'date_key': sample.dateKey,
+        'minute_of_day': sample.minuteOfDay,
+        'bpm': sample.bpm,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> upsertSingleSpo2Sample(Spo2SampleRecord sample) async {
+    final db = await _open();
+    await db.insert(
+      'spo2_samples',
+      {
+        'date_key': sample.dateKey,
+        'minute_of_day': sample.minuteOfDay,
+        'spo2': sample.spo2,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<List<StepHourlyRecord>> loadStepsHourly({int limitDays = 14}) async {
+    final db = await _open();
+    final rows = await db.query(
+      'steps_hourly',
+      orderBy: 'date_key DESC, hour ASC',
+      limit: limitDays * 24,
+    );
+    return rows.map((r) => StepHourlyRecord.fromMap(r)).toList();
+  }
+
+  Future<List<HrSampleRecord>> loadHrSamples({int limit = 600}) async {
+    final db = await _open();
+    final rows = await db.query(
+      'hr_samples',
+      orderBy: 'date_key DESC, minute_of_day DESC',
+      limit: limit,
+    );
+    return rows.reversed.map((r) => HrSampleRecord.fromMap(r)).toList();
+  }
+
+  Future<List<SleepNightRecord>> loadSleepNights({int limit = 14}) async {
+    final db = await _open();
+    final rows = await db.query(
+      'sleep_nights',
+      orderBy: 'date_key DESC',
+      limit: limit,
+    );
+    return rows.map((r) => SleepNightRecord.fromDbRow(r)).toList();
+  }
+
+  Future<List<Spo2SampleRecord>> loadSpo2Samples({int limit = 200}) async {
+    final db = await _open();
+    final rows = await db.query(
+      'spo2_samples',
+      orderBy: 'date_key DESC, minute_of_day DESC',
+      limit: limit,
+    );
+    return rows.reversed.map((r) => Spo2SampleRecord.fromMap(r)).toList();
+  }
+
+  Future<List<StressSampleRecord>> loadStressSamples({int limit = 200}) async {
+    final db = await _open();
+    final rows = await db.query(
+      'stress_samples',
+      orderBy: 'date_key DESC, minute_of_day DESC',
+      limit: limit,
+    );
+    return rows.reversed.map((r) => StressSampleRecord.fromMap(r)).toList();
+  }
+
+  Future<List<WorkoutSessionRecord>> loadWorkouts({int limit = 50}) async {
+    final db = await _open();
+    final rows = await db.query(
+      'workouts',
+      orderBy: 'start_ms DESC',
+      limit: limit,
+    );
+    return rows.map((r) => WorkoutSessionRecord.fromDbRow(r)).toList();
+  }
+}

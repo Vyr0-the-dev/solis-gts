@@ -1,0 +1,90 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# Secrets & local agent config
+opencode.json
+.env
+.env.*
+!.env.example
+
+# Local agent / index caches
+.codegraph/
+.codebase-memory/
+.gsd/
+.openclaude/
+.agents/
+skills-lock.json
+.context_state.md
+research/jl_gallery/
+
+# Build outputs
+_build/
+bin/
+obj/
+dist/
+build/
+out/
+target/
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.dll
+*.exe
+
+# .NET
+**/bin/
+**/obj/
+TestResults/
+*.user
+*.suo
+
+# Python
+venv/
+.venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Protected heavy research data & external tooling
+research/backup/
+research/firmware/
+research/firmware_extract/*.bin
+research/archives/
+research/ghidra_project/
+research/jadx/
+research/platform-tools/
+research/logs/
+research/samples/
+research/recon/*.pcap
+research/recon/*.pcapng
+research/recon/*.log
+research/recon/*logcat*
+research/recon/*.ab
+research/recon/qcy_apk/
+research/recon/snoop_sessions/
+research/*.bin
+*.btsnoop*
+
+# Watchface binary artifacts & corpora (kept on disk, not bloated in git)
+watchfaces/qcy_store/
+watchfaces/reference/
+watchfaces/experimental/
+watchfaces/projects/
+
+# Local media / scratch files
+scratch_*
+*.gif
+*.mp4
+*.mov
+*.avi
+
+# Keep lightweight firmware string index trackable if explicitly added
+!research/firmware_extract/all_strings.txt

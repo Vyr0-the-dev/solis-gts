@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QCY Watch GTS — Firmware Haritası</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+:root{--bg:#0a0a0f;--card:#12121a;--border:#1e1e2e;--text:#e0e0e0;--dim:#888;--accent:#00d4ff;--accent2:#ff6b6b;--accent3:#ffd93d;--accent4:#6bff6b;--accent5:#c084fc}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'SF Mono',Consolas,'Courier New',monospace;line-height:1.6}
+.container{max-width:1400px;margin:0 auto;padding:20px}
+h1{text-align:center;font-size:2em;color:var(--accent);padding:30px 0 10px;border-bottom:1px solid var(--border);margin-bottom:10px}
+.subtitle{text-align:center;color:var(--dim);margin-bottom:40px;font-size:.9em}
+.nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:40px;position:sticky;top:0;background:var(--bg);padding:15px 0;z-index:100;border-bottom:1px solid var(--border)}
+.nav a{background:var(--card);border:1px solid var(--border);color:var(--accent);padding:6px 14px;border-radius:4px;text-decoration:none;font-size:.8em;transition:all .2s}
+.nav a:hover{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.section{background:var(--card);border:1px solid var(--border);border-radius:8px;margin-bottom:30px;overflow:hidden}
+.section-header{padding:16px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.section-header h2{font-size:1.1em;color:var(--accent)}
+.section-header .tag{font-size:.7em;padding:2px 8px;border-radius:3px;font-weight:700}
+.tag-red{background:#ff6b6b22;color:var(--accent2);border:1px solid #ff6b6b44}
+.tag-blue{background:#00d4ff22;color:var(--accent);border:1px solid #00d4ff44}
+.tag-green{background:#6bff6b22;color:var(--accent4);border:1px solid #6bff6b44}
+.tag-purple{background:#c084fc22;color:var(--accent5);border:1px solid #c084fc44}
+.tag-yellow{background:#ffd93d22;color:var(--accent3);border:1px solid #ffd93d44}
+.section-body{padding:24px;overflow-x:auto}
+.mermaid{display:flex;justify-content:center}
+.mermaid svg{max-width:100%}
+.info-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:16px}
+.info-card{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:12px 16px}
+.info-card .label{font-size:.7em;color:var(--dim);text-transform:uppercase;letter-spacing:1px}
+.info-card .value{font-size:1em;color:var(--accent);margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:.82em;margin-top:12px}
+th{background:#1a1a2e;color:var(--accent);text-align:left;padding:8px 12px;border:1px solid var(--border)}
+td{padding:6px 12px;border:1px solid var(--border);color:var(--text)}
+tr:nth-child(even){background:#0e0e16}
+code{background:#1a1a2e;padding:1px 6px;border-radius:3px;color:var(--accent3);font-size:.85em}
+.warning{background:#ff6b6b11;border:1px solid #ff6b6b33;border-radius:6px;padding:12px 16px;margin-top:12px;color:var(--accent2);font-size:.85em}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>🔬 QCY Watch GTS — Firmware Haritası</h1>
+<p class="subtitle">WA22GTSA · Realtek RTL8773E · UTE/Yucheng SDK · FW v002985 (2023/02/06) · 1,748,504 bytes</p>
+
+<nav class="nav">
+  <a href="#mindmap">🧠 Mindmap</a>
+  <a href="#arch">🏗️ Mimari</a>
+  <a href="#flash">💾 Flash Map</a>
+  <a href="#ble">📡 BLE Services</a>
+  <a href="#gatt">📋 GATT Chars</a>
+  <a href="#ota">🔄 OTA Protocol</a>
+  <a href="#dispatch">⚡ Command Dispatch</a>
+  <a href="#music">🎵 Music Control</a>
+  <a href="#watchface">⌚ Watchface Format</a>
+  <a href="#strings">📝 Key Strings</a>
+  <a href="#security">🔓 Security</a>
+  <a href="#partitions">📦 Partition Table</a>
+</nav>
+
+<!-- ==================== MINDMAP ==================== -->
+<div class="section" id="mindmap">
+<div class="section-header"><h2>🧠 Genel Mindmap</h2><span class="tag tag-purple">OVERVIEW</span></div>
+<div class="section-body">
+<pre class="mermaid">
+mindmap
+  root((QCY Watch GTS))
+    **Donanım**
+      Realtek RTL8773E
+        ARM Cortex-M
+        BLE 5.3 SoC
+      Ekran 240x280 LCD
+      DSP Audio
+      Sensors
+        Heart Rate
+        Accelerometer
+    **Firmware**
+      Version 002985
+      Build 2023/02/06
+      UTE/Yucheng SDK
+      1.7 MB total
+      OTA Header 0x474df493
+    **Flash Partitions**
+      Boot Region
+        OTA Header 512B
+        TLV Config 3KB
+        Vector Table 512B
+        Bootloader 7KB
+        Config Data 448B
+      App Region
+        App FW ARM 220KB
+        App FW Main 384KB
+        Data+Patch 138KB
+        UTE App Layer 14KB
+        BLE Stack 8KB
+      GUI Region
+        Runtime Data 8KB
+        Graphics+GUI 335KB
+        Font+Resource 40KB
+        More Code 47KB
+      Resource Region
+        String Table 4KB
+        Resource Data 92KB
+        DSP Config 42KB
+        DSP Binary 16KB
+      Storage Region
+        LittleFS 284KB
+        Padding 46KB
+    **BLE Protocol**
+      Yucheng Channel 55ff
+        33f1 TX commands
+        33f2 RX notify
+      OTA Channel 56ff
+        34f1 TX OTA data
+        34f2 RX ACK
+      Proprietary d0ff
+        ffd1 write cmds
+        ffd2 MAC storage
+        ffe0 partition map
+        fff1 FW info
+        fff3 config
+        fff4 descriptors
+      DFU 60ff+61ff
+      Encrypted 02fd
+    **Komut Seti**
+      0x33 Bind/TimeSync
+      0x26 OTA/Dial upload
+      0x27 Data chunks
+      0xAF Capabilities
+      0xBE Features
+      0x44 Firmware query
+    **Güvenlik**
+      No encryption BLE
+      No challenge-response
+      Plaintext passwords
+      Factory reset remote
+      Unsigned OTA
+      Fake battery GATT
+</pre>
+</div>
+</div>
+
+<!-- ==================== ARCHITECTURE ==================== -->
+<div class="section" id="arch">
+<div class="section-header"><h2>🏗️ Sistem Mimarisi</h2><span class="tag tag-blue">ARCHITECTURE</span></div>
+<div class="section-body">
+<pre class="mermaid">
+graph TB
+    subgraph PHONE["📱 Phone (Android)"]
+        APP["QCY App<br/>com.qcymall.earphonesetup"]
+        SDK["SmaBle3 SDK<br/>com.szabh.smable3"]
+        YUCHENG["Yucheng SDK<br/>com.yc.pedometer.sdk"]
+        PB["Eastapex Protobuf<br/>s8800/c8801-8804,c9901"]
+        URPC_PY["uRPC Python<br/>(phone-side scripting)"]
+    end
+
+    subgraph BLE_LAYER["📡 BLE Transport"]
+        GATT55["Service 0x55FF<br/>uRPC Channel"]
+        GATT56["Service 0x56FF<br/>OTA Channel"]
+        GATTD0["Service 0xD0FF<br/>Proprietary"]
+        GATT60["Service 0x60FF/61FF<br/>Goodix DFU"]
+        GATTFD["Service 0x02FD<br/>Encrypted"]
+    end
+
+    subgraph WATCH["⌚ Watch (RTL8773E)"]
+        subgraph BLE_STACK["BLE Stack @ 0x0BB600"]
+            GAP["GAP Manager"]
+            GATTS["GATT Server"]
+            L2CAP["L2CAP"]
+            SMP["Security Manager"]
+        end
+
+        subgraph DISPATCH["Command Dispatch"]
+            BIND["Bind Handler<br/>0x33 → ACK"]
+            TSYNC["Time Sync<br/>0xA3 → Echo"]
+            OTA_H["OTA Handler<br/>0x26 family"]
+            CAPS["Capabilities<br/>0xAF/0xBE"]
+        end
+
+        subgraph APP_FW["App Firmware @ 0x002CA0"]
+            UI_DISP["UI Dispatcher<br/>@ 0x18192"]
+            AVRCP_S["AVRCP State Setter<br/>@ 0x1911e"]
+            AVRCP_C["AVRCP Core Handler<br/>@ 0x19096"]
+            AUDIO["Audio Subsystem<br/>@ 0x2A668"]
+        end
+
+        subgraph GUI["UTE GUI System"]
+            UTE_GUI["UTE GUI Engine"]
+            UTE_APP["UTE Application Layer<br/>@ 0x0B7E00"]
+            FONTS["Font/Resource<br/>@ 0x116000"]
+            GFX["Graphics Engine<br/>@ 0x0C2200"]
+        end
+
+        subgraph STORAGE["Storage"]
+            LITTLEFS["LittleFS<br/>@ 0x162E00"]
+            RT_DATA["Runtime Data<br/>@ 0x0C0000"]
+            STR_TBL["String Table<br/>@ 0x138000"]
+        end
+
+        subgraph DSP["DSP Subsystem"]
+            DSP_CFG["DSP Config<br/>@ 0x150000"]
+            DSP_BIN["DSP Binary<br/>@ 0x15EA00"]
+        end
+
+        subgraph SENSORS["Sensors & Peripherals"]
+            HR["Heart Rate"]
+            ACCEL["Accelerometer"]
+            RTC["RTC Clock"]
+            MOTOR["Vibration Motor"]
+            BATT["Battery ADC"]
+        end
+    end
+
+    APP --> SDK
+    APP --> YUCHENG
+    SDK --> PB
+    YUCHENG --> GATT55
+    YUCHENG --> GATT56
+    APP --> GATTD0
+
+    GATT55 --> BIND
+    GATT55 --> TSYNC
+    GATT56 --> OTA_H
+    GATTD0 --> CAPS
+
+    BIND --> UI_DISP
+    UI_DISP --> AVRCP_S
+    AVRCP_S --> AVRCP_C
+    AVRCP_C --> AUDIO
+
+    OTA_H --> UTE_GUI
+    UTE_GUI --> GFX
+    UTE_GUI --> FONTS
+    UTE_APP --> LITTLEFS
+
+    DSP_CFG --> AUDIO
+    DSP_BIN --> AUDIO
+
+    style PHONE fill:#1a1a2e,stroke:#00d4ff
+    style WATCH fill:#0a0a1a,stroke:#ff6b6b
+    style BLE_LAYER fill:#12121a,stroke:#ffd93d
+</pre>
+</div>
+</div>
+
+<!-- ==================== FLASH MAP ==================== -->
+<div class="section" id="flash">
+<div class="section-header"><h2>💾 Flash Memory Haritası</h2><span class="tag tag-green">MEMORY</span></div>
+<div class="section-body">
+<pre class="mermaid">
+block-beta
+  columns 1
+
+  block:boot["🔒 BOOT REGION (0x000000 - 0x002CA0)"]
+    columns 4
+    OTA["OTA Header\n512B\n0x000000"]:1
+    TLV["TLV Config\n3KB\n0x000200"]:1
+    VEC["Vector Table\n512B\n0x000E00"]:1
+    BOOT["Bootloader\n7KB\n0x001000"]:1
+  end
+
+  block:app["⚙️ APP FIRMWARE (0x002CA0 - 0x0BD600)"]
+    columns 4
+    CFG["Config\n448B\n0x002BC0"]:1
+    ARM["App FW ARM\n220KB\n0x002CA0"]:1
+    MAIN["App FW Main\n384KB\n0x036000"]:1
+    DATA["Data+Patch\n138KB\n0x096200"]:1
+  end
+
+  block:ble_r["📡 BLE REGION (0x0B7E00 - 0x0BD600)"]
+    columns 2
+    UTE_APP2["UTE App\n14KB\n0x0B7E00"]:1
+    BLE_S["BLE Stack\n8KB\n0x0BB600"]:1
+  end
+
+  block:gui["🎨 GUI REGION (0x0C0000 - 0x12BE00)"]
+    columns 4
+    RT["Runtime\n8KB\n0x0C0000"]:1
+    GFX2["Graphics\n335KB\n0x0C2200"]:1
+    FONT["Font\n40KB\n0x116000"]:1
+    MORE["More Code\n47KB\n0x120000"]:1
+  end
+
+  block:res["📦 RESOURCES (0x138000 - 0x15EA00)"]
+    columns 3
+    STR["Strings\n4KB\n0x138000"]:1
+    RES["Resources\n92KB\n0x139000"]:1
+    DSPC["DSP Config\n42KB\n0x150000"]:1
+  end
+
+  block:stor["💽 STORAGE (0x15EA00 - 0x1AA000)"]
+    columns 2
+    DSPB["DSP Binary\n16KB\n0x15EA00"]:1
+    LFS["LittleFS\n284KB\n0x162E00"]:1
+  end
+
+  style boot fill:#2d1b69,stroke:#c084fc
+  style app fill:#1b3a69,stroke:#00d4ff
+  style ble_r fill:#1b6945,stroke:#6bff6b
+  style gui fill:#694b1b,stroke:#ffd93d
+  style res fill:#691b1b,stroke:#ff6b6b
+  style stor fill:#1b5569,stroke:#00d4ff
+</pre>
+
+<div class="info-grid">
+  <div class="info-card"><div class="label">Toplam Flash</div><div class="value">~1.67 MB kullanılmış / 2 MB tahmini</div></div>
+  <div class="info-card"><div class="label">En Büyük Bölüm</div><div class="value">App FW Main: 384 KB (ARM Thumb kodu)</div></div>
+  <div class="info-card"><div class="label">Dosya Sistemi</div><div class="value">LittleFS @ 0x162E00 (284 KB, compressed)</div></div>
+  <div class="info-card"><div class="label">Magic Bytes</div><div class="value">OTA Header: <code>47 4d f4 93</code></div></div>
+</div>
+</div>
+</div>
+
+<!-- ==================== BLE SERVICES ==================== -->
+<div class="section" id="ble">
+<div class="section-header"><h2>📡 BLE Servis Hiyerarşisi</h2><span class="tag tag-blue">GATT</span></div>
+<div class="section-body">
+<pre class="mermaid">
+graph LR
+    subgraph DEVICE["QCY Watch GTS-2810<br/>78:02:B7:E1:28:10"]
+        subgraph STD["📋 Standard Services"]
+            GAP["0x1800<br/>Generic Access"]
+            GATT_S["0x1801<br/>Generic Attribute"]
+            BATT["0x180F<br/>Battery Service<br/>⚠️ FAKE: always 100%"]
+        end
+
+        subgraph PROP["🔧 Proprietary Services"]
+            subgraph YUCHENG["0x55FF — Yucheng uRPC"]
+                TX1["0x33F1<br/>TX: Write, WriteNoResp<br/>Commands"]
+                RX1["0x33F2<br/>RX: Notify<br/>ACKs + Data"]
+            end
+
+            subgraph OTA_CH["0x56FF — OTA Channel"]
+                TX2["0x34F1<br/>TX: Write<br/>OTA + Dial Data"]
+                RX2["0x34F2<br/>RX: Notify<br/>Sector ACKs"]
+            end
+
+            subgraph D0FF["0xD0FF — Proprietary"]
+                D1["FFD1 Write<br/>Commands"]
+                D2["FFD2 Read<br/>MAC Storage"]
+                D3["FFD3 Read<br/>❌ Not Found"]
+                D4["FFD4 Read<br/>❌ Not Found"]
+                F1["FFF1 Read<br/>FW Info"]
+                F2["FFE0 Read<br/>Partition Map"]
+                F3["FFF3 Read<br/>Config (0x14)"]
+                F4["FFF4 Read<br/>Part Descriptors"]
+            end
+
+            subgraph DFU_CH["0x60FF+61FF — Goodix DFU"]
+                DFU1["60FF TX/RX<br/>Encrypted DFU"]
+                DFU2["61FF TX/RX<br/>DFU Continue"]
+            end
+
+            subgraph ENC["0x02FD — Encrypted"]
+                ENC_TX["FD03 Write<br/>Encrypted Cmds"]
+                ENC_RX["FD04 Notify<br/>Encrypted Resp"]
+            end
+
+            subgraph SVC62["0x6287 — Secondary DFU"]
+                S1["6387 Write<br/>DFU Commands"]
+                S2["6487 Notify+Write<br/>DFU Response"]
+            end
+        end
+    end
+
+    style STD fill:#1a1a2e,stroke:#6bff6b
+    style YUCHENG fill:#1b3a69,stroke:#00d4ff
+    style OTA_CH fill:#1b6945,stroke:#6bff6b
+    style D0FF fill:#694b1b,stroke:#ffd93d
+    style DFU_CH fill:#691b1b,stroke:#ff6b6b
+    style ENC fill:#2d1b69,stroke:#c084fc
+    style SVC62 fill:#691b45,stroke:#ff6b6b
+</pre>
+</div>
+</div>
+
+<!-- ==================== GATT CHARS DETAIL ==================== -->
+<div class="section" id="gatt">
+<div class="section-header"><h2>📋 GATT Karakteristik Detayları</h2><span class="tag tag-yellow">DATA</span></div>
+<div class="section-body">
+
+<table>
+<tr><th>Char</th><th>UUID</th><th>Properties</th><th>Data / Hex</th><th>Anlam</th></tr>
+<tr><td><code>FFD2</code></td><td>0000ffd2</td><td>Read</td><td><code>7802b7e12810 7802b7e12810</code></td><td>MAC adresi 2x tekrar (LE: 78:02:B7:E1:28:10)</td></tr>
+<tr><td><code>FFF1</code></td><td>0000fff1</td><td>Read</td><td><code>0b01 1d00 5101 00f7 00000000 00</code></td><td>FW ver 11.1.29, HW build 81, RAM ~247 blocks</td></tr>
+<tr><td><code>FFE0</code></td><td>0000ffe0</td><td>Read</td><td><code>000a 9027...9d270260</code> (62B)</td><td>Partition Map — 10 partition, her biri 6B entry</td></tr>
+<tr><td><code>FFF3</code></td><td>0000fff3</td><td>Read</td><td><code>1400</code></td><td>Partition count = 20 (0x14)</td></tr>
+<tr><td><code>FFF4</code></td><td>0000fff4</td><td>Read</td><td><code>09 9127...9d2700900200</code> (55B)</td><td>Partition size descriptors (9 entry × 6B)</td></tr>
+<tr><td><code>2A19</code></td><td>00002a19</td><td>Read</td><td><code>64</code> (=100)</td><td>⚠️ SAHTE battery — gerçek değer proprietary kanalda</td></tr>
+<tr><td><code>33F1</code></td><td>000033f1</td><td>Write, WriteNoResp</td><td>—</td><td>Yucheng uRPC TX (bind, time sync, commands)</td></tr>
+<tr><td><code>33F2</code></td><td>000033f2</td><td>Notify</td><td>—</td><td>Yucheng uRPC RX (ACKs, heartbeats E5 11)</td></tr>
+<tr><td><code>34F1</code></td><td>000034f1</td><td>Write</td><td>—</td><td>OTA TX (0x26 cmds + 0x27 dial chunks)</td></tr>
+<tr><td><code>34F2</code></td><td>000034f2</td><td>Notify</td><td>—</td><td>OTA RX (sector ACKs: 26 03 04)</td></tr>
+<tr><td><code>FD03</code></td><td>0000fd03</td><td>Write, WriteNoResp</td><td>—</td><td>Encrypted command channel (pairing required)</td></tr>
+<tr><td><code>FD04</code></td><td>0000fd04</td><td>Notify</td><td>—</td><td>Encrypted response channel</td></tr>
+</table>
+
+<div class="warning">⚠️ <strong>GATT Battery Service (0x2A19)</strong> her zaman 100% döner. Gerçek batarya seviyesi yalnızca proprietary d0ff kanalı veya 0x26 03 00 OTA komutu ile okunabilir.</div>
+</div>
+</div>
+
+<!-- ==================== OTA PROTOCOL ==================== -->
+<div class="section" id="ota">
+<div class="section-header"><h2>🔄 OTA / Dial Upload Protokolü</h2><span class="tag tag-green">SEQUENCE</span></div>
+<div class="section-body">
+<pre class="mermaid">
+sequenceDiagram
+    participant P as 📱 Phone
+    participant W as ⌚ Watch
+
+    Note over P,W: Phase 1: Handshake (Required)
+    P->>W: 33 01 (Bind/Ignore Bind)
+    W-->>P: 33 04 01 (Bind ACK)
+    P->>W: A3 [YY MM DD HH mm ss 00] (Time Sync)
+    W-->>P: A3 [echo] (Time ACK)
+
+    Note over P,W: Phase 2: Device Query
+    P->>W: 26 01 (Flash Info Query)
+    W-->>P: 26 01 [19B flash info]
+    P->>W: AF AA (Capabilities Query)
+    W-->>P: AF AA [20B capabilities]
+    P->>W: BE 01 (Features Query)
+    W-->>P: BE 01 [20B features]
+    P->>W: 44 0F (Firmware Version)
+    W-->>P: 44 0F 01 01 00 04 "VP60"
+
+    Note over P,W: Phase 3: Dial Upload
+    P->>W: 26 02 00 (Start Upload)
+    W-->>P: 26 02 (Start ACK)
+
+    loop Every 240 bytes
+        P->>W: 27 [SeqH] [SeqL] [payload...] (Data Chunk)
+    end
+
+    Note over P,W: Every 4096 bytes
+    W-->>P: 26 03 04 (Sector ACK)
+
+    P->>W: 26 03 00 (Finish Upload)
+    W-->>P: 26 03 04 (Finish ACK)
+
+    Note over P,W: Phase 4: Battery Query
+    P->>W: 26 03 00 (Battery Query)
+    W-->>P: 26 03 [level] (Battery Level)
+
+    Note over P,W: Heartbeat (continuous)
+    W-->>P: E5 11 00 [xx] (Keep-alive)
+</pre>
+
+<div class="info-grid">
+  <div class="info-card"><div class="label">Chunk Size</div><div class="value">240 bytes (0x27 prefix + 16-bit seq)</div></div>
+  <div class="info-card"><div class="label">Sector ACK</div><div class="value">Her 4096 byte'da 26 03 04 beklenir</div></div>
+  <div class="info-card"><div class="label">CRC</div><div class="value">CRC32 in .bin header (offset 8-11)</div></div>
+  <div class="info-card"><div class="label">Max Timeout</div><div class="value">~500ms between chunks recommended</div></div>
+</div>
+</div>
+</div>
+
+<!-- ==================== COMMAND DISPATCH ==================== -->
+<div class="section" id="dispatch">
+<div class="section-header"><h2>⚡ Komut Dispatch Akışı</h2><span class="tag tag-red">FLOW</span></div>
+<div class="section-body">
+<pre class="mermaid">
+graph TD
+    subgraph INPUT["📡 Input Sources"]
+        BLE_W["BLE GATT Write<br/>33F1 / 34F1"]
+        YCMD["Yucheng Cmds<br/>0x33, 0x26, 0xAF..."]
+        D0FF_W["D0FF FFD1<br/>Write Commands"]
+    end
+
+    subgraph L1["Layer 1: Protocol Router"]
+        ROUTER["Protocol Router<br/>(ROM)"]
+        BIND_H["Bind Handler<br/>0x33 → 33 04 01"]
+        TSYNC_H["Time Sync<br/>0xA3 → Echo"]
+        OTA_H2["OTA Handler<br/>0x26 family"]
+        CAP_H["Capability Query<br/>0xAF/0xBE"]
+    end
+
+    subgraph L2["Layer 2: UI Dispatch @ 0x18192"]
+        UI["UI Dispatcher<br/>switch(r0)"]
+        UI1["1: STOP"]
+        UI2["2: VOL+"]
+        UI3["3: TRACK INFO"]
+        UI4["4: REPEAT MODE"]
+        UI5["5: EQ SET"]
+        UID["0xD: PLAY/PAUSE"]
+        UIE["0xE-0x10: MODE"]
+    end
+
+    subgraph L3["Layer 3: AVRCP State @ 0x1911e"]
+        SS["State Setter"]
+        SS0["0: RESET"]
+        SS2["2: PLAY/PAUSE"]
+        SS3["3: NEXT TRACK"]
+        SS4["4: PREV TRACK"]
+    end
+
+    subgraph L4["Layer 4: AVRCP Core @ 0x19096"]
+        CH["Core Handler<br/>state machine validator"]
+    end
+
+    subgraph OUTPUT["🔊 Output"]
+        A1["Audio @ 0x2A668<br/>PLAY/PAUSE<br/>r0=2, r1=400ms"]
+        A2["Audio @ 0x2A6B0<br/>NEXT<br/>flag set + 0x6FFB8"]
+        A3["Audio @ 0x2A698<br/>PREV<br/>r0=7, r1=200ms"]
+        GUI_R["GUI Render<br/>UTE Engine"]
+        DIAL_R["Dial Upload<br/>LittleFS Write"]
+    end
+
+    BLE_W --> ROUTER
+    YCMD --> ROUTER
+    D0FF_W --> ROUTER
+
+    ROUTER --> BIND_H
+    ROUTER --> TSYNC_H
+    ROUTER --> OTA_H2
+    ROUTER --> CAP_H
+
+    ROUTER --> UI
+    UI --> UI1
+    UI --> UI2
+    UI --> UI3
+    UI --> UI4
+    UI --> UI5
+    UI --> UID
+    UI --> UIE
+
+    UI1 --> SS0
+    UID --> SS2
+    UI --> SS3
+    UI --> SS4
+
+    SS0 --> CH
+    SS2 --> CH
+    SS3 --> CH
+    SS4 --> CH
+
+    CH --> A1
+    CH --> A2
+    CH --> A3
+
+    OTA_H2 --> DIAL_R
+    BIND_H --> GUI_R
+
+    style INPUT fill:#1b3a69,stroke:#00d4ff
+    style L1 fill:#1a1a2e,stroke:#ffd93d
+    style L2 fill:#694b1b,stroke:#ffd93d
+    style L3 fill:#1b6945,stroke:#6bff6b
+    style L4 fill:#2d1b69,stroke:#c084fc
+    style OUTPUT fill:#691b1b,stroke:#ff6b6b
+</pre>
+</div>
+</div>
+
+<!-- ==================== MUSIC CONTROL ==================== -->
+<div class="section" id="music">
+<div class="section-header"><h2>🎵 Müzik Kontrol Zinciri</h2><span class="tag tag-purple">CALL CHAIN</span></div>
+<div class="section-body">
+<pre class="mermaid">
+graph LR
+    subgraph CALLERS["Callers (9 locations)"]
+        C1["0x13DFE<br/>r0=2 (PLAY)"]
+        C2["0x14CFA<br/>r0=1 (STOP)"]
+        C3["0x153C8<br/>r0=3 (NEXT)"]
+        C4["0x256B2<br/>r0=4 (PREV)"]
+        C5["0x18192<br/>UI Dispatcher"]
+        C6["0x01CF76<br/>r0=0 (RESET)"]
+        C7["0x021880<br/>r0=0 (RESET)"]
+        C8["0x02534C<br/>r0=0 (RESET)"]
+        C9["0x0383B6<br/>r0=0 (RESET)"]
+    end
+
+    subgraph STATE_SETTER["State Setter @ 0x1911e"]
+        SS_MAIN["push r3-r7, lr<br/>ldr r5, [pc, #0x3c]<br/>strb r4, [r5, #0x10]<br/>cmp r4, #2 → play<br/>cmp r4, #4 → prev<br/>cmp r4, #3 → next"]
+    end
+
+    subgraph CORE["Core Handler @ 0x19096"]
+        CH_MAIN["ldrb r1, [r5, #0x10]<br/>cmp r1, r4<br/>bne exit<br/>cmp r1, #2 → handler_2<br/>cmp r1, #4 → handler_4<br/>cmp r1, #3 → handler_3"]
+    end
+
+    subgraph AUDIO_HANDLERS["Audio Handlers"]
+        AH_PLAY["0x2A668<br/>r0=2, r1=0x190 (400ms)<br/>BLX r2 → func_ptr[4]<br/>BL 0x709EA<br/>BL 0x70174<br/>BL 0x7021C"]
+        AH_NEXT["0x2A6B0<br/>flag[+0x11b]=1<br/>flag[+0x11c]=0<br/>BL 0x6FFB8"]
+        AH_PREV["0x2A698<br/>r0=7, r1=0xC8 (200ms)<br/>BLX r2 → func_ptr[4]"]
+    end
+
+    C1 --> SS_MAIN
+    C2 --> SS_MAIN
+    C3 --> SS_MAIN
+    C4 --> SS_MAIN
+    C5 --> SS_MAIN
+    C6 --> SS_MAIN
+    C7 --> SS_MAIN
+    C8 --> SS_MAIN
+    C9 --> SS_MAIN
+
+    SS_MAIN --> CH_MAIN
+    CH_MAIN --> AH_PLAY
+    CH_MAIN --> AH_NEXT
+    CH_MAIN --> AH_PREV
+
+    style CALLERS fill:#1b3a69,stroke:#00d4ff
+    style STATE_SETTER fill:#694b1b,stroke:#ffd93d
+    style CORE fill:#2d1b69,stroke:#c084fc
+    style AUDIO_HANDLERS fill:#691b1b,stroke:#ff6b6b
+</pre>
+
+<table>
+<tr><th>Katman</th><th>Adres</th><th>CMD</th><th>AVRCP Karşılığı</th><th>Aksiyon</th></tr>
+<tr><td>UI Dispatch</td><td><code>0x18192</code></td><td>1</td><td>STOP</td><td>Clear flags → state_setter(0)</td></tr>
+<tr><td>UI Dispatch</td><td><code>0x18192</code></td><td>2</td><td>VOL+</td><td>Struct clear + return 0x34</td></tr>
+<tr><td>UI Dispatch</td><td><code>0x18192</code></td><td>0xD</td><td>PLAY/PAUSE</td><td>Save state → state_setter(2)</td></tr>
+<tr><td>State Setter</td><td><code>0x1911e</code></td><td>2</td><td>PLAY/PAUSE</td><td>Audio call 400ms</td></tr>
+<tr><td>State Setter</td><td><code>0x1911e</code></td><td>3</td><td>NEXT</td><td>Flag set + signal 0x6FFB8</td></tr>
+<tr><td>State Setter</td><td><code>0x1911e</code></td><td>4</td><td>PREV</td><td>Audio call 200ms</td></tr>
+<tr><td>Core Handler</td><td><code>0x19096</code></td><td>0</td><td>RESET</td><td>State machine sıfırla</td></tr>
+</table>
+</div>
+</div>
+
+<!-- ==================== WATCHFACE FORMAT ==================== -->
+<div class="section" id="watchface">
+<div class="section-header"><h2>⌚ Watchface Binary Format</h2><span class="tag tag-yellow">FORMAT</span></div>
+<div class="section-body">
+<pre class="mermaid">
+graph TD
+    subgraph HEADER["24B Header"]
+        H1["[0-3] SN (hex)<br/>e.g. baf55001"]
+        H2["[4-7] payload_size<br/>LE u32 = file_size - 24"]
+        H3["[8-11] CRC32<br/>LE u32 of data[24:]"]
+        H4["[12-13] width<br/>LE u16 = 240"]
+        H5["[14-15] height<br/>LE u16 = 280"]
+        H6["[16] screen_type<br/>0=LCD, 1=AMOLED"]
+        H7["[17] has_bg<br/>1"]
+        H8["[18] is_valid<br/>0xFF"]
+        H9["[19-23] header_tail<br/>00FFFFFFFF"]
+    end
+
+    subgraph ENTRIES["24B Entry (×N layers)"]
+        E1["[0-1] type_id<br/>LE u16"]
+        E2["[2-3] width<br/>LE u16"]
+        E3["[4-7] pic_start_addr<br/>LE u32 abs offset"]
+        E4["[8-9] height<br/>LE u16"]
+        E5["[10-11] x offset<br/>LE u16"]
+        E6["[12-13] y offset<br/>LE u16"]
+        E7["[14-15] anim_time<br/>LE u16 (ms)"]
+        E8["[16] anim_cnt<br/>frame count"]
+        E9["[17-23] padding<br/>zeros"]
+    end
+
+    subgraph PIXELS["Pixel Data"]
+        P1["Big-endian RGB565"]
+        P2["Row-by-row, uncompressed"]
+        P3["frame_size = w × h × 2"]
+    end
+
+    HEADER --> ENTRIES
+    ENTRIES --> PIXELS
+
+    style HEADER fill:#1b3a69,stroke:#00d4ff
+    style ENTRIES fill:#694b1b,stroke:#ffd93d
+    style PIXELS fill:#1b6945,stroke:#6bff6b
+</pre>
+
+<table>
+<tr><th>Type ID</th><th>Anlam</th><th>Frame Sayısı</th></tr>
+<tr><td>1, 2, 3</td><td>Analog ibre (hour/min/sec)</td><td>1</td></tr>
+<tr><td>4</td><td>Saat hanesi (HH)</td><td>14 (0-9 + colon states)</td></tr>
+<tr><td>5</td><td>Dakika hanesi (MM)</td><td>14</td></tr>
+<tr><td>8</td><td>Pil seviyesi göstergesi</td><td>5-6</td></tr>
+<tr><td>10</td><td>Galeri önizleme</td><td>1</td></tr>
+<tr><td>11, 13</td><td>Ay / Gün</td><td>14</td></tr>
+<tr><td>14</td><td>Ay-Gün ayracı</td><td>1</td></tr>
+<tr><td>15</td><td>Haftanın günü</td><td>14</td></tr>
+<tr><td>16</td><td>AM/PM göstergesi</td><td>4</td></tr>
+<tr><td>17</td><td>Arka plan (background)</td><td>1</td></tr>
+<tr><td>19</td><td>Adım sayısı</td><td>14</td></tr>
+<tr><td>20</td><td>Hava durumu ikonu</td><td>16</td></tr>
+<tr><td>21</td><td>Sıcaklık göstergesi</td><td>14</td></tr>
+<tr><td>25</td><td>Nabız (heart rate)</td><td>14</td></tr>
+<tr><td>30</td><td>Kalori</td><td>14</td></tr>
+<tr><td>33</td><td>Pil yüzdesi</td><td>14</td></tr>
+<tr><td>49</td><td>Saat ayracı (:)</td><td>1</td></tr>
+</table>
+
+<div class="warning">⚠️ Entry'ler <strong>artan type_id sırasına göre</strong> sıralanmalıdır. Aksi takdirde watch donabilir!</div>
+</div>
+</div>
+
+<!-- ==================== KEY STRINGS ==================== -->
+<div class="section" id="strings">
+<div class="section-header"><h2>📝 Firmware'den Çıkarılan Kritik String'ler</h2><span class="tag tag-blue">STRINGS</span></div>
+<div class="section-body">
+
+<table>
+<tr><th>Kategori</th><th>String</th><th>Anlam / Bağlam</th></tr>
+<tr><td>🔧 Chip</td><td><code>RTL8773E</code>, <code>RTL8763E</code></td><td>Realtek SoC identifiers</td></tr>
+<tr><td>📡 BLE</td><td><code>com.realtek.EADemo2</code></td><td>Realtek BLE demo app</td></tr>
+<tr><td>📡 BLE</td><td><code>BT_TOPIC</code></td><td>Bluetooth event topic</td></tr>
+<tr><td>🔄 DFU</td><td><code>DFU TASK</code>, <code>dfu_main_task</code></td><td>Device Firmware Update task</td></tr>
+<tr><td>🔄 DFU</td><td><code>Enter DFU mode</code></td><td>DFU mode entry string</td></tr>
+<tr><td>🔄 OTA</td><td><code>comb Normal OTA, Reset to OTA Mode</code></td><td>OTA reboot command</td></tr>
+<tr><td>🔄 OTA</td><td><code>FSBL Init Complete, start to handle ota bank 0x%x</code></td><td>First-stage bootloader</td></tr>
+<tr><td>💾 Flash</td><td><code>FLASH INIT FALSE</code>, <code>FLASH_SAVE_SIZE=%d</code></td><td>Flash initialization</td></tr>
+<tr><td>💾 Flash</td><td><code>flash switch 4bit success</code></td><td>Flash 4-bit mode switch</td></tr>
+<tr><td>📂 FS</td><td><code>..\\ute\\thrid_lib\\little_fs\\lfs.c</code></td><td>LittleFS source path (UTE SDK)</td></tr>
+<tr><td>📂 FS</td><td><code>littlefs</code></td><td>Filesystem type</td></tr>
+<tr><td>🔊 Audio</td><td><code>a2dp_init</code>, <code>audio_mgr_init</code></td><td>Audio subsystem init</td></tr>
+<tr><td>🔊 Audio</td><td><code>audio_path_create</code>, <code>audio_pipe_create</code></td><td>Audio pipeline</td></tr>
+<tr><td>🔊 Audio</td><td><code>audio_remote_init</code></td><td>Remote audio (BLE)</td></tr>
+<tr><td>🎵 AVRCP</td><td><code>avrcp_init</code>, <code>avrcp_cmd_enqueue</code></td><td>AVRCP init + command queue</td></tr>
+<tr><td>🎵 AVRCP</td><td><code>avrcp_browsing_cmd_enqueue</code></td><td>AVRCP browsing</td></tr>
+<tr><td>🎵 AVRCP</td><td><code>avrcp_cover_art_get_image</code></td><td>Album art support</td></tr>
+<tr><td>📞 HFP</td><td><code>hfp_init</code>, <code>hfp_ag_init</code></td><td>Hands-Free Profile</td></tr>
+<tr><td>📞 HFP</td><td><code>hfp_ag_ring</code>, <code>ohfp_ring</code></td><td>Incoming call ring</td></tr>
+<tr><td>📞 HFP</td><td><code>+CIND: ("service"...("call"...)</code></td><td>AT indicator command</td></tr>
+<tr><td>📱 PBAP</td><td><code>pbap_init</code>, <code>pbap_send_cmd_pull_phone_book</code></td><td>Phone Book Access</td></tr>
+<tr><td>📱 OBEX</td><td><code>obex_init</code>, <code>obex_connect</code></td><td>OBEX file transfer</td></tr>
+<tr><td>🔔 Notif</td><td><code>notification_init</code>, <code>notification_handshake</code></td><td>Notification system</td></tr>
+<tr><td>🔔 Notif</td><td><code>KakaoTalk</code></td><td>KakaoTalk notification support</td></tr>
+<tr><td>⌚ UTE</td><td><code>ute app</code>, <code>ute gui</code></td><td>UTE SDK app/gui modules</td></tr>
+<tr><td>⌚ UTE</td><td><code>uteApplicationCommonStartupFrist</code></td><td>UTE startup entry</td></tr>
+<tr><td>⌚ UTE</td><td><code>uteModuleCallActiveTimer</code></td><td>Call timer module</td></tr>
+<tr><td>⌚ UTE</td><td><code>WatchOnlineOneSecTimer</code></td><td>Watch online heartbeat</td></tr>
+<tr><td>🏃 Sport</td><td><code>sportStep</code>, <code>sport_drv_*</code></td><td>Sport/step tracking + I2S driver</td></tr>
+<tr><td>❤️ Health</td><td><code>heartAutoData</code>, <code>weekDayStaticHeart</code></td><td>Heart rate auto-monitoring</td></tr>
+<tr><td>⏰ Alarm</td><td><code>alarmInfo</code>, <code>alarmSeting list</code></td><td>Alarm system</td></tr>
+<tr><td>📊 System</td><td><code>systemparam/callCtrlAppData</code></td><td>System parameters path</td></tr>
+<tr><td>📊 System</td><td><code>systemparam/heartSetInfo</code></td><td>Heart rate settings</td></tr>
+<tr><td>📊 System</td><td><code>systemparam/weatherInfo</code></td><td>Weather data</td></tr>
+<tr><td>📊 System</td><td><code>systemparam/sportInfo</code></td><td>Sport configuration</td></tr>
+<tr><td>🔒 Boot</td><td><code>secure_boot_image_id 0x%x</code></td><td>Secure boot verification</td></tr>
+<tr><td>🔒 Boot</td><td><code>Watchdog Interrupt!</code></td><td>Watchdog timer</td></tr>
+<tr><td>🌐 URL</td><td><code>https://qr.watch.qcy.com/qcy?pk=...</code></td><td>QRCODE pairing URL</td></tr>
+<tr><td>🎛️ DSP</td><td><code>dsp_ipc_init</code>, <code>dsp_hal_init</code></td><td>DSP subsystem</td></tr>
+<tr><td>🖥️ Terminal</td><td><code>Welcome to Realtek BBPRO Terminal</code></td><td>Debug serial terminal</td></tr>
+<tr><td>🖥️ Terminal</td><td><code>Changes console mode(string or binary)</code></td><td>Console mode switch</td></tr>
+<tr><td>📡 Patch</td><td><code>patch_hci_le_conn_cmpl_evt</code></td><td>BLE connection patch</td></tr>
+<tr><td>📡 Patch</td><td><code>patch_lmp_initialize_host_controller</code></td><td>LMP host controller patch</td></tr>
+<tr><td>🔋 Charger</td><td><code>CHARGER_TEST_TIMER</code>, <code>DISCHARGER_TIMER</code></td><td>Charging state machine</td></tr>
+<tr><td>⌚ Watch</td><td><code>pGUI</code></td><td>GUI pointer (frequent in strings)</td></tr>
+<tr><td>🔊 EQ</td><td><code>audio soft eq is not enabled</code></td><td>Audio equalizer</td></tr>
+<tr><td>🔊 Latency</td><td><code>audio_latency_mgr_init</code></td><td>Audio latency manager</td></tr>
+<tr><td>📡 ANC</td><td><code>anc_drv_cos_table_allocate</code></td><td>Active Noise Cancellation driver</td></tr>
+<tr><td>📡 HID</td><td><code>hid_init</code></td><td>HID over GATT</td></tr>
+</table>
+</div>
+</div>
+
+<!-- ==================== SECURITY ==================== -->
+<div class="section" id="security">
+<div class="section-header"><h2>🔓 Güvenlik Analizi</h2><span class="tag tag-red">VULNERABILITIES</span></div>
+<div class="section-body">
+<pre class="mermaid">
+graph TD
+    subgraph VULNS["Bulunan Zafiyetler"]
+        V1["🔴 BLE Şifreleme YOK<br/>Plaintext communication"]
+        V2["🔴 Challenge-Response YOK<br/>Binding = sadece user_id string"]
+        V3["🔴 Plaintext Parola<br/>Wrist lock pwd id=65"]
+        V4["🔴 Remote Factory Reset<br/>ops=0 → kullanıcı onaysız"]
+        V5["🟡 İmzasız OTA<br/>CRC-16 only, no crypto sig"]
+        V6["🟡 Sahte GATT Battery<br/>0x2A19 = always 100%"]
+        V7["🟡 Log Exposure<br/>log_data dışarıya açık"]
+        V8["🟠 OOB Read Vuln<br/>pic_start_addr ile flash okuma"]
+    end
+
+    subgraph SAFE["Güvenli Alanlar"]
+        S1["✅ Secure Boot<br/>Image ID verification"]
+        S2["✅ Encrypted Channel<br/>FD03/FD04 (pairing req)"]
+        S3["✅ Watchdog Timer<br/>Hang detection"]
+    end
+
+    style VULNS fill:#2a0a0a,stroke:#ff6b6b
+    style SAFE fill:#0a2a0a,stroke:#6bff6b
+</pre>
+
+<div class="warning">
+<strong>Kritik:</strong> Cihazın BLE iletişimi tamamen şifresizdir. Binding işlemi sadece bir user_id string'i ile yapılır, kriptografik challenge-response yoktur.
+Bir saldırgan yakındaki BLE range'de:
+<ul style="margin-top:8px;padding-left:20px">
+<li>Tüm bildirimleri okuyabilir (notification_handshake)</li>
+<li>Factory reset gönderebilir (ops=0)</li>
+<li>İmzasız OTA ile malicious firmware yükleyebilir</li>
+<li>Bilek kilit parolasını plaintext yakalayabilir</li>
+</ul>
+</div>
+</div>
+</div>
+
+<!-- ==================== PARTITION TABLE ==================== -->
+<div class="section" id="partitions">
+<div class="section-header"><h2>📦 d0ff Servisinden Partition Tablosu</h2><span class="tag tag-yellow">LIVE DATA</span></div>
+<div class="section-body">
+<pre class="mermaid">
+pie title Flash Partition Sizes (from fff4 descriptors)
+    "0x91 Boot Config (8KB)" : 8
+    "0x93 App Firmware (1.37MB)" : 1400
+    "0x94 App Resources (128KB)" : 128
+    "0x95 Dial Resource (384KB)" : 384
+    "0x97 Params (40KB)" : 40
+    "0x96 Factory Defaults (8KB)" : 8
+    "0x98 OTA Staging (200KB)" : 200
+    "0x9C User Data (104KB)" : 104
+    "0x9D Filesystem (164KB)" : 164
+</pre>
+
+<table>
+<tr><th>Partition</th><th>ID</th><th>Boyut</th><th>Ad</th><th>Açıklama</th></tr>
+<tr><td>Boot Config</td><td><code>0x91</code></td><td>8 KB</td><td>bootloader config</td><td>Bootloader parametreleri</td></tr>
+<tr><td>App Firmware</td><td><code>0x93</code></td><td>1.37 MB</td><td>app</td><td>Ana uygulama kodu (ARM Thumb)</td></tr>
+<tr><td>App Resources</td><td><code>0x94</code></td><td>128 KB</td><td>resource</td><td>Font, ikon, UI resource'lar</td></tr>
+<tr><td>Dial Resource</td><td><code>0x95</code></td><td>384 KB</td><td>dial</td><td>Watchface binary storage</td></tr>
+<tr><td>Params</td><td><code>0x97</code></td><td>40 KB</td><td>params</td><td>Kullanıcı ayarları</td></tr>
+<tr><td>Factory</td><td><code>0x96</code></td><td>8 KB</td><td>factory</td><td>Fabrika varsayılanları</td></tr>
+<tr><td>OTA Staging</td><td><code>0x98</code></td><td>200 KB</td><td>download</td><td>OTA güncelleme staging alanı</td></tr>
+<tr><td>User Data</td><td><code>0x9C</code></td><td>104 KB</td><td>userdata</td><td>İndirilen kadranlar, veriler</td></tr>
+<tr><td>Filesystem</td><td><code>0x9D</code></td><td>164 KB</td><td>rootfs</td><td>LittleFS root filesystem</td></tr>
+</table>
+
+<p style="margin-top:16px;color:var(--dim);font-size:.85em">
+<strong>fff3 config:</strong> <code>14 00</code> = 20 partition toplam (9'u gösteriliyor, 11'i gizli sistem partition'ları)<br>
+<strong>ffe0 format:</strong> <code>00 0a</code> header (10 entry) + her entry <code>[id] [27] [4B LE addr/flags]</code><br>
+<strong>fff4 format:</strong> Her entry <code>[id] [27] [4B LE size]</code> = 6 byte
+</p>
+</div>
+</div>
+
+</div>
+
+<script>
+mermaid.initialize({
+    startOnLoad: true,
+    theme: 'dark',
+    themeVariables: {
+        darkMode: true,
+        background: '#0a0a0f',
+        primaryColor: '#1b3a69',
+        primaryTextColor: '#e0e0e0',
+        primaryBorderColor: '#00d4ff',
+        lineColor: '#444',
+        secondaryColor: '#2d1b69',
+        tertiaryColor: '#1b6945',
+        fontFamily: 'SF Mono, Consolas, monospace',
+        fontSize: '13px'
+    },
+    flowchart: { curve: 'basis', padding: 20 },
+    sequence: { mirrorActors: false, messageMargin: 40 }
+});
+</script>
+</body>
+</html>
