@@ -157,8 +157,14 @@ class WatchSilhouetteFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final screenRadius = width * 0.19;
     final bezelRadius = width * 0.245;
-    final caseH = (width - 14) * (280 / 240) + 14;
+    // Outer case padding = 5.0 + inner black glass rim = 2.5 => 7.5 per side (15.0 total)
+    const double bezelInset = 15.0;
+    final caseH = (width - bezelInset) * (280 / 240) + bezelInset;
     final strapH = showStraps ? width * 0.28 : 0.0;
+    // Symmetrical 5px clearance on both sides so the watch case, inner 240x280 screen,
+    // and top/bottom straps share the EXACT mathematical horizontal center!
+    const double crownMargin = 5.0;
+    final totalW = width + crownMargin * 2;
 
     final screenContent = customScreen != null
         ? ClipRRect(
@@ -178,17 +184,17 @@ class WatchSilhouetteFrame extends StatelessWidget {
           );
 
     final body = SizedBox(
-      width: width + 9,
+      width: totalW,
       height: caseH,
       child: Stack(
         alignment: Alignment.center,
         children: [
-          // Side physical crown button (machined silver-titanium)
+          // Side physical crown button flush against the right edge of the centered case
           Positioned(
-            right: 0,
+            right: 0.5,
             top: caseH * 0.30,
             child: Container(
-              width: 5,
+              width: 4.5,
               height: width * 0.21,
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
@@ -205,9 +211,10 @@ class WatchSilhouetteFrame extends StatelessWidget {
               ),
             ),
           ),
-          // Satin-titanium rounded-square watch case
+          // Satin-titanium rounded-square watch case (dead-centered at totalW / 2)
           Container(
             width: width,
+            height: caseH,
             padding: const EdgeInsets.all(5),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(bezelRadius),
@@ -236,7 +243,7 @@ class WatchSilhouetteFrame extends StatelessWidget {
                 color: Colors.black,
                 borderRadius: BorderRadius.circular(screenRadius + 2.5),
               ),
-              child: screenContent,
+              child: Center(child: screenContent),
             ),
           ),
         ],
@@ -246,31 +253,25 @@ class WatchSilhouetteFrame extends StatelessWidget {
     if (!showStraps) return body;
 
     return SizedBox(
-      width: width + 9,
+      width: totalW,
       height: caseH + strapH * 2 - 14,
       child: Stack(
         alignment: Alignment.center,
         children: [
-          // Top matte fluoroelastomer tapered watch strap
+          // Top matte fluoroelastomer tapered watch strap (dead-centered on totalW / 2)
           Positioned(
             top: 0,
-            child: Transform.translate(
-              offset: const Offset(-4.5, 0),
-              child: CustomPaint(
-                size: Size(width * 0.66, strapH + 8),
-                painter: const _WatchStrapPainter(isTop: true),
-              ),
+            child: CustomPaint(
+              size: Size(width * 0.66, strapH + 8),
+              painter: const _WatchStrapPainter(isTop: true),
             ),
           ),
-          // Bottom matte fluoroelastomer tapered watch strap
+          // Bottom matte fluoroelastomer tapered watch strap (dead-centered on totalW / 2)
           Positioned(
             bottom: 0,
-            child: Transform.translate(
-              offset: const Offset(-4.5, 0),
-              child: CustomPaint(
-                size: Size(width * 0.66, strapH + 8),
-                painter: const _WatchStrapPainter(isTop: false),
-              ),
+            child: CustomPaint(
+              size: Size(width * 0.66, strapH + 8),
+              painter: const _WatchStrapPainter(isTop: false),
             ),
           ),
           body,

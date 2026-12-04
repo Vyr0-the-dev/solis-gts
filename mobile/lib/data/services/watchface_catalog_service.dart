@@ -14,15 +14,112 @@ class WatchfaceCatalogService {
   Future<Directory?> getExternalWatchfacesDir() async {
     try {
       final base = await getExternalStorageDirectory();
-      if (base == null) return null;
-      final dir = Directory(p.join(base.path, 'watchfaces'));
-      if (!dir.existsSync()) {
-        dir.createSync(recursive: true);
+      if (base != null) {
+        final dir = Directory(p.join(base.path, 'watchfaces'));
+        if (!dir.existsSync()) {
+          dir.createSync(recursive: true);
+        }
+        return dir;
       }
-      return dir;
+    } catch (_) {}
+    try {
+      final docs = await getApplicationDocumentsDirectory();
+      final fallback = Directory(p.join(docs.path, 'edited_watchfaces'));
+      if (!fallback.existsSync()) {
+        fallback.createSync(recursive: true);
+      }
+      return fallback;
     } catch (_) {
       return null;
     }
+  }
+
+  /// Persists an edited or newly created watchface `.bin` + `.png` into the external
+  /// `watchfaces/` directory and updates its `catalog.json` atomically so edits survive
+  /// restarts and override bundled watchfaces with the same `snNo` without rebuilding the APK.
+  Future<WatchfaceItem> saveEditedWatchface({
+    required Uint8List binBytes,
+    required Uint8List previewPngBytes,
+    required Uint8List previewRgba,
+    required String name,
+    required int snNo,
+    required bool isAnimated,
+    String? existingId,
+  }) async {
+    final dir = await getExternalWatchfacesDir();
+    if (dir == null) {
+      throw StateError('External watchfaces storage directory is unavailable');
+    }
+
+    final snHex = '0x${snNo.toRadixString(16).toUpperCase().padLeft(8, '0')}';
+    final slug = name
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+    final safeStem = '${slug.isEmpty ? 'dial' : slug}_${snNo.toRadixString(16).toLowerCase()}';
+    final binFileName = '$safeStem.bin';
+    final pngFileName = '$safeStem.png';
+
+    final binFile = File(p.join(dir.path, binFileName));
+    final pngFile = File(p.join(dir.path, pngFileName));
+    await binFile.writeAsBytes(binBytes, flush: true);
+    await pngFile.writeAsBytes(previewPngBytes, flush: true);
+
+    final extCatalogFile = File(p.join(dir.path, 'catalog.json'));
+    final entries = <Map<String, dynamic>>[];
+    if (extCatalogFile.existsSync()) {
+      try {
+        final decoded = jsonDecode(await extCatalogFile.readAsString()) as Map<String, dynamic>;
+        final rawList = (decoded['watchfaces'] as List<dynamic>? ?? const []);
+        for (final e in rawList) {
+          if (e is Map<String, dynamic>) {
+            entries.add(Map<String, dynamic>.from(e));
+          }
+        }
+      } catch (_) {}
+    }
+
+    final itemId = existingId ?? 'edited_${snNo.toRadixString(16).toLowerCase()}';
+    final newEntry = <String, dynamic>{
+      'id': itemId,
+      'name': name,
+      'snNo': snNo,
+      'snNoHex': snHex,
+      'binFile': binFileName,
+      'previewFile': pngFileName,
+      'sizeBytes': binBytes.length,
+      'compressionMode': 2,
+      'isAnimated': isAnimated,
+    };
+
+    final idx = entries.indexWhere((e) => (e['snNo'] as num?)?.toInt() == snNo);
+    if (idx >= 0) {
+      entries[idx] = newEntry;
+    } else {
+      entries.add(newEntry);
+    }
+
+    await extCatalogFile.writeAsString(
+      const JsonEncoder.withIndent('  ').convert({'watchfaces': entries}),
+      flush: true,
+    );
+
+    return WatchfaceItem(
+      id: itemId,
+      snNo: snNo,
+      snNoHex: snHex,
+      name: name,
+      sizeBytes: binBytes.length,
+      compressionMode: 2,
+      source: WatchfaceSource.customBundled,
+      isAnimated: isAnimated,
+      localFilePath: binFile.path,
+      previewFilePath: pngFile.path,
+      localBytes: binBytes,
+      previewRgba: previewRgba,
+      previewWidth: 240,
+      previewHeight: 280,
+    );
   }
 
   Future<List<WatchfaceItem>> loadBundledWatchfaces() async {

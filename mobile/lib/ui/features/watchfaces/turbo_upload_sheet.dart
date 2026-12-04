@@ -8,6 +8,7 @@ import '../../core/solis_theme.dart';
 import '../../core/solis_widgets.dart';
 import '../../core/watchface_preview_image.dart';
 import '../connection/scan_connect_sheet.dart';
+import 'binary_watchface_editor_view.dart';
 
 Future<void> showTurboUploadSheet(
   BuildContext context,
@@ -19,8 +20,8 @@ Future<void> showTurboUploadSheet(
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,
-    isDismissible: false,
-    enableDrag: false,
+    isDismissible: true,
+    enableDrag: true,
     backgroundColor: Colors.transparent,
     builder: (ctx) => _TurboUploadSheet(controller: controller, item: item),
   );
@@ -61,6 +62,7 @@ class _TurboUploadSheet extends StatelessWidget {
         return PopScope(
           canPop: !isActive,
           child: SolisGlassSheetFrame(
+            canDismissByDrag: !isActive,
             padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -305,7 +307,55 @@ class _TurboUploadSheet extends StatelessWidget {
 
                 const SizedBox(height: 12),
                 DfuFirewallBadge(label: s.dfuShieldActive, compact: true),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
+
+                // Full-Detail Binary Watchface Editor entry for every local/bundled/studio watchface
+                if (!isActive && !isDone && item.source != WatchfaceSource.qcyStore) ...[
+                  SolisBouncyTap(
+                    pressedScale: 0.98,
+                    onTap: () async {
+                      final rootNav = Navigator.of(context, rootNavigator: true);
+                      rootNav.pop();
+                      await rootNav.push<WatchfaceItem>(
+                        CupertinoPageRoute(
+                          fullscreenDialog: true,
+                          builder: (_) => BinaryWatchfaceEditorView(
+                            controller: controller,
+                            item: item,
+                          ),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      width: double.infinity,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: SolisColors.surfaceShell,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: SolisColors.vermilion.withValues(alpha: 0.45),
+                          width: 1.0,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(CupertinoIcons.slider_horizontal_3, size: 16, color: SolisColors.vermilion),
+                          const SizedBox(width: 8),
+                          Text(
+                            isTr ? 'Detaylı Düzenle (Katman / Renk / Stil)' : 'Full Binary Editor (Layers / Style)',
+                            style: const TextStyle(
+                              color: SolisColors.inkPrimary,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
 
                 // Action Pill
                 if (isActive)

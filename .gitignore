@@ -24,7 +24,11 @@ skills-lock.json
 research/jl_gallery/
 research/lewear_pro/
 research/multi_apps/
+research/multi_apps_v2/
 research/audit_51/
+research/ai_atelier/
+research/ai_curated_v2/
+research/ai_curated_v3/
 
 # Build outputs
 _build/

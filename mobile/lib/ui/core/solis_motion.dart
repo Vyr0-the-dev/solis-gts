@@ -850,50 +850,153 @@ class _SolisShimmerBoxState extends State<SolisShimmerBox>
 
 /// Machined Double-Bezel modal bottom sheet frame (`#111216` outer rim + `#17181E` core).
 /// Uses true anti-aliased `RRect` vector curves (clipped cleanly at the bottom screen edge)
-/// instead of non-uniform `Border(top: ...)` so top corners never show straight bounding-box lines.
-class SolisGlassSheetFrame extends StatelessWidget {
+/// AND interactive swipe-down-to-dismiss (working both from direct sheet/grabber drags and
+/// from top-of-list overscroll) so every bottom drawer in SOLIS glides smoothly downward.
+class SolisGlassSheetFrame extends StatefulWidget {
   const SolisGlassSheetFrame({
     super.key,
     required this.child,
     this.topRadius = 28,
     this.maxHeightFactor,
     this.padding = const EdgeInsets.fromLTRB(20, 12, 20, 22),
+    this.canDismissByDrag = true,
   });
 
   final Widget child;
   final double topRadius;
   final double? maxHeightFactor;
   final EdgeInsetsGeometry padding;
+  final bool canDismissByDrag;
+
+  @override
+  State<SolisGlassSheetFrame> createState() => _SolisGlassSheetFrameState();
+}
+
+class _SolisGlassSheetFrameState extends State<SolisGlassSheetFrame>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _snapCtrl;
+  double _dragOffset = 0.0;
+  double _snapStartOffset = 0.0;
+  bool _dismissing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _snapCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 220),
+    )..addListener(() {
+        if (!mounted) return;
+        final t = Curves.easeOutCubic.transform(_snapCtrl.value);
+        setState(() {
+          _dragOffset = _snapStartOffset * (1.0 - t);
+        });
+      });
+  }
+
+  @override
+  void dispose() {
+    _snapCtrl.dispose();
+    super.dispose();
+  }
+
+  void _onDragDelta(double dy) {
+    if (!widget.canDismissByDrag || _dismissing) return;
+    if (_snapCtrl.isAnimating) _snapCtrl.stop();
+    final next = (_dragOffset + dy).clamp(0.0, 600.0);
+    if (next != _dragOffset) {
+      setState(() => _dragOffset = next);
+    }
+  }
+
+  void _onDragEnd(double velocityY) {
+    if (!widget.canDismissByDrag || _dismissing) {
+      if (_dragOffset > 0) _snapBack();
+      return;
+    }
+    if (_dragOffset > 84.0 || (velocityY > 520.0 && _dragOffset > 18.0)) {
+      _dismissing = true;
+      HapticFeedback.selectionClick();
+      Navigator.of(context).maybePop().then((popped) {
+        if (!mounted) return;
+        if (!popped) {
+          _dismissing = false;
+          _snapBack();
+        }
+      });
+    } else if (_dragOffset > 0) {
+      _snapBack();
+    }
+  }
+
+  void _snapBack() {
+    _snapStartOffset = _dragOffset;
+    _snapCtrl.forward(from: 0.0);
+  }
+
+  bool _handleScrollNotification(ScrollNotification n) {
+    if (!widget.canDismissByDrag || _dismissing) return false;
+    if (n.metrics.axis != Axis.vertical) return false;
+    if (n is OverscrollNotification && n.overscroll < 0 && n.metrics.pixels <= 0.5) {
+      _onDragDelta(-n.overscroll);
+    } else if (n is ScrollUpdateNotification && _dragOffset > 0 && n.dragDetails != null) {
+      final dy = n.dragDetails!.delta.dy;
+      if (dy > 0 || _dragOffset > 0) {
+        _onDragDelta(dy);
+      }
+    } else if (n is ScrollEndNotification && _dragOffset > 0) {
+      _onDragEnd(n.dragDetails?.primaryVelocity ?? 0.0);
+    }
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final innerRadius = math.max(12.0, topRadius - 3.0);
-    return Container(
-      constraints: maxHeightFactor == null
-          ? null
-          : BoxConstraints(
-              maxHeight: MediaQuery.of(context).size.height * maxHeightFactor!,
-            ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(topRadius)),
-        child: CustomPaint(
-          foregroundPainter: _SheetDoubleBezelRimPainter(
-            outerRadius: topRadius,
-            innerRadius: innerRadius,
-            inset: 3.0,
-          ),
+    final innerRadius = math.max(12.0, widget.topRadius - 3.0);
+    return Transform.translate(
+      offset: Offset(0, _dragOffset),
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onVerticalDragUpdate: widget.canDismissByDrag
+            ? (details) => _onDragDelta(details.delta.dy)
+            : null,
+        onVerticalDragEnd: widget.canDismissByDrag
+            ? (details) => _onDragEnd(details.primaryVelocity ?? 0.0)
+            : null,
+        onVerticalDragCancel: () {
+          if (_dragOffset > 0) _snapBack();
+        },
+        child: NotificationListener<ScrollNotification>(
+          onNotification: _handleScrollNotification,
           child: Container(
-            color: SolisColors.surfaceShell,
-            padding: const EdgeInsets.fromLTRB(3, 3, 3, 0),
+            constraints: widget.maxHeightFactor == null
+                ? null
+                : BoxConstraints(
+                    maxHeight: MediaQuery.of(context).size.height * widget.maxHeightFactor!,
+                  ),
             child: ClipRRect(
-              borderRadius: BorderRadius.vertical(top: Radius.circular(innerRadius)),
-              child: ColoredBox(
-                color: SolisColors.surface,
-                child: SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: padding,
-                    child: child,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(widget.topRadius)),
+              child: CustomPaint(
+                foregroundPainter: _SheetDoubleBezelRimPainter(
+                  outerRadius: widget.topRadius,
+                  innerRadius: innerRadius,
+                  inset: 3.0,
+                ),
+                child: Container(
+                  color: SolisColors.surfaceShell,
+                  padding: const EdgeInsets.fromLTRB(3, 3, 3, 0),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.vertical(top: Radius.circular(innerRadius)),
+                    child: ColoredBox(
+                      color: SolisColors.surface,
+                      child: SafeArea(
+                        top: false,
+                        child: Padding(
+                          padding: widget.padding,
+                          child: widget.child,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),

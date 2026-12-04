@@ -1056,6 +1056,94 @@ class SolisWatchController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<Uint8List> loadWatchfaceBinaryBytes(WatchfaceItem item) {
+    return _catalog.loadWatchfaceBytes(item);
+  }
+
+  /// Persists a watchface modified in the full-detail Binary Watchface Editor.
+  /// Supports both in-place override (updating bundled/external/studio/imported dials)
+  /// and non-destructive "Save as Copy" with a fresh unique `snNo`.
+  Future<WatchfaceItem> saveEditedWatchface({
+    required WatchfaceItem original,
+    required Uint8List binBytes,
+    required Uint8List previewRgba,
+    required String name,
+    required int snNo,
+    required bool isAnimated,
+    required bool saveAsCopy,
+  }) async {
+    final cleanName = name.trim().isEmpty ? original.name : name.trim();
+    final pngBytes = await _encodeRgbaToPng(previewRgba, 240, 280);
+
+    if (!saveAsCopy && original.source == WatchfaceSource.studioCreated) {
+      final docs = await getApplicationDocumentsDirectory();
+      final studioDir = Directory(p.join(docs.path, 'studio_dials'));
+      if (!studioDir.existsSync()) {
+        studioDir.createSync(recursive: true);
+      }
+      final binPath = original.localFilePath ?? p.join(studioDir.path, '${original.id}.bin');
+      final pngPath = original.previewFilePath ?? p.join(studioDir.path, '${original.id}.png');
+      await File(binPath).writeAsBytes(binBytes, flush: true);
+      await File(pngPath).writeAsBytes(pngBytes, flush: true);
+      await FileImage(File(pngPath)).evict();
+
+      final snHex = '0x${snNo.toRadixString(16).toUpperCase().padLeft(8, '0')}';
+      final updated = WatchfaceItem(
+        id: original.id,
+        snNo: snNo,
+        snNoHex: snHex,
+        name: cleanName,
+        sizeBytes: binBytes.length,
+        compressionMode: 2,
+        source: WatchfaceSource.studioCreated,
+        isAnimated: isAnimated,
+        localFilePath: binPath,
+        previewFilePath: pngPath,
+        localBytes: binBytes,
+        previewRgba: previewRgba,
+        previewWidth: 240,
+        previewHeight: 280,
+      );
+      await _db.upsertStudioWatchface(updated);
+      _studioWatchfaces = await _db.loadStudioWatchfaces();
+      _lastStatusMessage = s.isTr
+          ? '"$cleanName" kaydedildi (${updated.sizeKiB.toStringAsFixed(1)} KB)'
+          : 'Saved "$cleanName" (${updated.sizeKiB.toStringAsFixed(1)} KB)';
+      notifyListeners();
+      return updated;
+    }
+
+    var targetSnNo = snNo;
+    if (saveAsCopy && targetSnNo == original.snNo) {
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      targetSnNo = 0x00F20000 | ((nowMs & 0xFFFE) + 1);
+    }
+
+    final saved = await _catalog.saveEditedWatchface(
+      binBytes: binBytes,
+      previewPngBytes: pngBytes,
+      previewRgba: previewRgba,
+      name: cleanName,
+      snNo: targetSnNo,
+      isAnimated: isAnimated,
+      existingId: saveAsCopy ? null : original.id,
+    );
+    if (saved.previewFilePath != null) {
+      await FileImage(File(saved.previewFilePath!)).evict();
+    }
+
+    if (!saveAsCopy && original.source == WatchfaceSource.localImport) {
+      _importedWatchfaces.removeWhere((w) => w.id == original.id);
+    }
+    _hiddenBundledIds.remove(saved.id);
+    _bundledWatchfaces = await _catalog.loadBundledWatchfaces();
+    _lastStatusMessage = s.isTr
+        ? '"$cleanName" kaydedildi (${saved.sizeKiB.toStringAsFixed(1)} KB)'
+        : 'Saved "$cleanName" (${saved.sizeKiB.toStringAsFixed(1)} KB)';
+    notifyListeners();
+    return saved;
+  }
+
   Future<Uint8List> _encodeRgbaToPng(Uint8List rgba, int w, int h) async {
     final completer = Completer<ui.Image>();
     ui.decodeImageFromPixels(rgba, w, h, ui.PixelFormat.rgba8888, completer.complete);

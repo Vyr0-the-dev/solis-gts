@@ -628,66 +628,67 @@ def compile_fitcloud_one(uid: str, name: str, mode: str, sn_no: int) -> dict:
     bg_ref = fit_cover(src_prev)
 
     if mode == "clean_ticks":
-        # FC-1020036: Pure black AMOLED + 60 perimeter ticks + crisp white stacked HH/MM + top Wed 06 + bottom HR
-        bg = bg_ref.copy()
-        dr = ImageDraw.Draw(bg)
-        dr.rectangle([(40, 32), (200, 244)], fill=BLACK)
-        # Red heart icon at bottom
-        dr.ellipse([(88, 224), (95, 231)], fill=(235, 62, 62))
-        dr.ellipse([(94, 224), (101, 231)], fill=(235, 62, 62))
-        dr.polygon([(88, 229), (101, 229), (94, 237)], fill=(235, 62, 62))
-        dw, dh = 46, 74
-        hh_f = make_clean_digits_14(dw, dh, WHITE, BLACK, 68)
-        mm_f = make_clean_digits_14(dw, dh, (195, 200, 210), BLACK, 68)
-        wk_f = render_en_weekdays_14(36, 18, (175, 182, 194), BLACK, 14)
-        day_f = make_clean_digits_14(10, 18, (175, 182, 194), BLACK, 14)
-        hr_f = make_clean_digits_14(11, 18, WHITE, BLACK, 15)
+        # FC-1020036: 100% NATIVE unpacked PA sprites (clean 240x284 tick-ring BG + original 53x70 HH/MM + 12x18 small digits + EN weekdays)!
+        pa_dir = PICKS_DIR / "unpacked_fc_pa" / uid
+        bg = fit_cover(Image.open(pa_dir / "pa_041_240x284.png").convert("RGB"))
+        hh_raw = [Image.open(pa_dir / f"pa_{i:03d}_53x70.png").convert("RGBA") for i in range(21, 31)]
+        mm_raw = [Image.open(pa_dir / f"pa_{i:03d}_53x70.png").convert("RGBA") for i in range(31, 41)]
+        sm_raw = [Image.open(pa_dir / f"pa_{i:03d}_12x18.png").convert("RGBA") for i in range(0, 10)]
+        dw, dh = 52, 68
+        hh_f = digits_14_from_rgba(hh_raw, dw, dh, BLACK, alpha_cut=48)
+        mm_f = digits_14_from_rgba(mm_raw, dw, dh, BLACK, alpha_cut=48)
+        day_f = digits_14_from_rgba(sm_raw, 11, 17, BLACK, alpha_cut=48)
+        hr_f = digits_14_from_rgba(sm_raw, 11, 17, BLACK, alpha_cut=48)
+        wk_f = render_en_weekdays_14(38, 17, (185, 192, 204), BLACK, 14)
         x_t = CX - dw
         prev = bg.copy()
-        prev = paste_colorkey(prev, wk_f[10], (86, 38))
-        prev = paste_colorkey(prev, day_f[3], (128, 38))
-        prev = paste_colorkey(prev, day_f[9], (138, 38))
+        prev = paste_colorkey(prev, wk_f[10], (82, 38))
+        prev = paste_colorkey(prev, day_f[3], (126, 38))
+        prev = paste_colorkey(prev, day_f[9], (137, 38))
         prev = paste_colorkey(prev, hh_f[3], (x_t, 64))
         prev = paste_colorkey(prev, hh_f[12], (x_t + dw, 64))
         prev = paste_colorkey(prev, mm_f[7], (x_t, 140))
         prev = paste_colorkey(prev, mm_f[3], (x_t + dw, 140))
         for k, di in enumerate([4, 3, 7]):
-            prev = paste_colorkey(prev, hr_f[di], (108 + k * 11, 222))
+            prev = paste_colorkey(prev, hr_f[di], (108 + k * 11, 224))
         entries = [
             {"type": 4,  "w": dw, "h": dh, "x": x_t, "y": 64, "anim_time": 0, "frames": hh_f},
             {"type": 5,  "w": dw, "h": dh, "x": x_t, "y": 140, "anim_time": 0, "frames": mm_f},
             {"type": 10, "w": SCREEN_W, "h": SCREEN_H, "x": 0, "y": 0, "anim_time": 0, "frames": [prev]},
-            {"type": 13, "w": 10, "h": 18, "x": 128, "y": 38, "anim_time": 0, "frames": day_f},
-            {"type": 15, "w": 36, "h": 18, "x": 86, "y": 38, "anim_time": 0, "frames": wk_f},
+            {"type": 13, "w": 11, "h": 17, "x": 126, "y": 38, "anim_time": 0, "frames": day_f},
+            {"type": 15, "w": 38, "h": 17, "x": 82, "y": 38, "anim_time": 0, "frames": wk_f},
             {"type": 17, "w": SCREEN_W, "h": SCREEN_H, "x": 0, "y": 0, "anim_time": 0, "frames": [bg]},
-            {"type": 19, "w": 11, "h": 18, "x": 108, "y": 222, "anim_time": 0, "frames": hr_f},
+            {"type": 19, "w": 11, "h": 17, "x": 108, "y": 224, "anim_time": 0, "frames": hr_f},
         ]
         return pack_save(entries, sn_no, name, prev, uid)
 
     if mode == "clean_dolphin":
-        # FC-1010007: Keep lower white jumping dolphin & ocean waves from preview, clean top black area for live HH/MM + Wed 06
-        bg = bg_ref.copy()
-        dr = ImageDraw.Draw(bg)
-        dr.rectangle([(0, 0), (240, 148)], fill=BLACK)
-        dw, dh = 36, 48
-        x_t = 52
-        dig_f = make_clean_digits_14(dw, dh, WHITE, BLACK, 44)
-        wk_f = render_en_weekdays_14(36, 16, (215, 220, 228), BLACK, 14)
-        day_f = make_clean_digits_14(10, 16, (215, 220, 228), BLACK, 14)
+        # FC-1010007: 100% NATIVE unpacked PA sprites (clean 320x386 dolphin BG + original 38x62 HH/MM + 14x22 day digits)!
+        pa_dir = PICKS_DIR / "unpacked_fc_pa" / uid
+        bg = fit_cover(Image.open(pa_dir / "pa_030_320x386.png").convert("RGB"))
+        hh_raw = [Image.open(pa_dir / f"pa_{i:03d}_38x62.png").convert("RGBA") for i in range(10, 20)]
+        mm_raw = [Image.open(pa_dir / f"pa_{i:03d}_38x62.png").convert("RGBA") for i in range(20, 30)]
+        sm_raw = [Image.open(pa_dir / f"pa_{i:03d}_14x22.png").convert("RGBA") for i in range(0, 10)]
+        dw, dh = 29, 46
+        x_t = 48
+        hh_f = digits_14_from_rgba(hh_raw, dw, dh, BLACK, alpha_cut=48)
+        mm_f = digits_14_from_rgba(mm_raw, dw, dh, BLACK, alpha_cut=48)
+        day_f = digits_14_from_rgba(sm_raw, 11, 16, BLACK, alpha_cut=48)
+        wk_f = render_en_weekdays_14(36, 16, (218, 224, 232), BLACK, 14)
         prev = bg.copy()
-        prev = paste_colorkey(prev, dig_f[3], (x_t, 20))
-        prev = paste_colorkey(prev, dig_f[12], (x_t + dw, 20))
-        prev = paste_colorkey(prev, dig_f[7], (x_t, 70))
-        prev = paste_colorkey(prev, dig_f[3], (x_t + dw, 70))
-        prev = paste_colorkey(prev, wk_f[10], (52, 124))
-        prev = paste_colorkey(prev, day_f[3], (94, 124))
-        prev = paste_colorkey(prev, day_f[9], (104, 124))
+        prev = paste_colorkey(prev, hh_f[3], (x_t, 20))
+        prev = paste_colorkey(prev, hh_f[12], (x_t + dw, 20))
+        prev = paste_colorkey(prev, mm_f[7], (x_t, 70))
+        prev = paste_colorkey(prev, mm_f[3], (x_t + dw, 70))
+        prev = paste_colorkey(prev, wk_f[10], (48, 122))
+        prev = paste_colorkey(prev, day_f[3], (90, 122))
+        prev = paste_colorkey(prev, day_f[9], (101, 122))
         entries = [
-            {"type": 4,  "w": dw, "h": dh, "x": x_t, "y": 20, "anim_time": 0, "frames": dig_f},
-            {"type": 5,  "w": dw, "h": dh, "x": x_t, "y": 70, "anim_time": 0, "frames": dig_f},
+            {"type": 4,  "w": dw, "h": dh, "x": x_t, "y": 20, "anim_time": 0, "frames": hh_f},
+            {"type": 5,  "w": dw, "h": dh, "x": x_t, "y": 70, "anim_time": 0, "frames": mm_f},
             {"type": 10, "w": SCREEN_W, "h": SCREEN_H, "x": 0, "y": 0, "anim_time": 0, "frames": [prev]},
-            {"type": 13, "w": 10, "h": 16, "x": 94, "y": 124, "anim_time": 0, "frames": day_f},
-            {"type": 15, "w": 36, "h": 16, "x": 52, "y": 124, "anim_time": 0, "frames": wk_f},
+            {"type": 13, "w": 11, "h": 16, "x": 90, "y": 122, "anim_time": 0, "frames": day_f},
+            {"type": 15, "w": 36, "h": 16, "x": 48, "y": 122, "anim_time": 0, "frames": wk_f},
             {"type": 17, "w": SCREEN_W, "h": SCREEN_H, "x": 0, "y": 0, "anim_time": 0, "frames": [bg]},
         ]
         return pack_save(entries, sn_no, name, prev, uid)
