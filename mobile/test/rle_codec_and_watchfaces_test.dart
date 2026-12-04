@@ -49,15 +49,15 @@ void main() {
     });
   });
 
-  group('All 37 bundled custom RLE watchfaces validate cleanly', () {
+  group('All bundled custom RLE watchfaces validate cleanly', () {
     final catalogFile = File('assets/watchfaces/catalog.json');
     final catalog = jsonDecode(catalogFile.readAsStringSync()) as Map<String, dynamic>;
     final watchfaces = catalog['watchfaces'] as List<dynamic>;
 
-    test('Catalog contains all 37 verified custom dials with unique snNo', () {
-      expect(watchfaces.length, equals(37));
+    test('Catalog contains all 134 verified custom dials with unique snNo', () {
+      expect(watchfaces.length, equals(134));
       final snNos = watchfaces.map((e) => (e as Map<String, dynamic>)['snNo']).toSet();
-      expect(snNos.length, equals(37));
+      expect(snNos.length, equals(watchfaces.length));
     });
 
     for (final rawEntry in watchfaces) {

@@ -232,10 +232,10 @@ def build_layered_mint() -> tuple[Path, Image.Image]:
     # Steps: 32768
     for k, idx in enumerate([6, 5, 10, 9, 11]):
         prev = paste_colorkey(prev, step_frames[idx], (X_STEPS + k * DW, Y_STEPS))
-    # Analog hands on top (10:10:35)
+    # Analog hands on top (10:10:26 — keeps 100% battery center readout unobstructed in preview)
     prev = composite_rotated_hand(prev, h_img, hpiv, 305.0)
     prev = composite_rotated_hand(prev, m_img, mpiv, 60.0)
-    prev = composite_rotated_hand(prev, s_img, spiv, 200.0)
+    prev = composite_rotated_hand(prev, s_img, spiv, 152.0)
 
     # Strictly ascending: 1 < 2 < 3 < 10 < 13 < 15 < 17 < 19 < 25 < 30 < 33 < 47
     entries_meta = [
@@ -402,10 +402,10 @@ def build_misty_pines() -> tuple[Path, Image.Image]:
     bg_rgba.alpha_composite(mid_layer, (mid_x, mid_y))
     bg = bg_rgba.convert("RGB")
 
-    # Digits HH (Type 4) & MM (Type 5)
-    DW, DH = 75, 76
-    X_HH, Y_HH = 2, int(round(wf.records[1].y * sy))     # (2, 82) -> bottom 158
-    X_MM, Y_MM = 55, int(round(wf.records[3].y * sy))    # (55, 170) -> bottom 246
+    # Digits HH (Type 4) & MM (Type 5) — keep safe 18px left margin so '1' never clips on bezel corner
+    DW, DH = 68, 72
+    X_HH, Y_HH = 18, int(round(wf.records[1].y * sy))    # (18, 82) -> 18..154
+    X_MM, Y_MM = 56, int(round(wf.records[3].y * sy))    # (56, 170) -> 56..192
     d_src = wf.get_frames(wf.records[1])
     blank_d = Image.new("RGB", (DW, DH), BLACK)
     hh_digits = [rgba_matted_colorkey(im, DW, DH, (112, 128, 114), alpha_cut=56) for im in d_src]

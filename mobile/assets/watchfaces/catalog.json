@@ -10,8 +10,9 @@
       "name": "Banksy Cleaner",
       "binAsset": "assets/watchfaces/wf_01_banksy_cleaner.bin",
       "previewAsset": "assets/watchfaces/wf_01_banksy_cleaner.png",
-      "sizeBytes": 333758,
-      "compressionMode": 2
+      "sizeBytes": 331548,
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_02_digital_sport",
@@ -21,7 +22,8 @@
       "binAsset": "assets/watchfaces/wf_02_digital_sport.bin",
       "previewAsset": "assets/watchfaces/wf_02_digital_sport.png",
       "sizeBytes": 106202,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_03_feazos",
@@ -31,7 +33,8 @@
       "binAsset": "assets/watchfaces/wf_03_feazos.bin",
       "previewAsset": "assets/watchfaces/wf_03_feazos.png",
       "sizeBytes": 107880,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_04_g3_digital",
@@ -40,8 +43,9 @@
       "name": "G3 Digital",
       "binAsset": "assets/watchfaces/wf_04_g3_digital.bin",
       "previewAsset": "assets/watchfaces/wf_04_g3_digital.png",
-      "sizeBytes": 122234,
-      "compressionMode": 2
+      "sizeBytes": 119250,
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_05_minimal_watchface",
@@ -51,7 +55,8 @@
       "binAsset": "assets/watchfaces/wf_05_minimal_watchface.bin",
       "previewAsset": "assets/watchfaces/wf_05_minimal_watchface.png",
       "sizeBytes": 31716,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_06_mono_split",
@@ -61,7 +66,8 @@
       "binAsset": "assets/watchfaces/wf_06_mono_split.bin",
       "previewAsset": "assets/watchfaces/wf_06_mono_split.png",
       "sizeBytes": 78858,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_07_lunar_depth",
@@ -71,7 +77,8 @@
       "binAsset": "assets/watchfaces/wf_07_lunar_depth.bin",
       "previewAsset": "assets/watchfaces/wf_07_lunar_depth.png",
       "sizeBytes": 380504,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_08_nocturne_editorial",
@@ -81,7 +88,8 @@
       "binAsset": "assets/watchfaces/wf_08_nocturne_editorial.bin",
       "previewAsset": "assets/watchfaces/wf_08_nocturne_editorial.png",
       "sizeBytes": 332270,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_09_nothing_dot",
@@ -91,7 +99,8 @@
       "binAsset": "assets/watchfaces/wf_09_nothing_dot.bin",
       "previewAsset": "assets/watchfaces/wf_09_nothing_dot.png",
       "sizeBytes": 287780,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_10_sumi_e_depth",
@@ -101,7 +110,8 @@
       "binAsset": "assets/watchfaces/wf_10_sumi_e_depth.bin",
       "previewAsset": "assets/watchfaces/wf_10_sumi_e_depth.png",
       "sizeBytes": 224376,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_11_cartier_santos",
@@ -111,7 +121,8 @@
       "binAsset": "assets/watchfaces/wf_11_cartier_santos.bin",
       "previewAsset": "assets/watchfaces/wf_11_cartier_santos.png",
       "sizeBytes": 176788,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_12_glashutte_seventies",
@@ -121,7 +132,8 @@
       "binAsset": "assets/watchfaces/wf_12_glashutte_seventies.bin",
       "previewAsset": "assets/watchfaces/wf_12_glashutte_seventies.png",
       "sizeBytes": 184706,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_13_apple_flux",
@@ -131,7 +143,8 @@
       "binAsset": "assets/watchfaces/wf_13_apple_flux.bin",
       "previewAsset": "assets/watchfaces/wf_13_apple_flux.png",
       "sizeBytes": 654906,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_14_chrono_oscilloscope",
@@ -195,8 +208,9 @@
       "name": "Pool Relax",
       "binAsset": "assets/watchfaces/wf_19_pool_relax.bin",
       "previewAsset": "assets/watchfaces/wf_19_pool_relax.png",
-      "sizeBytes": 190248,
-      "compressionMode": 2
+      "sizeBytes": 215990,
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_20_spaceman",
@@ -205,7 +219,7 @@
       "name": "Spaceman",
       "binAsset": "assets/watchfaces/wf_20_spaceman.bin",
       "previewAsset": "assets/watchfaces/wf_20_spaceman.png",
-      "sizeBytes": 181600,
+      "sizeBytes": 179904,
       "compressionMode": 2,
       "isAnimated": true
     },
@@ -217,7 +231,8 @@
       "binAsset": "assets/watchfaces/wf_21_cartier_geneve.bin",
       "previewAsset": "assets/watchfaces/wf_21_cartier_geneve.png",
       "sizeBytes": 173906,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_22_cronografo_awu",
@@ -227,7 +242,8 @@
       "binAsset": "assets/watchfaces/wf_22_cronografo_awu.bin",
       "previewAsset": "assets/watchfaces/wf_22_cronografo_awu.png",
       "sizeBytes": 74154,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_23_mickey_watch",
@@ -248,7 +264,8 @@
       "binAsset": "assets/watchfaces/wf_24_ntd_nexus.bin",
       "previewAsset": "assets/watchfaces/wf_24_ntd_nexus.png",
       "sizeBytes": 94480,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_25_vrl_tactical",
@@ -258,7 +275,8 @@
       "binAsset": "assets/watchfaces/wf_25_vrl_tactical.bin",
       "previewAsset": "assets/watchfaces/wf_25_vrl_tactical.png",
       "sizeBytes": 268610,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_26_mountain_sunset",
@@ -268,7 +286,8 @@
       "binAsset": "assets/watchfaces/wf_26_mountain_sunset.bin",
       "previewAsset": "assets/watchfaces/wf_26_mountain_sunset.png",
       "sizeBytes": 120768,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_27_chronos_arc",
@@ -278,7 +297,8 @@
       "binAsset": "assets/watchfaces/wf_27_chronos_arc.bin",
       "previewAsset": "assets/watchfaces/wf_27_chronos_arc.png",
       "sizeBytes": 145342,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_28_minimal_pill",
@@ -288,7 +308,8 @@
       "binAsset": "assets/watchfaces/wf_28_minimal_pill.bin",
       "previewAsset": "assets/watchfaces/wf_28_minimal_pill.png",
       "sizeBytes": 35190,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_29_orbit_dual",
@@ -298,7 +319,8 @@
       "binAsset": "assets/watchfaces/wf_29_orbit_dual.bin",
       "previewAsset": "assets/watchfaces/wf_29_orbit_dual.png",
       "sizeBytes": 172870,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_30_chronos_gold",
@@ -308,7 +330,8 @@
       "binAsset": "assets/watchfaces/wf_30_chronos_gold.bin",
       "previewAsset": "assets/watchfaces/wf_30_chronos_gold.png",
       "sizeBytes": 166136,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_31_chronos_mint",
@@ -318,7 +341,8 @@
       "binAsset": "assets/watchfaces/wf_31_chronos_mint.bin",
       "previewAsset": "assets/watchfaces/wf_31_chronos_mint.png",
       "sizeBytes": 90258,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_32_sage_copper",
@@ -328,7 +352,8 @@
       "binAsset": "assets/watchfaces/wf_32_sage_copper.bin",
       "previewAsset": "assets/watchfaces/wf_32_sage_copper.png",
       "sizeBytes": 75122,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_33_layered_mint",
@@ -337,8 +362,9 @@
       "name": "Layered Mint",
       "binAsset": "assets/watchfaces/wf_33_layered_mint.bin",
       "previewAsset": "assets/watchfaces/wf_33_layered_mint.png",
-      "sizeBytes": 115442,
-      "compressionMode": 2
+      "sizeBytes": 115578,
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_34_midnight_mist",
@@ -348,7 +374,8 @@
       "binAsset": "assets/watchfaces/wf_34_midnight_mist.bin",
       "previewAsset": "assets/watchfaces/wf_34_midnight_mist.png",
       "sizeBytes": 208766,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_35_retro_palms",
@@ -358,7 +385,8 @@
       "binAsset": "assets/watchfaces/wf_35_retro_palms.bin",
       "previewAsset": "assets/watchfaces/wf_35_retro_palms.png",
       "sizeBytes": 366562,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_36_blossom_type",
@@ -368,7 +396,8 @@
       "binAsset": "assets/watchfaces/wf_36_blossom_type.bin",
       "previewAsset": "assets/watchfaces/wf_36_blossom_type.png",
       "sizeBytes": 356276,
-      "compressionMode": 2
+      "compressionMode": 2,
+      "isAnimated": false
     },
     {
       "id": "wf_37_misty_pines",
@@ -377,8 +406,1076 @@
       "name": "Misty Pines",
       "binAsset": "assets/watchfaces/wf_37_misty_pines.bin",
       "previewAsset": "assets/watchfaces/wf_37_misty_pines.png",
-      "sizeBytes": 341552,
-      "compressionMode": 2
+      "sizeBytes": 339708,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_38_gunmetal_auto",
+      "snNo": 15728682,
+      "snNoHex": "0x00F0002A",
+      "name": "Gunmetal Auto",
+      "binAsset": "assets/watchfaces/wf_38_gunmetal_auto.bin",
+      "previewAsset": "assets/watchfaces/wf_38_gunmetal_auto.png",
+      "sizeBytes": 134048,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_39_solar_rays_gold",
+      "snNo": 15728683,
+      "snNoHex": "0x00F0002B",
+      "name": "Solar Rays Gold",
+      "binAsset": "assets/watchfaces/wf_39_solar_rays_gold.bin",
+      "previewAsset": "assets/watchfaces/wf_39_solar_rays_gold.png",
+      "sizeBytes": 128968,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_40_cream_meridian",
+      "snNo": 15728684,
+      "snNoHex": "0x00F0002C",
+      "name": "Cream Meridian",
+      "binAsset": "assets/watchfaces/wf_40_cream_meridian.bin",
+      "previewAsset": "assets/watchfaces/wf_40_cream_meridian.png",
+      "sizeBytes": 83354,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_41_hermes_noir",
+      "snNo": 15728685,
+      "snNoHex": "0x00F0002D",
+      "name": "Hermes Noir",
+      "binAsset": "assets/watchfaces/wf_41_hermes_noir.bin",
+      "previewAsset": "assets/watchfaces/wf_41_hermes_noir.png",
+      "sizeBytes": 50488,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_42_neon_aura_glass",
+      "snNo": 15728686,
+      "snNoHex": "0x00F0002E",
+      "name": "Neon Aura Glass",
+      "binAsset": "assets/watchfaces/wf_42_neon_aura_glass.bin",
+      "previewAsset": "assets/watchfaces/wf_42_neon_aura_glass.png",
+      "sizeBytes": 257938,
+      "compressionMode": 2,
+      "isAnimated": true
+    },
+    {
+      "id": "wf_43_steel_chrono_sport",
+      "snNo": 15728687,
+      "snNoHex": "0x00F0002F",
+      "name": "Steel Chrono Sport",
+      "binAsset": "assets/watchfaces/wf_43_steel_chrono_sport.bin",
+      "previewAsset": "assets/watchfaces/wf_43_steel_chrono_sport.png",
+      "sizeBytes": 210898,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_44_nike_globe",
+      "snNo": 15728688,
+      "snNoHex": "0x00F00030",
+      "name": "Nike Globe",
+      "binAsset": "assets/watchfaces/wf_44_nike_globe.bin",
+      "previewAsset": "assets/watchfaces/wf_44_nike_globe.png",
+      "sizeBytes": 129536,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_45_pebble_relief",
+      "snNo": 15728689,
+      "snNoHex": "0x00F00031",
+      "name": "Pebble Relief",
+      "binAsset": "assets/watchfaces/wf_45_pebble_relief.bin",
+      "previewAsset": "assets/watchfaces/wf_45_pebble_relief.png",
+      "sizeBytes": 273992,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_46_sand_classic",
+      "snNo": 15728690,
+      "snNoHex": "0x00F00032",
+      "name": "Sand Classic",
+      "binAsset": "assets/watchfaces/wf_46_sand_classic.bin",
+      "previewAsset": "assets/watchfaces/wf_46_sand_classic.png",
+      "sizeBytes": 75312,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_47_swiss_carbon_chrono",
+      "snNo": 15728691,
+      "snNoHex": "0x00F00033",
+      "name": "Swiss Carbon Chrono",
+      "binAsset": "assets/watchfaces/wf_47_swiss_carbon_chrono.bin",
+      "previewAsset": "assets/watchfaces/wf_47_swiss_carbon_chrono.png",
+      "sizeBytes": 277020,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_48_cobalt_tactical",
+      "snNo": 15728692,
+      "snNoHex": "0x00F00034",
+      "name": "Cobalt Tactical",
+      "binAsset": "assets/watchfaces/wf_48_cobalt_tactical.bin",
+      "previewAsset": "assets/watchfaces/wf_48_cobalt_tactical.png",
+      "sizeBytes": 136024,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_49_leather_copper",
+      "snNo": 15728693,
+      "snNoHex": "0x00F00035",
+      "name": "Leather Copper",
+      "binAsset": "assets/watchfaces/wf_49_leather_copper.bin",
+      "previewAsset": "assets/watchfaces/wf_49_leather_copper.png",
+      "sizeBytes": 224064,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_50_fishy_cat",
+      "snNo": 15728694,
+      "snNoHex": "0x00F00036",
+      "name": "Fishy Cat",
+      "binAsset": "assets/watchfaces/wf_50_fishy_cat.bin",
+      "previewAsset": "assets/watchfaces/wf_50_fishy_cat.png",
+      "sizeBytes": 321452,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_51_orange_goose",
+      "snNo": 15728695,
+      "snNoHex": "0x00F00037",
+      "name": "Orange Goose",
+      "binAsset": "assets/watchfaces/wf_51_orange_goose.bin",
+      "previewAsset": "assets/watchfaces/wf_51_orange_goose.png",
+      "sizeBytes": 133762,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_52_neon_outline_0930",
+      "snNo": 15728696,
+      "snNoHex": "0x00F00038",
+      "name": "Neon Outline 0930",
+      "binAsset": "assets/watchfaces/wf_52_neon_outline_0930.bin",
+      "previewAsset": "assets/watchfaces/wf_52_neon_outline_0930.png",
+      "sizeBytes": 152110,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_53_crimson_chrono_gts",
+      "snNo": 15728697,
+      "snNoHex": "0x00F00039",
+      "name": "Crimson Chrono GTS",
+      "binAsset": "assets/watchfaces/wf_53_crimson_chrono_gts.bin",
+      "previewAsset": "assets/watchfaces/wf_53_crimson_chrono_gts.png",
+      "sizeBytes": 438166,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_54_guilloche_noir",
+      "snNo": 15728698,
+      "snNoHex": "0x00F0003A",
+      "name": "Guilloche Noir",
+      "binAsset": "assets/watchfaces/wf_54_guilloche_noir.bin",
+      "previewAsset": "assets/watchfaces/wf_54_guilloche_noir.png",
+      "sizeBytes": 243100,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_55_pop_skate_graphic",
+      "snNo": 15728699,
+      "snNoHex": "0x00F0003B",
+      "name": "Pop Skate Graphic",
+      "binAsset": "assets/watchfaces/wf_55_pop_skate_graphic.bin",
+      "previewAsset": "assets/watchfaces/wf_55_pop_skate_graphic.png",
+      "sizeBytes": 162492,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_56_bento_health_pro",
+      "snNo": 15728700,
+      "snNoHex": "0x00F0003C",
+      "name": "Bento Health Pro",
+      "binAsset": "assets/watchfaces/wf_56_bento_health_pro.bin",
+      "previewAsset": "assets/watchfaces/wf_56_bento_health_pro.png",
+      "sizeBytes": 137588,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_57_fuji_blossom",
+      "snNo": 15728701,
+      "snNoHex": "0x00F0003D",
+      "name": "Fuji Blossom",
+      "binAsset": "assets/watchfaces/wf_57_fuji_blossom.bin",
+      "previewAsset": "assets/watchfaces/wf_57_fuji_blossom.png",
+      "sizeBytes": 135004,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_58_retro_pop_strip",
+      "snNo": 15728702,
+      "snNoHex": "0x00F0003E",
+      "name": "Retro Pop Strip",
+      "binAsset": "assets/watchfaces/wf_58_retro_pop_strip.bin",
+      "previewAsset": "assets/watchfaces/wf_58_retro_pop_strip.png",
+      "sizeBytes": 345252,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_59_royal_ornate_blue",
+      "snNo": 15728703,
+      "snNoHex": "0x00F0003F",
+      "name": "Royal Ornate Blue",
+      "binAsset": "assets/watchfaces/wf_59_royal_ornate_blue.bin",
+      "previewAsset": "assets/watchfaces/wf_59_royal_ornate_blue.png",
+      "sizeBytes": 251816,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_60_emerald_ring_dial",
+      "snNo": 15728704,
+      "snNoHex": "0x00F00040",
+      "name": "Emerald Ring Dial",
+      "binAsset": "assets/watchfaces/wf_60_emerald_ring_dial.bin",
+      "previewAsset": "assets/watchfaces/wf_60_emerald_ring_dial.png",
+      "sizeBytes": 94050,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_61_bauhaus_color_pop",
+      "snNo": 15728705,
+      "snNoHex": "0x00F00041",
+      "name": "Bauhaus Color Pop",
+      "binAsset": "assets/watchfaces/wf_61_bauhaus_color_pop.bin",
+      "previewAsset": "assets/watchfaces/wf_61_bauhaus_color_pop.png",
+      "sizeBytes": 105034,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_62_dusk_stripes_1245",
+      "snNo": 15728706,
+      "snNoHex": "0x00F00042",
+      "name": "Dusk Stripes 1245",
+      "binAsset": "assets/watchfaces/wf_62_dusk_stripes_1245.bin",
+      "previewAsset": "assets/watchfaces/wf_62_dusk_stripes_1245.png",
+      "sizeBytes": 337658,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_63_lime_pop_analog",
+      "snNo": 15728707,
+      "snNoHex": "0x00F00043",
+      "name": "Lime Pop Analog",
+      "binAsset": "assets/watchfaces/wf_63_lime_pop_analog.bin",
+      "previewAsset": "assets/watchfaces/wf_63_lime_pop_analog.png",
+      "sizeBytes": 71890,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_64_forest_roman_steel",
+      "snNo": 15728708,
+      "snNoHex": "0x00F00044",
+      "name": "Forest Roman Steel",
+      "binAsset": "assets/watchfaces/wf_64_forest_roman_steel.bin",
+      "previewAsset": "assets/watchfaces/wf_64_forest_roman_steel.png",
+      "sizeBytes": 244454,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_65_violet_ring_minimal",
+      "snNo": 15728709,
+      "snNoHex": "0x00F00045",
+      "name": "Violet Ring Minimal",
+      "binAsset": "assets/watchfaces/wf_65_violet_ring_minimal.bin",
+      "previewAsset": "assets/watchfaces/wf_65_violet_ring_minimal.png",
+      "sizeBytes": 111674,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_66_jazz_neon_arcade",
+      "snNo": 15728710,
+      "snNoHex": "0x00F00046",
+      "name": "Jazz Neon Arcade",
+      "binAsset": "assets/watchfaces/wf_66_jazz_neon_arcade.bin",
+      "previewAsset": "assets/watchfaces/wf_66_jazz_neon_arcade.png",
+      "sizeBytes": 200766,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_67_astro_casio_lcd",
+      "snNo": 15728711,
+      "snNoHex": "0x00F00047",
+      "name": "Astro Casio LCD",
+      "binAsset": "assets/watchfaces/wf_67_astro_casio_lcd.bin",
+      "previewAsset": "assets/watchfaces/wf_67_astro_casio_lcd.png",
+      "sizeBytes": 224136,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_68_snow_white_classic",
+      "snNo": 15728712,
+      "snNoHex": "0x00F00048",
+      "name": "Snow White Classic",
+      "binAsset": "assets/watchfaces/wf_68_snow_white_classic.bin",
+      "previewAsset": "assets/watchfaces/wf_68_snow_white_classic.png",
+      "sizeBytes": 80938,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_69_simple_timeless",
+      "snNo": 15728713,
+      "snNoHex": "0x00F00049",
+      "name": "Simple Timeless",
+      "binAsset": "assets/watchfaces/wf_69_simple_timeless.bin",
+      "previewAsset": "assets/watchfaces/wf_69_simple_timeless.png",
+      "sizeBytes": 49988,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_70_scorching_speed",
+      "snNo": 15728714,
+      "snNoHex": "0x00F0004A",
+      "name": "Scorching Speed",
+      "binAsset": "assets/watchfaces/wf_70_scorching_speed.bin",
+      "previewAsset": "assets/watchfaces/wf_70_scorching_speed.png",
+      "sizeBytes": 77848,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_71_midnight_classic",
+      "snNo": 15728715,
+      "snNoHex": "0x00F0004B",
+      "name": "Midnight Classic",
+      "binAsset": "assets/watchfaces/wf_71_midnight_classic.bin",
+      "previewAsset": "assets/watchfaces/wf_71_midnight_classic.png",
+      "sizeBytes": 84538,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_72_isometric_pink_3d",
+      "snNo": 15728716,
+      "snNoHex": "0x00F0004C",
+      "name": "Isometric Pink 3D",
+      "binAsset": "assets/watchfaces/wf_72_isometric_pink_3d.bin",
+      "previewAsset": "assets/watchfaces/wf_72_isometric_pink_3d.png",
+      "sizeBytes": 208740,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_73_confetti_pop",
+      "snNo": 15728717,
+      "snNoHex": "0x00F0004D",
+      "name": "Confetti Pop",
+      "binAsset": "assets/watchfaces/wf_73_confetti_pop.bin",
+      "previewAsset": "assets/watchfaces/wf_73_confetti_pop.png",
+      "sizeBytes": 149554,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_74_volt_track_sport",
+      "snNo": 15728718,
+      "snNoHex": "0x00F0004E",
+      "name": "Volt Track Sport",
+      "binAsset": "assets/watchfaces/wf_74_volt_track_sport.bin",
+      "previewAsset": "assets/watchfaces/wf_74_volt_track_sport.png",
+      "sizeBytes": 117882,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_75_velocity_red_hud",
+      "snNo": 15728719,
+      "snNoHex": "0x00F0004F",
+      "name": "Velocity Red HUD",
+      "binAsset": "assets/watchfaces/wf_75_velocity_red_hud.bin",
+      "previewAsset": "assets/watchfaces/wf_75_velocity_red_hud.png",
+      "sizeBytes": 115696,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_76_titanium_mesh",
+      "snNo": 15728720,
+      "snNoHex": "0x00F00050",
+      "name": "Titanium Mesh",
+      "binAsset": "assets/watchfaces/wf_76_titanium_mesh.bin",
+      "previewAsset": "assets/watchfaces/wf_76_titanium_mesh.png",
+      "sizeBytes": 665118,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_77_cyber_runner_neon",
+      "snNo": 15728721,
+      "snNoHex": "0x00F00051",
+      "name": "Cyber Runner Neon",
+      "binAsset": "assets/watchfaces/wf_77_cyber_runner_neon.bin",
+      "previewAsset": "assets/watchfaces/wf_77_cyber_runner_neon.png",
+      "sizeBytes": 147092,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_78_acid_stencil_0945",
+      "snNo": 15728722,
+      "snNoHex": "0x00F00052",
+      "name": "Acid Stencil 0945",
+      "binAsset": "assets/watchfaces/wf_78_acid_stencil_0945.bin",
+      "previewAsset": "assets/watchfaces/wf_78_acid_stencil_0945.png",
+      "sizeBytes": 75724,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_79_ice_chrome_glass",
+      "snNo": 15728723,
+      "snNoHex": "0x00F00053",
+      "name": "Ice Chrome Glass",
+      "binAsset": "assets/watchfaces/wf_79_ice_chrome_glass.bin",
+      "previewAsset": "assets/watchfaces/wf_79_ice_chrome_glass.png",
+      "sizeBytes": 401596,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_80_velocity_bold_slant",
+      "snNo": 15728724,
+      "snNoHex": "0x00F00054",
+      "name": "Velocity Bold Slant",
+      "binAsset": "assets/watchfaces/wf_80_velocity_bold_slant.bin",
+      "previewAsset": "assets/watchfaces/wf_80_velocity_bold_slant.png",
+      "sizeBytes": 224472,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_81_magenta_liquid_3d",
+      "snNo": 15728725,
+      "snNoHex": "0x00F00055",
+      "name": "Magenta Liquid 3D",
+      "binAsset": "assets/watchfaces/wf_81_magenta_liquid_3d.bin",
+      "previewAsset": "assets/watchfaces/wf_81_magenta_liquid_3d.png",
+      "sizeBytes": 331862,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_82_azure_block_stack",
+      "snNo": 15728726,
+      "snNoHex": "0x00F00056",
+      "name": "Azure Block Stack",
+      "binAsset": "assets/watchfaces/wf_82_azure_block_stack.bin",
+      "previewAsset": "assets/watchfaces/wf_82_azure_block_stack.png",
+      "sizeBytes": 57600,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_83_teal_lotus_analog",
+      "snNo": 15728727,
+      "snNoHex": "0x00F00057",
+      "name": "Teal Lotus Analog",
+      "binAsset": "assets/watchfaces/wf_83_teal_lotus_analog.bin",
+      "previewAsset": "assets/watchfaces/wf_83_teal_lotus_analog.png",
+      "sizeBytes": 101606,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_84_alpine_peak_night",
+      "snNo": 15728728,
+      "snNoHex": "0x00F00058",
+      "name": "Alpine Peak Night",
+      "binAsset": "assets/watchfaces/wf_84_alpine_peak_night.bin",
+      "previewAsset": "assets/watchfaces/wf_84_alpine_peak_night.png",
+      "sizeBytes": 197160,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_85_iridescent_chrome",
+      "snNo": 15728729,
+      "snNoHex": "0x00F00059",
+      "name": "Iridescent Chrome",
+      "binAsset": "assets/watchfaces/wf_85_iridescent_chrome.bin",
+      "previewAsset": "assets/watchfaces/wf_85_iridescent_chrome.png",
+      "sizeBytes": 414072,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_86_lime_tactical_ring",
+      "snNo": 15728730,
+      "snNoHex": "0x00F0005A",
+      "name": "Lime Tactical Ring",
+      "binAsset": "assets/watchfaces/wf_86_lime_tactical_ring.bin",
+      "previewAsset": "assets/watchfaces/wf_86_lime_tactical_ring.png",
+      "sizeBytes": 125574,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_87_summit_climber",
+      "snNo": 15728731,
+      "snNoHex": "0x00F0005B",
+      "name": "Summit Climber",
+      "binAsset": "assets/watchfaces/wf_87_summit_climber.bin",
+      "previewAsset": "assets/watchfaces/wf_87_summit_climber.png",
+      "sizeBytes": 178298,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_88_glacier_lake_view",
+      "snNo": 15728732,
+      "snNoHex": "0x00F0005C",
+      "name": "Glacier Lake View",
+      "binAsset": "assets/watchfaces/wf_88_glacier_lake_view.bin",
+      "previewAsset": "assets/watchfaces/wf_88_glacier_lake_view.png",
+      "sizeBytes": 146572,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_89_solar_yellow_sport",
+      "snNo": 15728733,
+      "snNoHex": "0x00F0005D",
+      "name": "Solar Yellow Sport",
+      "binAsset": "assets/watchfaces/wf_89_solar_yellow_sport.bin",
+      "previewAsset": "assets/watchfaces/wf_89_solar_yellow_sport.png",
+      "sizeBytes": 548176,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_90_rose_vine_type",
+      "snNo": 15728734,
+      "snNoHex": "0x00F0005E",
+      "name": "Rose Vine Type",
+      "binAsset": "assets/watchfaces/wf_90_rose_vine_type.bin",
+      "previewAsset": "assets/watchfaces/wf_90_rose_vine_type.png",
+      "sizeBytes": 129686,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_91_cloud_bubble_type",
+      "snNo": 15728735,
+      "snNoHex": "0x00F0005F",
+      "name": "Cloud Bubble Type",
+      "binAsset": "assets/watchfaces/wf_91_cloud_bubble_type.bin",
+      "previewAsset": "assets/watchfaces/wf_91_cloud_bubble_type.png",
+      "sizeBytes": 99454,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_92_space_shuttle_launch",
+      "snNo": 15728736,
+      "snNoHex": "0x00F00060",
+      "name": "Space Shuttle Launch",
+      "binAsset": "assets/watchfaces/wf_92_space_shuttle_launch.bin",
+      "previewAsset": "assets/watchfaces/wf_92_space_shuttle_launch.png",
+      "sizeBytes": 133844,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_93_yellow_mask_play",
+      "snNo": 15728737,
+      "snNoHex": "0x00F00061",
+      "name": "Yellow Mask Play",
+      "binAsset": "assets/watchfaces/wf_93_yellow_mask_play.bin",
+      "previewAsset": "assets/watchfaces/wf_93_yellow_mask_play.png",
+      "sizeBytes": 138896,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_94_neon_green_bar",
+      "snNo": 15728738,
+      "snNoHex": "0x00F00062",
+      "name": "Neon Green Bar",
+      "binAsset": "assets/watchfaces/wf_94_neon_green_bar.bin",
+      "previewAsset": "assets/watchfaces/wf_94_neon_green_bar.png",
+      "sizeBytes": 482260,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_95_moonlight_cruiser",
+      "snNo": 15728739,
+      "snNoHex": "0x00F00063",
+      "name": "Moonlight Cruiser",
+      "binAsset": "assets/watchfaces/wf_95_moonlight_cruiser.bin",
+      "previewAsset": "assets/watchfaces/wf_95_moonlight_cruiser.png",
+      "sizeBytes": 111918,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_96_steel_matrix_lcd",
+      "snNo": 15728740,
+      "snNoHex": "0x00F00064",
+      "name": "Steel Matrix LCD",
+      "binAsset": "assets/watchfaces/wf_96_steel_matrix_lcd.bin",
+      "previewAsset": "assets/watchfaces/wf_96_steel_matrix_lcd.png",
+      "sizeBytes": 184950,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_97_zebra_violet_pop",
+      "snNo": 15728741,
+      "snNoHex": "0x00F00065",
+      "name": "Zebra Violet Pop",
+      "binAsset": "assets/watchfaces/wf_97_zebra_violet_pop.bin",
+      "previewAsset": "assets/watchfaces/wf_97_zebra_violet_pop.png",
+      "sizeBytes": 91730,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_98_monochrome_road",
+      "snNo": 15728742,
+      "snNoHex": "0x00F00066",
+      "name": "Monochrome Road",
+      "binAsset": "assets/watchfaces/wf_98_monochrome_road.bin",
+      "previewAsset": "assets/watchfaces/wf_98_monochrome_road.png",
+      "sizeBytes": 93206,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_99_tactical_compass_lcd",
+      "snNo": 15728743,
+      "snNoHex": "0x00F00067",
+      "name": "Tactical Compass LCD",
+      "binAsset": "assets/watchfaces/wf_99_tactical_compass_lcd.bin",
+      "previewAsset": "assets/watchfaces/wf_99_tactical_compass_lcd.png",
+      "sizeBytes": 207844,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_100_ribbon_wave_color",
+      "snNo": 15728744,
+      "snNoHex": "0x00F00068",
+      "name": "Ribbon Wave Color",
+      "binAsset": "assets/watchfaces/wf_100_ribbon_wave_color.bin",
+      "previewAsset": "assets/watchfaces/wf_100_ribbon_wave_color.png",
+      "sizeBytes": 124432,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_101_silver_casio_classic",
+      "snNo": 15728745,
+      "snNoHex": "0x00F00069",
+      "name": "Silver Casio Classic",
+      "binAsset": "assets/watchfaces/wf_101_silver_casio_classic.bin",
+      "previewAsset": "assets/watchfaces/wf_101_silver_casio_classic.png",
+      "sizeBytes": 130852,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_102_olive_field_digital",
+      "snNo": 15728746,
+      "snNoHex": "0x00F0006A",
+      "name": "Olive Field Digital",
+      "binAsset": "assets/watchfaces/wf_102_olive_field_digital.bin",
+      "previewAsset": "assets/watchfaces/wf_102_olive_field_digital.png",
+      "sizeBytes": 167360,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_103_rugged_olive_casio",
+      "snNo": 15728747,
+      "snNoHex": "0x00F0006B",
+      "name": "Rugged Olive Casio",
+      "binAsset": "assets/watchfaces/wf_103_rugged_olive_casio.bin",
+      "previewAsset": "assets/watchfaces/wf_103_rugged_olive_casio.png",
+      "sizeBytes": 140264,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_104_floral_split_panel",
+      "snNo": 15728748,
+      "snNoHex": "0x00F0006C",
+      "name": "Floral Split Panel",
+      "binAsset": "assets/watchfaces/wf_104_floral_split_panel.bin",
+      "previewAsset": "assets/watchfaces/wf_104_floral_split_panel.png",
+      "sizeBytes": 208784,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_105_cyber_glow_ring",
+      "snNo": 15728749,
+      "snNoHex": "0x00F0006D",
+      "name": "Cyber Glow Ring",
+      "binAsset": "assets/watchfaces/wf_105_cyber_glow_ring.bin",
+      "previewAsset": "assets/watchfaces/wf_105_cyber_glow_ring.png",
+      "sizeBytes": 313404,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_106_starfield_metric",
+      "snNo": 15728750,
+      "snNoHex": "0x00F0006E",
+      "name": "Starfield Metric",
+      "binAsset": "assets/watchfaces/wf_106_starfield_metric.bin",
+      "previewAsset": "assets/watchfaces/wf_106_starfield_metric.png",
+      "sizeBytes": 103480,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_107_cute_eyes_black",
+      "snNo": 15728751,
+      "snNoHex": "0x00F0006F",
+      "name": "Cute Eyes Black",
+      "binAsset": "assets/watchfaces/wf_107_cute_eyes_black.bin",
+      "previewAsset": "assets/watchfaces/wf_107_cute_eyes_black.png",
+      "sizeBytes": 87924,
+      "compressionMode": 2,
+      "isAnimated": true
+    },
+    {
+      "id": "wf_108_brush_stroke_1009",
+      "snNo": 15728752,
+      "snNoHex": "0x00F00070",
+      "name": "Brush Stroke 1009",
+      "binAsset": "assets/watchfaces/wf_108_brush_stroke_1009.bin",
+      "previewAsset": "assets/watchfaces/wf_108_brush_stroke_1009.png",
+      "sizeBytes": 100026,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_109_yin_yang_pulse",
+      "snNo": 15728753,
+      "snNoHex": "0x00F00071",
+      "name": "Yin Yang Pulse",
+      "binAsset": "assets/watchfaces/wf_109_yin_yang_pulse.bin",
+      "previewAsset": "assets/watchfaces/wf_109_yin_yang_pulse.png",
+      "sizeBytes": 368580,
+      "compressionMode": 2,
+      "isAnimated": true
+    },
+    {
+      "id": "wf_110_moonlight_jellyfish",
+      "snNo": 15728754,
+      "snNoHex": "0x00F00072",
+      "name": "Moonlight Jellyfish",
+      "binAsset": "assets/watchfaces/wf_110_moonlight_jellyfish.bin",
+      "previewAsset": "assets/watchfaces/wf_110_moonlight_jellyfish.png",
+      "sizeBytes": 252378,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_111_crimson_hypercar",
+      "snNo": 15728755,
+      "snNoHex": "0x00F00073",
+      "name": "Crimson Hypercar",
+      "binAsset": "assets/watchfaces/wf_111_crimson_hypercar.bin",
+      "previewAsset": "assets/watchfaces/wf_111_crimson_hypercar.png",
+      "sizeBytes": 219394,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_112_amber_cloudscape",
+      "snNo": 15728756,
+      "snNoHex": "0x00F00074",
+      "name": "Amber Cloudscape",
+      "binAsset": "assets/watchfaces/wf_112_amber_cloudscape.bin",
+      "previewAsset": "assets/watchfaces/wf_112_amber_cloudscape.png",
+      "sizeBytes": 284120,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_113_peeking_tabby_cat",
+      "snNo": 15728757,
+      "snNoHex": "0x00F00075",
+      "name": "Peeking Tabby Cat",
+      "binAsset": "assets/watchfaces/wf_113_peeking_tabby_cat.bin",
+      "previewAsset": "assets/watchfaces/wf_113_peeking_tabby_cat.png",
+      "sizeBytes": 197348,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_114_marbled_nebula_flow",
+      "snNo": 15728758,
+      "snNoHex": "0x00F00076",
+      "name": "Marbled Nebula Flow",
+      "binAsset": "assets/watchfaces/wf_114_marbled_nebula_flow.bin",
+      "previewAsset": "assets/watchfaces/wf_114_marbled_nebula_flow.png",
+      "sizeBytes": 299790,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_115_pastel_aurora_wave",
+      "snNo": 15728759,
+      "snNoHex": "0x00F00077",
+      "name": "Pastel Aurora Wave",
+      "binAsset": "assets/watchfaces/wf_115_pastel_aurora_wave.bin",
+      "previewAsset": "assets/watchfaces/wf_115_pastel_aurora_wave.png",
+      "sizeBytes": 180310,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_116_chef_tuxedo_cat",
+      "snNo": 15728760,
+      "snNoHex": "0x00F00078",
+      "name": "Chef Tuxedo Cat",
+      "binAsset": "assets/watchfaces/wf_116_chef_tuxedo_cat.bin",
+      "previewAsset": "assets/watchfaces/wf_116_chef_tuxedo_cat.png",
+      "sizeBytes": 279788,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_117_emerald_vintage_gt",
+      "snNo": 15728761,
+      "snNoHex": "0x00F00079",
+      "name": "Emerald Vintage GT",
+      "binAsset": "assets/watchfaces/wf_117_emerald_vintage_gt.bin",
+      "previewAsset": "assets/watchfaces/wf_117_emerald_vintage_gt.png",
+      "sizeBytes": 303382,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_118_ocean_vortex_boat",
+      "snNo": 15728762,
+      "snNoHex": "0x00F0007A",
+      "name": "Ocean Vortex Boat",
+      "binAsset": "assets/watchfaces/wf_118_ocean_vortex_boat.bin",
+      "previewAsset": "assets/watchfaces/wf_118_ocean_vortex_boat.png",
+      "sizeBytes": 331408,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_119_painted_clown_cat",
+      "snNo": 15728763,
+      "snNoHex": "0x00F0007B",
+      "name": "Painted Clown Cat",
+      "binAsset": "assets/watchfaces/wf_119_painted_clown_cat.bin",
+      "previewAsset": "assets/watchfaces/wf_119_painted_clown_cat.png",
+      "sizeBytes": 329902,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_120_sunny_pup_animated",
+      "snNo": 15728764,
+      "snNoHex": "0x00F0007C",
+      "name": "Sunny Pup Animated",
+      "binAsset": "assets/watchfaces/wf_120_sunny_pup_animated.bin",
+      "previewAsset": "assets/watchfaces/wf_120_sunny_pup_animated.png",
+      "sizeBytes": 237308,
+      "compressionMode": 2,
+      "isAnimated": true
+    },
+    {
+      "id": "wf_121_sage_ducklings",
+      "snNo": 15728765,
+      "snNoHex": "0x00F0007D",
+      "name": "Sage Ducklings",
+      "binAsset": "assets/watchfaces/wf_121_sage_ducklings.bin",
+      "previewAsset": "assets/watchfaces/wf_121_sage_ducklings.png",
+      "sizeBytes": 292056,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_122_arctic_snow_fox",
+      "snNo": 15728766,
+      "snNoHex": "0x00F0007E",
+      "name": "Arctic Snow Fox",
+      "binAsset": "assets/watchfaces/wf_122_arctic_snow_fox.bin",
+      "previewAsset": "assets/watchfaces/wf_122_arctic_snow_fox.png",
+      "sizeBytes": 257744,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_123_bouncing_chick",
+      "snNo": 15728767,
+      "snNoHex": "0x00F0007F",
+      "name": "Bouncing Chick",
+      "binAsset": "assets/watchfaces/wf_123_bouncing_chick.bin",
+      "previewAsset": "assets/watchfaces/wf_123_bouncing_chick.png",
+      "sizeBytes": 257064,
+      "compressionMode": 2,
+      "isAnimated": true
+    },
+    {
+      "id": "wf_124_matte_obsidian_minimal",
+      "snNo": 15728768,
+      "snNoHex": "0x00F00080",
+      "name": "Matte Obsidian Minimal",
+      "binAsset": "assets/watchfaces/wf_124_matte_obsidian_minimal.bin",
+      "previewAsset": "assets/watchfaces/wf_124_matte_obsidian_minimal.png",
+      "sizeBytes": 36532,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_125_noir_roman_dress",
+      "snNo": 15728769,
+      "snNoHex": "0x00F00081",
+      "name": "Noir Roman Dress",
+      "binAsset": "assets/watchfaces/wf_125_noir_roman_dress.bin",
+      "previewAsset": "assets/watchfaces/wf_125_noir_roman_dress.png",
+      "sizeBytes": 106112,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_126_blush_gold_deco",
+      "snNo": 15728770,
+      "snNoHex": "0x00F00082",
+      "name": "Blush Gold Deco",
+      "binAsset": "assets/watchfaces/wf_126_blush_gold_deco.bin",
+      "previewAsset": "assets/watchfaces/wf_126_blush_gold_deco.png",
+      "sizeBytes": 73950,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_127_burgundy_leather_dial",
+      "snNo": 15728771,
+      "snNoHex": "0x00F00083",
+      "name": "Burgundy Leather Dial",
+      "binAsset": "assets/watchfaces/wf_127_burgundy_leather_dial.bin",
+      "previewAsset": "assets/watchfaces/wf_127_burgundy_leather_dial.png",
+      "sizeBytes": 292918,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_128_lunar_ring_analog",
+      "snNo": 15728772,
+      "snNoHex": "0x00F00084",
+      "name": "Lunar Ring Analog",
+      "binAsset": "assets/watchfaces/wf_128_lunar_ring_analog.bin",
+      "previewAsset": "assets/watchfaces/wf_128_lunar_ring_analog.png",
+      "sizeBytes": 83780,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_129_cloud_blob_type",
+      "snNo": 15728773,
+      "snNoHex": "0x00F00085",
+      "name": "Cloud Blob Type",
+      "binAsset": "assets/watchfaces/wf_129_cloud_blob_type.bin",
+      "previewAsset": "assets/watchfaces/wf_129_cloud_blob_type.png",
+      "sizeBytes": 94000,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_130_cyan_bold_digital",
+      "snNo": 15728774,
+      "snNoHex": "0x00F00086",
+      "name": "Cyan Bold Digital",
+      "binAsset": "assets/watchfaces/wf_130_cyan_bold_digital.bin",
+      "previewAsset": "assets/watchfaces/wf_130_cyan_bold_digital.png",
+      "sizeBytes": 126100,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_131_sleek_ticks_digital",
+      "snNo": 15728775,
+      "snNoHex": "0x00F00087",
+      "name": "Sleek Ticks Digital",
+      "binAsset": "assets/watchfaces/wf_131_sleek_ticks_digital.bin",
+      "previewAsset": "assets/watchfaces/wf_131_sleek_ticks_digital.png",
+      "sizeBytes": 95628,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_132_ocean_dolphin_minimal",
+      "snNo": 15728776,
+      "snNoHex": "0x00F00088",
+      "name": "Ocean Dolphin Minimal",
+      "binAsset": "assets/watchfaces/wf_132_ocean_dolphin_minimal.bin",
+      "previewAsset": "assets/watchfaces/wf_132_ocean_dolphin_minimal.png",
+      "sizeBytes": 59584,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_133_pop_color_block_0756",
+      "snNo": 15728777,
+      "snNoHex": "0x00F00089",
+      "name": "Pop Color Block 0756",
+      "binAsset": "assets/watchfaces/wf_133_pop_color_block_0756.bin",
+      "previewAsset": "assets/watchfaces/wf_133_pop_color_block_0756.png",
+      "sizeBytes": 124148,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_134_hybrid_chrono_lcd",
+      "snNo": 15728778,
+      "snNoHex": "0x00F0008A",
+      "name": "Hybrid Chrono LCD",
+      "binAsset": "assets/watchfaces/wf_134_hybrid_chrono_lcd.bin",
+      "previewAsset": "assets/watchfaces/wf_134_hybrid_chrono_lcd.png",
+      "sizeBytes": 155248,
+      "compressionMode": 2,
+      "isAnimated": false
     }
   ]
 }

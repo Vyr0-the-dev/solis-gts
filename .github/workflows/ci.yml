@@ -56,7 +56,7 @@ jobs:
       - name: Static analysis
         working-directory: mobile
         run: flutter analyze --no-fatal-infos
-      - name: Flutter unit & widget tests (incl. all 37 bundled RLE watchfaces)
+      - name: Flutter unit & widget tests (incl. all 134 bundled RLE watchfaces)
         working-directory: mobile
         run: flutter test
       - name: Build Android Release APKs (arm64-v8a + universal)

@@ -216,27 +216,42 @@ def generate_pill_digit_table(cell_w=38, cell_h=88):
 
     return frames
 
-def generate_battery_digit_table(cell_w=11, cell_h=22):
-    """14 frames for live battery percentage (Type 33)."""
-    fnt_batt = ImageFont.truetype("C:/Windows/Fonts/bahnschrift.ttf", 16)
+def _render_outlined_batt_glyph(ch: str, cell_w: int, cell_h: int) -> Image.Image:
+    """2x supersampled cream glyph with crisp dark stencil outline (high contrast on concrete wall)."""
+    S = 2
+    W2, H2 = cell_w * S, cell_h * S
+    fnt = ImageFont.truetype("C:/Windows/Fonts/bahnschrift.ttf", 16 * S)
     try:
-        fnt_batt.set_variation_by_axes([500, 85])
+        fnt.set_variation_by_axes([600, 88])
     except Exception:
         pass
+    tmp = Image.new("RGBA", (W2, H2), (0, 0, 0, 0))
+    d = ImageDraw.Draw(tmp)
+    bbox = fnt.getbbox(ch)
+    bw = bbox[2] - bbox[0]
+    bh = bbox[3] - bbox[1]
+    x_off = (W2 - bw) // 2 - bbox[0]
+    y_off = (H2 - bh) // 2 - bbox[1]
+    # Crisp dark charcoal outline (non-zero RGB565 so never treated as colorkey)
+    d.text((x_off, y_off), ch, font=fnt, fill=COLOR_CREAM + (255,), stroke_width=3, stroke_fill=(24, 22, 20, 255))
+    sm = tmp.resize((cell_w, cell_h), Image.Resampling.LANCZOS)
+    raw = sm.tobytes()
+    out = bytearray(cell_w * cell_h * 3)
+    for i in range(0, len(raw), 4):
+        r, g, b, a = raw[i], raw[i + 1], raw[i + 2], raw[i + 3]
+        if a < 88:
+            continue
+        if (r >> 3) == 0 and (g >> 2) == 0 and (b >> 3) == 0:
+            r, g, b = 24, 22, 20
+        o = (i // 4) * 3
+        out[o], out[o + 1], out[o + 2] = r, g, b
+    return Image.frombytes("RGB", (cell_w, cell_h), bytes(out))
 
+
+def generate_battery_digit_table(cell_w=11, cell_h=22):
+    """14 frames for live battery percentage (Type 33)."""
     chars = ['-', '.', '/', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', ':']
-    frames = []
-    for ch in chars:
-        img = Image.new("RGB", (cell_w, cell_h), COLOR_BLACK)
-        d = ImageDraw.Draw(img)
-        bbox = fnt_batt.getbbox(ch)
-        bw = bbox[2] - bbox[0]
-        bh = bbox[3] - bbox[1]
-        x_off = (cell_w - bw) // 2 - bbox[0]
-        y_off = (cell_h - bh) // 2 - bbox[1]
-        d.text((x_off, y_off), ch, font=fnt_batt, fill=COLOR_CREAM)
-        frames.append(img)
-    return frames
+    return [_render_outlined_batt_glyph(ch, cell_w, cell_h) for ch in chars]
 
 def build_banksy_cleaner():
     print("Building Banksy Window Cleaner (Depth Effect) Custom Watchface...")
@@ -257,18 +272,8 @@ def build_banksy_cleaner():
     # 4. Dynamic Battery (Type 33 + Type 34): 11x22 matching cream
     batt_frames = generate_battery_digit_table(BATT_W, BATT_H)
 
-    # Percent symbol (Type 34): 1 frame
-    fnt_batt = ImageFont.truetype("C:/Windows/Fonts/bahnschrift.ttf", 16)
-    try:
-        fnt_batt.set_variation_by_axes([500, 85])
-    except Exception:
-        pass
-    pct_img = Image.new("RGB", (BATT_W, BATT_H), COLOR_BLACK)
-    pd = ImageDraw.Draw(pct_img)
-    p_bbox = fnt_batt.getbbox("%")
-    p_w = p_bbox[2] - p_bbox[0]
-    p_h = p_bbox[3] - p_bbox[1]
-    pd.text(((BATT_W - p_w)//2 - p_bbox[0], (BATT_H - p_h)//2 - p_bbox[1]), "%", font=fnt_batt, fill=COLOR_CREAM)
+    # Percent symbol (Type 34): 1 frame with matching dark stencil outline
+    pct_img = _render_outlined_batt_glyph("%", BATT_W, BATT_H)
 
     # 5. Composite Preview (Type 10): 240x280 showing 10:09 with 100% battery and painter depth
     prev = clean_bg.copy()
@@ -284,11 +289,14 @@ def build_banksy_cleaner():
     ov_mask = ImageChops.lighter(ImageChops.lighter(ov_r, ov_g), ov_b).point(lambda p: 255 if p > 0 else 0)
     prev.paste(overlay_frame, (OV_X, OV_Y), ov_mask)
 
-    # Battery 100% preview: 1 0 0 % (aligned to POS_X_BATT=98, POS_X_PCT=132)
-    prev.paste(batt_frames[4], (POS_X_BATT, POS_Y_BATT), batt_frames[4].convert("L"))
-    prev.paste(batt_frames[3], (POS_X_BATT + BATT_W, POS_Y_BATT), batt_frames[3].convert("L"))
-    prev.paste(batt_frames[3], (POS_X_BATT + 2 * BATT_W, POS_Y_BATT), batt_frames[3].convert("L"))
-    prev.paste(pct_img, (POS_X_PCT, POS_Y_BATT), pct_img.convert("L"))
+    # Battery 100% preview: 1 0 0 % (aligned to POS_X_BATT=98, POS_X_PCT=132, exact 0x0000 colorkey)
+    def _ck_mask(im):
+        r, g, b = im.convert("RGB").split()
+        return ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda p: 255 if p > 0 else 0)
+    prev.paste(batt_frames[4], (POS_X_BATT, POS_Y_BATT), _ck_mask(batt_frames[4]))
+    prev.paste(batt_frames[3], (POS_X_BATT + BATT_W, POS_Y_BATT), _ck_mask(batt_frames[3]))
+    prev.paste(batt_frames[3], (POS_X_BATT + 2 * BATT_W, POS_Y_BATT), _ck_mask(batt_frames[3]))
+    prev.paste(pct_img, (POS_X_PCT, POS_Y_BATT), _ck_mask(pct_img))
 
     prev.save(ASSETS_DIR / "preview.png")
 

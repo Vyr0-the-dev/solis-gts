@@ -145,16 +145,16 @@ def build_spaceman() -> Path:
     big_frames = build_digit_14_on_black(wf.get_frames(wf.find_record(50)), BIG_W, BIG_H)
     X_HH, X_MM, Y_TIME = 16, 105, 72
 
-    SEC_W, SEC_H = 19, 31
+    SEC_W, SEC_H = 18, 29
     sec_frames = build_digit_14_on_black(wf.get_frames(wf.find_record(59)), SEC_W, SEC_H)
-    X_SS, Y_SS = 185, 94
+    X_SS, Y_SS = 186, 96
 
-    AMPM_W, AMPM_H = 38, 18
+    AMPM_W, AMPM_H = 36, 15
     ampm_raw = wf.get_frames(wf.find_record(103))
     ampm_sc = [scale_on_black(ampm_raw[0], AMPM_W, AMPM_H, thresh=24), scale_on_black(ampm_raw[1], AMPM_W, AMPM_H, thresh=24)]
     # Type 16 requires 4 frames: 0=AM(CN), 1=PM(CN), 2=AM(EN), 3=PM(EN)
     ampm_frames = [ampm_sc[0], ampm_sc[1], ampm_sc[0], ampm_sc[1]]
-    X_AMPM, Y_AMPM = 185, 72
+    X_AMPM, Y_AMPM = 186, 68
 
     # 3. Middle Row: 15-Frame Animated Spinning Astronaut (Type 24 @ 100ms -> 2.00 Hz!) + Weekday + DD/MM
     ASTRO_W, ASTRO_H = 62, 61

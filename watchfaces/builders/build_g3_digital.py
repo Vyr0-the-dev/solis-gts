@@ -48,7 +48,7 @@ LCD_STYLES = {
         "name": "Classic Gray / Olive LCD",
         "lcd_bg": (170, 182, 166),
         "lcd_ghost": (152, 164, 148),
-        "lcd_active": (12, 15, 12),
+        "lcd_active": (16, 20, 16),
         "lcd_border": (8, 9, 10),
         "lcd_divider": (35, 38, 34),
     },
@@ -170,7 +170,7 @@ def generate_7seg_14_table(w: int, h: int, thickness: int, color: tuple, slant: 
         d = ImageDraw.Draw(img)
 
         if ch in '0123456789-':
-            dw = int(w * 0.94)
+            dw = int(w * 0.82)
             dx = (w - dw) // 2
             draw_7seg_digit(d, ch, dx, 0, dw, h, thickness=thickness, color=color, ghost_color=None, slant=slant)
         elif ch == '.':
@@ -186,6 +186,19 @@ def generate_7seg_14_table(w: int, h: int, thickness: int, color: tuple, slant: 
 
         frames.append(img)
     return frames
+
+def _rgba_to_safe_colorkey(canv: Image.Image, w: int, h: int, color: tuple) -> Image.Image:
+    """Downsample 2x glyph with crisp alpha cutoff so dark LCD ink never drops into RGB565 0x0000 colorkey."""
+    sm = canv.resize((w, h), Image.Resampling.LANCZOS)
+    raw = sm.tobytes()
+    safe = (max(16, color[0]), max(16, color[1]), max(16, color[2]))
+    out = bytearray(w * h * 3)
+    for i in range(0, len(raw), 4):
+        if raw[i + 3] >= 84:
+            o = (i // 4) * 3
+            out[o], out[o + 1], out[o + 2] = safe
+    return Image.frombytes("RGB", (w, h), bytes(out))
+
 
 def generate_sub_14_table(w: int, h: int, color: tuple, font_size: int = 14) -> list:
     """14-slot character table in Bahnschrift."""
@@ -205,8 +218,7 @@ def generate_sub_14_table(w: int, h: int, color: tuple, font_size: int = 14) -> 
                 tx = (W2 - bw) // 2 - bbox[0]
                 ty = (H2 - bh) // 2 - bbox[1]
                 d.text((tx, ty), ch, font=fnt_2x, fill=color + (255,))
-            down = canv.resize((w, h), Image.Resampling.LANCZOS).convert("RGB")
-            frames.append(down)
+            frames.append(_rgba_to_safe_colorkey(canv, w, h, color))
         else:
             frames.append(img)
     return frames
@@ -228,7 +240,7 @@ def generate_weekday_14_table(w: int, h: int, color: tuple, font_size: int = 15)
             tx = (W2 - bw) // 2 - bbox[0]
             ty = (H2 - bh) // 2 - bbox[1]
             d.text((tx, ty), name, font=fnt_2x, fill=color + (255,))
-        frames.append(canv.resize((w, h), Image.Resampling.LANCZOS).convert("RGB"))
+        frames.append(_rgba_to_safe_colorkey(canv, w, h, color))
     return frames
 
 def generate_single_glyph_frame(ch: str, w: int, h: int, color: tuple, font_size: int) -> Image.Image:
@@ -243,7 +255,7 @@ def generate_single_glyph_frame(ch: str, w: int, h: int, color: tuple, font_size
         tx = (W2 - bw) // 2 - bbox[0]
         ty = (H2 - bh) // 2 - bbox[1]
         d.text((tx, ty), ch, font=fnt_2x, fill=color + (255,))
-    return canv.resize((w, h), Image.Resampling.LANCZOS).convert("RGB")
+    return _rgba_to_safe_colorkey(canv, w, h, color)
 
 
 def generate_ampm_4_table(w: int, h: int, color: tuple, font_size: int) -> list:
@@ -298,16 +310,20 @@ def build_g3_watchface(style_key: str = "classic") -> Path:
     d_bg.line([(15, 191), (166, 191)], fill=cfg["lcd_divider"], width=1)
     d_bg.line([(15, 228), (172, 228)], fill=cfg["lcd_divider"], width=1)
 
-    # Inactive ghost 7-segment numbers behind main clock
+    # Inactive ghost 7-segment numbers behind main clock (matched to 0.82 inner width)
     TIME_W, TIME_H = 36, 66
-    draw_7seg_digit(d_bg, '8', 36, 76, TIME_W, TIME_H, thickness=6, color=cfg["lcd_ghost"], ghost_color=cfg["lcd_ghost"])
-    draw_7seg_digit(d_bg, '8', 72, 76, TIME_W, TIME_H, thickness=6, color=cfg["lcd_ghost"], ghost_color=cfg["lcd_ghost"])
-    draw_7seg_digit(d_bg, '8', 124, 76, TIME_W, TIME_H, thickness=6, color=cfg["lcd_ghost"], ghost_color=cfg["lcd_ghost"])
-    draw_7seg_digit(d_bg, '8', 160, 76, TIME_W, TIME_H, thickness=6, color=cfg["lcd_ghost"], ghost_color=cfg["lcd_ghost"])
+    tw_in = int(TIME_W * 0.82)
+    tx_off = (TIME_W - tw_in) // 2
+    draw_7seg_digit(d_bg, '8', 36 + tx_off, 76, tw_in, TIME_H, thickness=6, color=cfg["lcd_ghost"], ghost_color=cfg["lcd_ghost"])
+    draw_7seg_digit(d_bg, '8', 72 + tx_off, 76, tw_in, TIME_H, thickness=6, color=cfg["lcd_ghost"], ghost_color=cfg["lcd_ghost"])
+    draw_7seg_digit(d_bg, '8', 124 + tx_off, 76, tw_in, TIME_H, thickness=6, color=cfg["lcd_ghost"], ghost_color=cfg["lcd_ghost"])
+    draw_7seg_digit(d_bg, '8', 160 + tx_off, 76, tw_in, TIME_H, thickness=6, color=cfg["lcd_ghost"], ghost_color=cfg["lcd_ghost"])
 
     # Ghost seconds behind dynamic Type 6 seconds (aligned to firmware x=178 and x+SEC_W=194)
-    draw_7seg_digit(d_bg, '8', 178, 202, 16, 32, thickness=3, color=cfg["lcd_ghost"], ghost_color=cfg["lcd_ghost"])
-    draw_7seg_digit(d_bg, '8', 194, 202, 16, 32, thickness=3, color=cfg["lcd_ghost"], ghost_color=cfg["lcd_ghost"])
+    sw_in = int(16 * 0.82)
+    sx_off = (16 - sw_in) // 2
+    draw_7seg_digit(d_bg, '8', 178 + sx_off, 202, sw_in, 32, thickness=3, color=cfg["lcd_ghost"], ghost_color=cfg["lcd_ghost"])
+    draw_7seg_digit(d_bg, '8', 194 + sx_off, 202, sw_in, 32, thickness=3, color=cfg["lcd_ghost"], ghost_color=cfg["lcd_ghost"])
 
     # Note: AM/PM indicator ('A'/'P') is now dynamic via Type 16 at (19, 76) (hidden in 24h mode)
 
@@ -387,9 +403,9 @@ def build_g3_watchface(style_key: str = "classic") -> Path:
     d_prev.text((160, 209), "86", font=fnt_val, fill=cfg["lcd_active"], anchor="rm")
     d_prev.text((163, 246), "100%", font=fnt_val, fill=cfg["lcd_active"], anchor="rm")
 
-    # Seconds digits: '10' aligned to (178, 202) and (194, 202)
-    draw_7seg_digit(d_prev, '1', 178, 202, SEC_W, SEC_H, thickness=3, color=cfg["lcd_active"], slant=2)
-    draw_7seg_digit(d_prev, '0', 194, 202, SEC_W, SEC_H, thickness=3, color=cfg["lcd_active"], slant=2)
+    # Seconds digits: '10' rendered via actual Type 6 frames (exact hardware match)
+    prev = paste_colorkey(prev, sec_frames[4], (178, 202))
+    prev = paste_colorkey(prev, sec_frames[3], (194, 202))
 
     preview_path = out_dir / "preview.png"
     prev.save(preview_path)

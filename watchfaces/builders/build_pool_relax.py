@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageFilter
 
 BUILDERS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = BUILDERS_DIR.parents[1]
@@ -117,6 +117,62 @@ def build_digit_14_from_di(
     return [dash, dot, slash, *converted, colon]
 
 
+def rgba_outlined_colorkey(
+    rgba: Image.Image,
+    target_w: int,
+    target_h: int,
+    fill_rgb: tuple[int, int, int] = (255, 255, 255),
+    outline_rgb: tuple[int, int, int] = (16, 42, 74),
+    matte_bg: tuple[int, int, int] = POOL_WATER_TOP,
+    outline_px: int = 2,
+    alpha_cut: int = 36,
+) -> Image.Image:
+    """Turn a low-contrast translucent glyph into a crisp comic-ink outlined white glyph matching the pool artwork."""
+    # Upsample 2x before dilation so the dark navy outline stays razor smooth at 240x280
+    ss = 2
+    sw, sh = target_w * ss, target_h * ss
+    # Add inner margin inside cell so dilated outline never clips at edges
+    pad = outline_px * ss
+    iw, ih = max(4, sw - pad * 2), max(4, sh - pad * 2)
+    src_scaled = rgba.convert("RGBA").resize((iw, ih), Image.Resampling.LANCZOS)
+    alpha_raw = src_scaled.split()[3]
+    # Boost semi-transparent pool digits to solid core mask
+    core = alpha_raw.point(lambda a: 255 if a >= alpha_cut else 0)
+    mask_full = Image.new("L", (sw, sh), 0)
+    mask_full.paste(core, (pad, pad))
+
+    ksize = max(3, (outline_px * ss) * 2 + 1)
+    dilated = mask_full.filter(ImageFilter.MaxFilter(ksize))
+
+    comp = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
+    outline_layer = Image.new("RGBA", (sw, sh), (*outline_rgb, 255))
+    fill_layer = Image.new("RGBA", (sw, sh), (*fill_rgb, 255))
+    comp.paste(outline_layer, (0, 0), dilated)
+    comp.paste(fill_layer, (0, 0), mask_full)
+    return rgba_matted_colorkey(comp, target_w, target_h, matte_bg, alpha_cut=48)
+
+
+def build_digit_14_outlined(
+    digits_0_to_9: list[Image.Image],
+    target_w: int,
+    target_h: int,
+    matte_bg: tuple[int, int, int],
+    outline_px: int = 2,
+    alpha_cut: int = 32,
+) -> list[Image.Image]:
+    """Pack decoded 0..9 images as crisp high-contrast outlined white glyphs."""
+    font_sz = max(10, int(target_h * 0.72))
+    dash = render_colorkey_text_frame("-", target_w, target_h, "arialbd.ttf", font_sz, (255, 255, 255), matte_bg)
+    dot = render_colorkey_text_frame(".", target_w, target_h, "arialbd.ttf", font_sz, (255, 255, 255), matte_bg)
+    slash = render_colorkey_text_frame("/", target_w, target_h, "arialbd.ttf", font_sz, (255, 255, 255), matte_bg)
+    colon = render_colorkey_text_frame(":", target_w, target_h, "arialbd.ttf", font_sz, (255, 255, 255), matte_bg)
+    converted = [
+        rgba_outlined_colorkey(im, target_w, target_h, matte_bg=matte_bg, outline_px=outline_px, alpha_cut=alpha_cut)
+        for im in digits_0_to_9
+    ]
+    return [dash, dot, slash, *converted, colon]
+
+
 def build_pool_relax() -> Path:
     di_path = resolve_di_path()
     wf = load_di(di_path)
@@ -126,47 +182,50 @@ def build_pool_relax() -> Path:
     bg_raw = wf.get_frames(wf.records[0])[0].convert("RGB")
     bg = bg_raw.resize((SCREEN_W, SCREEN_H), Image.Resampling.LANCZOS)
 
-    # 2. Translucent Digital Time (Types 4, 49, 5)
-    # Original digits: 63x78, pitch 58 -> QCY 34x44 back-to-back, symmetric at x=42 / 110 / 130, y=55
-    TIME_W, TIME_H = 34, 44
+    # 2. High-Contrast Comic-Outlined Digital Time (Types 4, 49, 5)
+    # Crisp pure white fill + deep pool-navy (#102A4A) outline matches the swimmer/duck ink style
+    TIME_W, TIME_H = 34, 46
     COLON_W = 20
     rec_hh = wf.find_record(50)
-    time_frames = build_digit_14_from_di(
+    time_frames = build_digit_14_outlined(
         wf.get_frames(rec_hh),
         TIME_W,
         TIME_H,
         POOL_WATER_TOP,
-        fallback_fg=(205, 236, 255),
-        alpha_cut=28,
+        outline_px=2,
+        alpha_cut=26,
     )
-    # Crop original colon (63x78 has dots on left x=0..26) tightly and center inside 20x44
+    # Crop original colon tightly, center inside 20x46, and apply identical navy ink outline
     colon_src = wf.get_frames(wf.find_record(1, index=2))[0]
     cbbox = colon_src.getbbox()
     colon_crop = colon_src.crop((cbbox[0], 0, cbbox[2], colon_src.height)) if cbbox else colon_src
     cw_scaled = max(6, int(round(colon_crop.width * (TIME_H / colon_crop.height))))
     colon_canvas = Image.new("RGBA", (COLON_W, TIME_H), (0, 0, 0, 0))
-    colon_scaled = colon_crop.resize((min(COLON_W, cw_scaled), TIME_H), Image.Resampling.LANCZOS)
-    colon_canvas.alpha_composite(colon_scaled, ((COLON_W - colon_scaled.width) // 2, 0))
-    colon_frame = rgba_matted_colorkey(colon_canvas, COLON_W, TIME_H, POOL_WATER_TOP, alpha_cut=28)
+    colon_scaled = colon_crop.resize((min(COLON_W - 4, cw_scaled), TIME_H - 4), Image.Resampling.LANCZOS)
+    colon_canvas.alpha_composite(colon_scaled, ((COLON_W - colon_scaled.width) // 2, 2))
+    colon_frame = rgba_outlined_colorkey(colon_canvas, COLON_W, TIME_H, matte_bg=POOL_WATER_TOP, outline_px=2, alpha_cut=26)
 
-    X_HH, X_COLON, X_MM, Y_TIME = 42, 110, 130, 55
+    X_HH, X_COLON, X_MM, Y_TIME = 42, 110, 130, 54
 
     # 3. Bottom Weekday (Type 15: 14 frames SUN..SAT x2) & Day (Type 13: 14 frames)
-    # Original Pool Relax rec3 order: 0=MON, 1=TUE, 2=WED, 3=THU, 4=FRI, 5=SAT, 6=SUN
-    WEEK_W, WEEK_H = 42, 14
-    DAY_W, DAY_H = 12, 14
+    # Crisp white fill + 2px deep navy ink outline for high readability over light pool tiles
+    WEEK_W, WEEK_H = 46, 17
+    DAY_W, DAY_H = 14, 17
     di_week = wf.get_frames(wf.find_record(100))
     reordered_week = [di_week[6], di_week[0], di_week[1], di_week[2], di_week[3], di_week[4], di_week[5]] * 2
-    week_frames = [rgba_matted_colorkey(im, WEEK_W, WEEK_H, POOL_WATER_BOT, alpha_cut=56) for im in reordered_week]
-    day_frames = build_digit_14_from_di(
+    week_frames = [
+        rgba_outlined_colorkey(im, WEEK_W, WEEK_H, matte_bg=POOL_WATER_BOT, outline_px=2, alpha_cut=48)
+        for im in reordered_week
+    ]
+    day_frames = build_digit_14_outlined(
         wf.get_frames(wf.find_record(53)),
         DAY_W,
         DAY_H,
         POOL_WATER_BOT,
-        fallback_fg=(245, 252, 255),
-        alpha_cut=56,
+        outline_px=2,
+        alpha_cut=48,
     )
-    X_WEEK, X_DAY, Y_DATE = 84, 132, 252
+    X_WEEK, X_DAY, Y_DATE = 80, 132, 248
 
     # 4. Rotating Swimmer (Type 1, Hour hand) & Orbiting Duck (Type 2, Minute hand)
     # Uniform scale = 280 / 502 = 0.55777 so floatie & duck stay perfectly circular!

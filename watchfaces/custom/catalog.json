@@ -299,6 +299,782 @@
       "file": "Misty Pines/Misty_Pines.bin",
       "preview": "Misty Pines/preview.png",
       "builder": "watchfaces/builders/build_jl_picks.py"
+    },
+    {
+      "snNo": 15728682,
+      "snNoHex": "0x00F0002A",
+      "name": "Gunmetal Auto",
+      "file": "Gunmetal Auto/Gunmetal_Auto.bin",
+      "preview": "Gunmetal Auto/preview.png",
+      "builder": "watchfaces/builders/build_lewear_picks.py"
+    },
+    {
+      "snNo": 15728683,
+      "snNoHex": "0x00F0002B",
+      "name": "Solar Rays Gold",
+      "file": "Solar Rays Gold/Solar_Rays_Gold.bin",
+      "preview": "Solar Rays Gold/preview.png",
+      "builder": "watchfaces/builders/build_lewear_picks.py"
+    },
+    {
+      "snNo": 15728684,
+      "snNoHex": "0x00F0002C",
+      "name": "Cream Meridian",
+      "file": "Cream Meridian/Cream_Meridian.bin",
+      "preview": "Cream Meridian/preview.png",
+      "builder": "watchfaces/builders/build_lewear_picks.py"
+    },
+    {
+      "snNo": 15728685,
+      "snNoHex": "0x00F0002D",
+      "name": "Hermes Noir",
+      "file": "Hermes Noir/Hermes_Noir.bin",
+      "preview": "Hermes Noir/preview.png",
+      "builder": "watchfaces/builders/build_lewear_picks.py"
+    },
+    {
+      "snNo": 15728686,
+      "snNoHex": "0x00F0002E",
+      "name": "Neon Aura Glass",
+      "file": "Neon Aura Glass/Neon_Aura_Glass.bin",
+      "preview": "Neon Aura Glass/preview.png",
+      "builder": "watchfaces/builders/build_lewear_picks.py"
+    },
+    {
+      "snNo": 15728687,
+      "snNoHex": "0x00F0002F",
+      "name": "Steel Chrono Sport",
+      "file": "Steel Chrono Sport/Steel_Chrono_Sport.bin",
+      "preview": "Steel Chrono Sport/preview.png",
+      "builder": "watchfaces/builders/build_lewear_picks.py"
+    },
+    {
+      "snNo": 15728688,
+      "snNoHex": "0x00F00030",
+      "name": "Nike Globe",
+      "file": "Nike Globe/Nike_Globe.bin",
+      "preview": "Nike Globe/preview.png",
+      "builder": "watchfaces/builders/build_lewear_picks.py"
+    },
+    {
+      "snNo": 15728689,
+      "snNoHex": "0x00F00031",
+      "name": "Pebble Relief",
+      "file": "Pebble Relief/Pebble_Relief.bin",
+      "preview": "Pebble Relief/preview.png",
+      "builder": "watchfaces/builders/build_lewear_picks.py"
+    },
+    {
+      "snNo": 15728690,
+      "snNoHex": "0x00F00032",
+      "name": "Sand Classic",
+      "file": "Sand Classic/Sand_Classic.bin",
+      "preview": "Sand Classic/preview.png",
+      "builder": "watchfaces/builders/build_lewear_picks.py"
+    },
+    {
+      "snNo": 15728691,
+      "snNoHex": "0x00F00033",
+      "name": "Swiss Carbon Chrono",
+      "file": "Swiss Carbon Chrono/Swiss_Carbon_Chrono.bin",
+      "preview": "Swiss Carbon Chrono/preview.png",
+      "builder": "watchfaces/builders/build_lewear_picks.py"
+    },
+    {
+      "snNo": 15728692,
+      "snNoHex": "0x00F00034",
+      "name": "Cobalt Tactical",
+      "file": "Cobalt Tactical/Cobalt_Tactical.bin",
+      "preview": "Cobalt Tactical/preview.png",
+      "builder": "watchfaces/builders/build_lewear_picks.py"
+    },
+    {
+      "snNo": 15728693,
+      "snNoHex": "0x00F00035",
+      "name": "Leather Copper",
+      "file": "Leather Copper/Leather_Copper.bin",
+      "preview": "Leather Copper/preview.png",
+      "builder": "watchfaces/builders/build_lewear_picks.py"
+    },
+    {
+      "snNo": 15728694,
+      "snNoHex": "0x00F00036",
+      "name": "Fishy Cat",
+      "file": "Fishy Cat/Fishy_Cat.bin",
+      "preview": "Fishy Cat/preview.png",
+      "builder": "watchfaces/builders/build_lewear_picks.py"
+    },
+    {
+      "snNo": 15728695,
+      "snNoHex": "0x00F00037",
+      "name": "Orange Goose",
+      "file": "Orange Goose/Orange_Goose.bin",
+      "preview": "Orange Goose/preview.png",
+      "builder": "watchfaces/builders/build_lewear_picks.py"
+    },
+    {
+      "snNo": 15728696,
+      "snNoHex": "0x00F00038",
+      "name": "Neon Outline 0930",
+      "file": "Neon Outline 0930/Neon_Outline_0930.bin",
+      "preview": "Neon Outline 0930/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728697,
+      "snNoHex": "0x00F00039",
+      "name": "Crimson Chrono GTS",
+      "file": "Crimson Chrono GTS/Crimson_Chrono_GTS.bin",
+      "preview": "Crimson Chrono GTS/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728698,
+      "snNoHex": "0x00F0003A",
+      "name": "Guilloche Noir",
+      "file": "Guilloche Noir/Guilloche_Noir.bin",
+      "preview": "Guilloche Noir/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728699,
+      "snNoHex": "0x00F0003B",
+      "name": "Pop Skate Graphic",
+      "file": "Pop Skate Graphic/Pop_Skate_Graphic.bin",
+      "preview": "Pop Skate Graphic/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728700,
+      "snNoHex": "0x00F0003C",
+      "name": "Bento Health Pro",
+      "file": "Bento Health Pro/Bento_Health_Pro.bin",
+      "preview": "Bento Health Pro/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728701,
+      "snNoHex": "0x00F0003D",
+      "name": "Fuji Blossom",
+      "file": "Fuji Blossom/Fuji_Blossom.bin",
+      "preview": "Fuji Blossom/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728702,
+      "snNoHex": "0x00F0003E",
+      "name": "Retro Pop Strip",
+      "file": "Retro Pop Strip/Retro_Pop_Strip.bin",
+      "preview": "Retro Pop Strip/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728703,
+      "snNoHex": "0x00F0003F",
+      "name": "Royal Ornate Blue",
+      "file": "Royal Ornate Blue/Royal_Ornate_Blue.bin",
+      "preview": "Royal Ornate Blue/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728704,
+      "snNoHex": "0x00F00040",
+      "name": "Emerald Ring Dial",
+      "file": "Emerald Ring Dial/Emerald_Ring_Dial.bin",
+      "preview": "Emerald Ring Dial/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728705,
+      "snNoHex": "0x00F00041",
+      "name": "Bauhaus Color Pop",
+      "file": "Bauhaus Color Pop/Bauhaus_Color_Pop.bin",
+      "preview": "Bauhaus Color Pop/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728706,
+      "snNoHex": "0x00F00042",
+      "name": "Dusk Stripes 1245",
+      "file": "Dusk Stripes 1245/Dusk_Stripes_1245.bin",
+      "preview": "Dusk Stripes 1245/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728707,
+      "snNoHex": "0x00F00043",
+      "name": "Lime Pop Analog",
+      "file": "Lime Pop Analog/Lime_Pop_Analog.bin",
+      "preview": "Lime Pop Analog/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728708,
+      "snNoHex": "0x00F00044",
+      "name": "Forest Roman Steel",
+      "file": "Forest Roman Steel/Forest_Roman_Steel.bin",
+      "preview": "Forest Roman Steel/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728709,
+      "snNoHex": "0x00F00045",
+      "name": "Violet Ring Minimal",
+      "file": "Violet Ring Minimal/Violet_Ring_Minimal.bin",
+      "preview": "Violet Ring Minimal/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728710,
+      "snNoHex": "0x00F00046",
+      "name": "Jazz Neon Arcade",
+      "file": "Jazz Neon Arcade/Jazz_Neon_Arcade.bin",
+      "preview": "Jazz Neon Arcade/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728711,
+      "snNoHex": "0x00F00047",
+      "name": "Astro Casio LCD",
+      "file": "Astro Casio LCD/Astro_Casio_LCD.bin",
+      "preview": "Astro Casio LCD/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728712,
+      "snNoHex": "0x00F00048",
+      "name": "Snow White Classic",
+      "file": "Snow White Classic/Snow_White_Classic.bin",
+      "preview": "Snow White Classic/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728713,
+      "snNoHex": "0x00F00049",
+      "name": "Simple Timeless",
+      "file": "Simple Timeless/Simple_Timeless.bin",
+      "preview": "Simple Timeless/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728714,
+      "snNoHex": "0x00F0004A",
+      "name": "Scorching Speed",
+      "file": "Scorching Speed/Scorching_Speed.bin",
+      "preview": "Scorching Speed/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728715,
+      "snNoHex": "0x00F0004B",
+      "name": "Midnight Classic",
+      "file": "Midnight Classic/Midnight_Classic.bin",
+      "preview": "Midnight Classic/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728716,
+      "snNoHex": "0x00F0004C",
+      "name": "Isometric Pink 3D",
+      "file": "Isometric Pink 3D/Isometric_Pink_3D.bin",
+      "preview": "Isometric Pink 3D/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728717,
+      "snNoHex": "0x00F0004D",
+      "name": "Confetti Pop",
+      "file": "Confetti Pop/Confetti_Pop.bin",
+      "preview": "Confetti Pop/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728718,
+      "snNoHex": "0x00F0004E",
+      "name": "Volt Track Sport",
+      "file": "Volt Track Sport/Volt_Track_Sport.bin",
+      "preview": "Volt Track Sport/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728719,
+      "snNoHex": "0x00F0004F",
+      "name": "Velocity Red HUD",
+      "file": "Velocity Red HUD/Velocity_Red_HUD.bin",
+      "preview": "Velocity Red HUD/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728720,
+      "snNoHex": "0x00F00050",
+      "name": "Titanium Mesh",
+      "file": "Titanium Mesh/Titanium_Mesh.bin",
+      "preview": "Titanium Mesh/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728721,
+      "snNoHex": "0x00F00051",
+      "name": "Cyber Runner Neon",
+      "file": "Cyber Runner Neon/Cyber_Runner_Neon.bin",
+      "preview": "Cyber Runner Neon/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728722,
+      "snNoHex": "0x00F00052",
+      "name": "Acid Stencil 0945",
+      "file": "Acid Stencil 0945/Acid_Stencil_0945.bin",
+      "preview": "Acid Stencil 0945/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728723,
+      "snNoHex": "0x00F00053",
+      "name": "Ice Chrome Glass",
+      "file": "Ice Chrome Glass/Ice_Chrome_Glass.bin",
+      "preview": "Ice Chrome Glass/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728724,
+      "snNoHex": "0x00F00054",
+      "name": "Velocity Bold Slant",
+      "file": "Velocity Bold Slant/Velocity_Bold_Slant.bin",
+      "preview": "Velocity Bold Slant/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728725,
+      "snNoHex": "0x00F00055",
+      "name": "Magenta Liquid 3D",
+      "file": "Magenta Liquid 3D/Magenta_Liquid_3D.bin",
+      "preview": "Magenta Liquid 3D/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728726,
+      "snNoHex": "0x00F00056",
+      "name": "Azure Block Stack",
+      "file": "Azure Block Stack/Azure_Block_Stack.bin",
+      "preview": "Azure Block Stack/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728727,
+      "snNoHex": "0x00F00057",
+      "name": "Teal Lotus Analog",
+      "file": "Teal Lotus Analog/Teal_Lotus_Analog.bin",
+      "preview": "Teal Lotus Analog/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728728,
+      "snNoHex": "0x00F00058",
+      "name": "Alpine Peak Night",
+      "file": "Alpine Peak Night/Alpine_Peak_Night.bin",
+      "preview": "Alpine Peak Night/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728729,
+      "snNoHex": "0x00F00059",
+      "name": "Iridescent Chrome",
+      "file": "Iridescent Chrome/Iridescent_Chrome.bin",
+      "preview": "Iridescent Chrome/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728730,
+      "snNoHex": "0x00F0005A",
+      "name": "Lime Tactical Ring",
+      "file": "Lime Tactical Ring/Lime_Tactical_Ring.bin",
+      "preview": "Lime Tactical Ring/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728731,
+      "snNoHex": "0x00F0005B",
+      "name": "Summit Climber",
+      "file": "Summit Climber/Summit_Climber.bin",
+      "preview": "Summit Climber/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728732,
+      "snNoHex": "0x00F0005C",
+      "name": "Glacier Lake View",
+      "file": "Glacier Lake View/Glacier_Lake_View.bin",
+      "preview": "Glacier Lake View/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728733,
+      "snNoHex": "0x00F0005D",
+      "name": "Solar Yellow Sport",
+      "file": "Solar Yellow Sport/Solar_Yellow_Sport.bin",
+      "preview": "Solar Yellow Sport/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728734,
+      "snNoHex": "0x00F0005E",
+      "name": "Rose Vine Type",
+      "file": "Rose Vine Type/Rose_Vine_Type.bin",
+      "preview": "Rose Vine Type/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728735,
+      "snNoHex": "0x00F0005F",
+      "name": "Cloud Bubble Type",
+      "file": "Cloud Bubble Type/Cloud_Bubble_Type.bin",
+      "preview": "Cloud Bubble Type/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728736,
+      "snNoHex": "0x00F00060",
+      "name": "Space Shuttle Launch",
+      "file": "Space Shuttle Launch/Space_Shuttle_Launch.bin",
+      "preview": "Space Shuttle Launch/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728737,
+      "snNoHex": "0x00F00061",
+      "name": "Yellow Mask Play",
+      "file": "Yellow Mask Play/Yellow_Mask_Play.bin",
+      "preview": "Yellow Mask Play/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728738,
+      "snNoHex": "0x00F00062",
+      "name": "Neon Green Bar",
+      "file": "Neon Green Bar/Neon_Green_Bar.bin",
+      "preview": "Neon Green Bar/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728739,
+      "snNoHex": "0x00F00063",
+      "name": "Moonlight Cruiser",
+      "file": "Moonlight Cruiser/Moonlight_Cruiser.bin",
+      "preview": "Moonlight Cruiser/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728740,
+      "snNoHex": "0x00F00064",
+      "name": "Steel Matrix LCD",
+      "file": "Steel Matrix LCD/Steel_Matrix_LCD.bin",
+      "preview": "Steel Matrix LCD/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728741,
+      "snNoHex": "0x00F00065",
+      "name": "Zebra Violet Pop",
+      "file": "Zebra Violet Pop/Zebra_Violet_Pop.bin",
+      "preview": "Zebra Violet Pop/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728742,
+      "snNoHex": "0x00F00066",
+      "name": "Monochrome Road",
+      "file": "Monochrome Road/Monochrome_Road.bin",
+      "preview": "Monochrome Road/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728743,
+      "snNoHex": "0x00F00067",
+      "name": "Tactical Compass LCD",
+      "file": "Tactical Compass LCD/Tactical_Compass_LCD.bin",
+      "preview": "Tactical Compass LCD/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728744,
+      "snNoHex": "0x00F00068",
+      "name": "Ribbon Wave Color",
+      "file": "Ribbon Wave Color/Ribbon_Wave_Color.bin",
+      "preview": "Ribbon Wave Color/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728745,
+      "snNoHex": "0x00F00069",
+      "name": "Silver Casio Classic",
+      "file": "Silver Casio Classic/Silver_Casio_Classic.bin",
+      "preview": "Silver Casio Classic/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728746,
+      "snNoHex": "0x00F0006A",
+      "name": "Olive Field Digital",
+      "file": "Olive Field Digital/Olive_Field_Digital.bin",
+      "preview": "Olive Field Digital/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728747,
+      "snNoHex": "0x00F0006B",
+      "name": "Rugged Olive Casio",
+      "file": "Rugged Olive Casio/Rugged_Olive_Casio.bin",
+      "preview": "Rugged Olive Casio/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728748,
+      "snNoHex": "0x00F0006C",
+      "name": "Floral Split Panel",
+      "file": "Floral Split Panel/Floral_Split_Panel.bin",
+      "preview": "Floral Split Panel/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728749,
+      "snNoHex": "0x00F0006D",
+      "name": "Cyber Glow Ring",
+      "file": "Cyber Glow Ring/Cyber_Glow_Ring.bin",
+      "preview": "Cyber Glow Ring/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728750,
+      "snNoHex": "0x00F0006E",
+      "name": "Starfield Metric",
+      "file": "Starfield Metric/Starfield_Metric.bin",
+      "preview": "Starfield Metric/preview.png",
+      "builder": "watchfaces/builders/build_batch_gf_df.py"
+    },
+    {
+      "snNo": 15728751,
+      "snNoHex": "0x00F0006F",
+      "name": "Cute Eyes Black",
+      "file": "Cute Eyes Black/Cute_Eyes_Black.bin",
+      "preview": "Cute Eyes Black/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728752,
+      "snNoHex": "0x00F00070",
+      "name": "Brush Stroke 1009",
+      "file": "Brush Stroke 1009/Brush_Stroke_1009.bin",
+      "preview": "Brush Stroke 1009/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728753,
+      "snNoHex": "0x00F00071",
+      "name": "Yin Yang Pulse",
+      "file": "Yin Yang Pulse/Yin_Yang_Pulse.bin",
+      "preview": "Yin Yang Pulse/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728754,
+      "snNoHex": "0x00F00072",
+      "name": "Moonlight Jellyfish",
+      "file": "Moonlight Jellyfish/Moonlight_Jellyfish.bin",
+      "preview": "Moonlight Jellyfish/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728755,
+      "snNoHex": "0x00F00073",
+      "name": "Crimson Hypercar",
+      "file": "Crimson Hypercar/Crimson_Hypercar.bin",
+      "preview": "Crimson Hypercar/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728756,
+      "snNoHex": "0x00F00074",
+      "name": "Amber Cloudscape",
+      "file": "Amber Cloudscape/Amber_Cloudscape.bin",
+      "preview": "Amber Cloudscape/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728757,
+      "snNoHex": "0x00F00075",
+      "name": "Peeking Tabby Cat",
+      "file": "Peeking Tabby Cat/Peeking_Tabby_Cat.bin",
+      "preview": "Peeking Tabby Cat/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728758,
+      "snNoHex": "0x00F00076",
+      "name": "Marbled Nebula Flow",
+      "file": "Marbled Nebula Flow/Marbled_Nebula_Flow.bin",
+      "preview": "Marbled Nebula Flow/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728759,
+      "snNoHex": "0x00F00077",
+      "name": "Pastel Aurora Wave",
+      "file": "Pastel Aurora Wave/Pastel_Aurora_Wave.bin",
+      "preview": "Pastel Aurora Wave/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728760,
+      "snNoHex": "0x00F00078",
+      "name": "Chef Tuxedo Cat",
+      "file": "Chef Tuxedo Cat/Chef_Tuxedo_Cat.bin",
+      "preview": "Chef Tuxedo Cat/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728761,
+      "snNoHex": "0x00F00079",
+      "name": "Emerald Vintage GT",
+      "file": "Emerald Vintage GT/Emerald_Vintage_GT.bin",
+      "preview": "Emerald Vintage GT/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728762,
+      "snNoHex": "0x00F0007A",
+      "name": "Ocean Vortex Boat",
+      "file": "Ocean Vortex Boat/Ocean_Vortex_Boat.bin",
+      "preview": "Ocean Vortex Boat/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728763,
+      "snNoHex": "0x00F0007B",
+      "name": "Painted Clown Cat",
+      "file": "Painted Clown Cat/Painted_Clown_Cat.bin",
+      "preview": "Painted Clown Cat/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728764,
+      "snNoHex": "0x00F0007C",
+      "name": "Sunny Pup Animated",
+      "file": "Sunny Pup Animated/Sunny_Pup_Animated.bin",
+      "preview": "Sunny Pup Animated/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728765,
+      "snNoHex": "0x00F0007D",
+      "name": "Sage Ducklings",
+      "file": "Sage Ducklings/Sage_Ducklings.bin",
+      "preview": "Sage Ducklings/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728766,
+      "snNoHex": "0x00F0007E",
+      "name": "Arctic Snow Fox",
+      "file": "Arctic Snow Fox/Arctic_Snow_Fox.bin",
+      "preview": "Arctic Snow Fox/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728767,
+      "snNoHex": "0x00F0007F",
+      "name": "Bouncing Chick",
+      "file": "Bouncing Chick/Bouncing_Chick.bin",
+      "preview": "Bouncing Chick/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728768,
+      "snNoHex": "0x00F00080",
+      "name": "Matte Obsidian Minimal",
+      "file": "Matte Obsidian Minimal/Matte_Obsidian_Minimal.bin",
+      "preview": "Matte Obsidian Minimal/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728769,
+      "snNoHex": "0x00F00081",
+      "name": "Noir Roman Dress",
+      "file": "Noir Roman Dress/Noir_Roman_Dress.bin",
+      "preview": "Noir Roman Dress/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728770,
+      "snNoHex": "0x00F00082",
+      "name": "Blush Gold Deco",
+      "file": "Blush Gold Deco/Blush_Gold_Deco.bin",
+      "preview": "Blush Gold Deco/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728771,
+      "snNoHex": "0x00F00083",
+      "name": "Burgundy Leather Dial",
+      "file": "Burgundy Leather Dial/Burgundy_Leather_Dial.bin",
+      "preview": "Burgundy Leather Dial/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728772,
+      "snNoHex": "0x00F00084",
+      "name": "Lunar Ring Analog",
+      "file": "Lunar Ring Analog/Lunar_Ring_Analog.bin",
+      "preview": "Lunar Ring Analog/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728773,
+      "snNoHex": "0x00F00085",
+      "name": "Cloud Blob Type",
+      "file": "Cloud Blob Type/Cloud_Blob_Type.bin",
+      "preview": "Cloud Blob Type/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728774,
+      "snNoHex": "0x00F00086",
+      "name": "Cyan Bold Digital",
+      "file": "Cyan Bold Digital/Cyan_Bold_Digital.bin",
+      "preview": "Cyan Bold Digital/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728775,
+      "snNoHex": "0x00F00087",
+      "name": "Sleek Ticks Digital",
+      "file": "Sleek Ticks Digital/Sleek_Ticks_Digital.bin",
+      "preview": "Sleek Ticks Digital/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728776,
+      "snNoHex": "0x00F00088",
+      "name": "Ocean Dolphin Minimal",
+      "file": "Ocean Dolphin Minimal/Ocean_Dolphin_Minimal.bin",
+      "preview": "Ocean Dolphin Minimal/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728777,
+      "snNoHex": "0x00F00089",
+      "name": "Pop Color Block 0756",
+      "file": "Pop Color Block 0756/Pop_Color_Block_0756.bin",
+      "preview": "Pop Color Block 0756/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
+    },
+    {
+      "snNo": 15728778,
+      "snNoHex": "0x00F0008A",
+      "name": "Hybrid Chrono LCD",
+      "file": "Hybrid Chrono LCD/Hybrid_Chrono_LCD.bin",
+      "preview": "Hybrid Chrono LCD/preview.png",
+      "builder": "watchfaces/builders/build_batch_lw_fc.py"
     }
   ]
 }
