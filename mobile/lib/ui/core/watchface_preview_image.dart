@@ -15,7 +15,7 @@ class WatchfacePreviewImage extends StatefulWidget {
     super.key,
     required this.item,
     this.borderRadius = 18,
-    this.fit = BoxFit.cover,
+    this.fit = BoxFit.fill,
   });
 
   final WatchfaceItem? item;
@@ -118,7 +118,7 @@ class _WatchfacePreviewImageState extends State<WatchfacePreviewImage> {
       borderRadius: BorderRadius.circular(widget.borderRadius),
       child: AspectRatio(
         aspectRatio: 240 / 280,
-        child: content,
+        child: SizedBox.expand(child: content),
       ),
     );
   }
@@ -155,33 +155,41 @@ class WatchSilhouetteFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final screenRadius = width * 0.19;
-    final bezelRadius = width * 0.245;
-    // Outer case padding = 5.0 + inner black glass rim = 2.5 => 7.5 per side (15.0 total)
-    const double bezelInset = 15.0;
-    final caseH = (width - bezelInset) * (280 / 240) + bezelInset;
-    final strapH = showStraps ? width * 0.28 : 0.0;
-    // Symmetrical 5px clearance on both sides so the watch case, inner 240x280 screen,
-    // and top/bottom straps share the EXACT mathematical horizontal center!
+    // Sleek precision bezel: outer titanium rim 3.5 + inner black glass rim 1.5 => 5.0 per side (10.0 total)
+    const double outerPad = 3.5;
+    const double innerPad = 1.5;
+    const double bezelInset = (outerPad + innerPad) * 2;
+    final innerW = width - bezelInset;
+    final innerH = innerW * (280.0 / 240.0);
+    final caseH = innerH + bezelInset;
+    // Matches physical QCY Watch GTS screen curvature (~34/240) so corners are NEVER clipped
+    final screenRadius = innerW * (34.0 / 240.0);
+    final bezelRadius = screenRadius + outerPad + innerPad;
+    final strapH = showStraps ? width * 0.26 : 0.0;
     const double crownMargin = 5.0;
     final totalW = width + crownMargin * 2;
 
-    final screenContent = customScreen != null
-        ? ClipRRect(
-            borderRadius: BorderRadius.circular(screenRadius),
-            child: AspectRatio(
-              aspectRatio: 240 / 280,
+    final screenContent = SizedBox(
+      width: innerW,
+      height: innerH,
+      child: customScreen != null
+          ? ClipRRect(
+              borderRadius: BorderRadius.circular(screenRadius),
               child: customScreen,
+            )
+          : AnimatedSwitcher(
+              duration: const Duration(milliseconds: 280),
+              switchInCurve: Curves.easeOutCubic,
+              child: KeyedSubtree(
+                key: ValueKey<String>(item?.id ?? 'empty'),
+                child: WatchfacePreviewImage(
+                  item: item,
+                  borderRadius: screenRadius,
+                  fit: BoxFit.fill,
+                ),
+              ),
             ),
-          )
-        : AnimatedSwitcher(
-            duration: const Duration(milliseconds: 280),
-            switchInCurve: Curves.easeOutCubic,
-            child: KeyedSubtree(
-              key: ValueKey<String>(item?.id ?? 'empty'),
-              child: WatchfacePreviewImage(item: item, borderRadius: screenRadius),
-            ),
-          );
+    );
 
     final body = SizedBox(
       width: totalW,
@@ -215,7 +223,7 @@ class WatchSilhouetteFrame extends StatelessWidget {
           Container(
             width: width,
             height: caseH,
-            padding: const EdgeInsets.all(5),
+            padding: const EdgeInsets.all(outerPad),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(bezelRadius),
               gradient: const LinearGradient(
@@ -238,12 +246,12 @@ class WatchSilhouetteFrame extends StatelessWidget {
               ],
             ),
             child: Container(
-              padding: const EdgeInsets.all(2.5),
+              padding: const EdgeInsets.all(innerPad),
               decoration: BoxDecoration(
                 color: Colors.black,
-                borderRadius: BorderRadius.circular(screenRadius + 2.5),
+                borderRadius: BorderRadius.circular(screenRadius + innerPad),
               ),
-              child: Center(child: screenContent),
+              child: screenContent,
             ),
           ),
         ],

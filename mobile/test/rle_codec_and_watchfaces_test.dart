@@ -54,8 +54,8 @@ void main() {
     final catalog = jsonDecode(catalogFile.readAsStringSync()) as Map<String, dynamic>;
     final watchfaces = catalog['watchfaces'] as List<dynamic>;
 
-    test('Catalog contains all 207 verified custom dials with unique snNo', () {
-      expect(watchfaces.length, equals(207));
+    test('Catalog contains all 210 verified custom dials with unique snNo', () {
+      expect(watchfaces.length, equals(210));
       final snNos = watchfaces.map((e) => (e as Map<String, dynamic>)['snNo']).toSet();
       expect(snNos.length, equals(watchfaces.length));
     });

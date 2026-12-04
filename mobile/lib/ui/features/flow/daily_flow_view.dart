@@ -343,8 +343,8 @@ class _DailyFlowViewState extends State<DailyFlowView> {
                             children: [
                               Text(
                                 media.app.isNotEmpty
-                                    ? '${media.app} · Watch Sync'
-                                    : (isTr ? 'Medya · Watch Sync' : 'Media · Watch Sync'),
+                                    ? '${media.app} · ${isTr ? "Saat Eşitleme" : "Watch Sync"}'
+                                    : (isTr ? 'Medya · Saat Eşitleme' : 'Media · Watch Sync'),
                                 style: const TextStyle(
                                   color: SolisColors.inkSecondary,
                                   fontSize: 11.5,

@@ -354,7 +354,7 @@ class _HomeViewState extends State<HomeView> {
                                     child: Center(
                                       child: WatchSilhouetteFrame(
                                         item: controller.activeWatchfaceMatch,
-                                        width: 100,
+                                        width: 112,
                                         showStraps: true,
                                       ),
                                     ),

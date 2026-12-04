@@ -1659,6 +1659,30 @@
       "file": "Gibeon Meteorite Dress/Gibeon_Meteorite_Dress.bin",
       "preview": "Gibeon Meteorite Dress/preview.png",
       "builder": "watchfaces/builders/build_ai_curated_v2_8.py"
+    },
+    {
+      "snNo": 15728852,
+      "snNoHex": "0x00F000D4",
+      "name": "Obsidian Statue Depth",
+      "file": "Obsidian Statue Depth/Obsidian_Statue_Depth.bin",
+      "preview": "Obsidian Statue Depth/preview.png",
+      "builder": "watchfaces/builders/build_ai_creative_v4_4.py"
+    },
+    {
+      "snNo": 15728853,
+      "snNoHex": "0x00F000D5",
+      "name": "Neon Ronin Depth",
+      "file": "Neon Ronin Depth/Neon_Ronin_Depth.bin",
+      "preview": "Neon Ronin Depth/preview.png",
+      "builder": "watchfaces/builders/build_ai_creative_v4_4.py"
+    },
+    {
+      "snNo": 15728854,
+      "snNoHex": "0x00F000D6",
+      "name": "Escher Monolith 3D",
+      "file": "Escher Monolith 3D/Escher_Monolith_3D.bin",
+      "preview": "Escher Monolith 3D/preview.png",
+      "builder": "watchfaces/builders/build_ai_creative_v4_4.py"
     }
   ]
 }

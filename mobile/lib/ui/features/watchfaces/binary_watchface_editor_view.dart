@@ -78,6 +78,7 @@ class _BinaryWatchfaceEditorViewState extends State<BinaryWatchfaceEditorView> {
 
   // Live canvas controls
   bool _showGuides = false;
+  bool _isExpandedCanvas = false;
   bool _lockAspect = true;
   bool _isPlaying = false;
   Timer? _animTimer;
@@ -371,7 +372,7 @@ class _BinaryWatchfaceEditorViewState extends State<BinaryWatchfaceEditorView> {
     final result = await showCupertinoDialog<String>(
       context: context,
       builder: (ctx) => CupertinoAlertDialog(
-        title: Text(_isTr ? 'Serial ID (snNo Hex)' : 'Serial ID (snNo Hex)'),
+        title: Text(_isTr ? 'Seri Kimliği (Hex)' : 'Serial ID (snNo Hex)'),
         content: Padding(
           padding: const EdgeInsets.only(top: 10),
           child: CupertinoTextField(
@@ -555,7 +556,7 @@ class _BinaryWatchfaceEditorViewState extends State<BinaryWatchfaceEditorView> {
               const SizedBox(height: 4),
               Text(
                 _isTr
-                    ? 'QCY Watch GTS donanımında canlı güncellenen sprite katmanı oluşturur.'
+                    ? 'QCY Watch GTS donanımında canlı güncellenen yeni bir katman oluşturur.'
                     : 'Creates a live hardware-driven sprite layer for QCY Watch GTS.',
                 style: const TextStyle(color: SolisColors.inkSecondary, fontSize: 12.5),
               ),
@@ -915,18 +916,27 @@ class _BinaryWatchfaceEditorViewState extends State<BinaryWatchfaceEditorView> {
   }
 
   Widget _buildCanvasStage(EditableWatchfaceDoc doc) {
-    const double displayW = 168;
-    const double displayH = 196; // Exact 240:280 ratio (0.7x)
-    const double scale = displayW / 240.0;
+    final screenSize = MediaQuery.of(context).size;
+    // Generous, comfortable editing canvas by default (~224x261) + 1-tap expanded precision view (~282x329)
+    final maxByHeight = screenSize.height * (_isExpandedCanvas ? 0.48 : 0.36);
+    final maxByWidth = screenSize.width * (_isExpandedCanvas ? 0.78 : 0.62);
+    final displayW = math.min(maxByWidth, maxByHeight * (240.0 / 280.0)).clamp(186.0, 312.0);
+    final displayH = displayW * (280.0 / 240.0);
+    final scale = displayW / 240.0;
+    final screenRadius = displayW * (34.0 / 240.0);
+    const outerPad = 4.0;
+    const innerPad = 1.5;
     final selected = _selectedLayer;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Center(
-        child: Container(
-          padding: const EdgeInsets.all(6),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.all(outerPad),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(32),
+            borderRadius: BorderRadius.circular(screenRadius + outerPad + innerPad),
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -937,10 +947,10 @@ class _BinaryWatchfaceEditorViewState extends State<BinaryWatchfaceEditorView> {
             ],
           ),
           child: Container(
-            padding: const EdgeInsets.all(3),
+            padding: const EdgeInsets.all(innerPad),
             decoration: BoxDecoration(
               color: const Color(0xFF040406),
-              borderRadius: BorderRadius.circular(27),
+              borderRadius: BorderRadius.circular(screenRadius + innerPad),
             ),
             child: GestureDetector(
               onTapDown: (d) => _onCanvasTap(d, scale),
@@ -948,7 +958,7 @@ class _BinaryWatchfaceEditorViewState extends State<BinaryWatchfaceEditorView> {
               onPanUpdate: (d) => _onCanvasDragUpdate(d, scale),
               onPanEnd: (_) => _dragStartLocal = null,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(screenRadius),
                 child: SizedBox(
                   width: displayW,
                   height: displayH,
@@ -979,6 +989,15 @@ class _BinaryWatchfaceEditorViewState extends State<BinaryWatchfaceEditorView> {
             label: _isPlaying ? (_isTr ? 'Durdur' : 'Pause') : (_isTr ? 'Canlı' : 'Play'),
             active: _isPlaying,
             onTap: _togglePlayback,
+          ),
+          const SizedBox(width: 6),
+          _SmallToggleChip(
+            icon: _isExpandedCanvas
+                ? CupertinoIcons.arrow_down_right_arrow_up_left
+                : CupertinoIcons.arrow_up_left_arrow_down_right,
+            label: _isExpandedCanvas ? (_isTr ? 'Normal' : 'Fit') : (_isTr ? 'Büyüt' : 'Large'),
+            active: _isExpandedCanvas,
+            onTap: () => setState(() => _isExpandedCanvas = !_isExpandedCanvas),
           ),
           const SizedBox(width: 6),
           _SmallToggleChip(
@@ -1341,7 +1360,7 @@ class _BinaryWatchfaceEditorViewState extends State<BinaryWatchfaceEditorView> {
         if (l.isAnalogHand) ...[
           const SizedBox(height: 6),
           _NudgeSliderRow(
-            label: _isTr ? 'Dönüş Ekseni (Pivot Y)' : 'Rotation Pivot Y',
+            label: _isTr ? 'Dönüş Ekseni (Y)' : 'Rotation Pivot Y',
             value: l.pivotY.toDouble(),
             min: 2,
             max: math.max(4, l.height - 2).toDouble(),
@@ -1657,7 +1676,7 @@ class _BinaryWatchfaceEditorViewState extends State<BinaryWatchfaceEditorView> {
                   onTap: () => setState(() => _fontStyle = fs),
                 ),
               _SmallToggleChip(
-                label: _isTr ? 'Eğik (Italic)' : 'Italic',
+                label: _isTr ? 'Eğik Yazı' : 'Italic',
                 active: _glyphItalic,
                 onTap: () => setState(() => _glyphItalic = !_glyphItalic),
               ),
@@ -1675,7 +1694,7 @@ class _BinaryWatchfaceEditorViewState extends State<BinaryWatchfaceEditorView> {
           ),
           const SizedBox(height: 8),
           _NudgeSliderRow(
-            label: _isTr ? 'Dış Çizgi (Outline)' : 'Stroke Outline',
+            label: _isTr ? 'Dış Çizgi' : 'Stroke Outline',
             value: _glyphStrokeW,
             min: 0,
             max: 4,
@@ -1684,7 +1703,7 @@ class _BinaryWatchfaceEditorViewState extends State<BinaryWatchfaceEditorView> {
             onChanged: (v) => setState(() => _glyphStrokeW = v),
           ),
           _NudgeSliderRow(
-            label: _isTr ? 'Neon Parlama (Glow)' : 'Neon Glow',
+            label: _isTr ? 'Neon Parlama' : 'Neon Glow',
             value: _glyphGlow,
             min: 0,
             max: 6,
@@ -1784,7 +1803,7 @@ class _BinaryWatchfaceEditorViewState extends State<BinaryWatchfaceEditorView> {
           ),
         ),
         const SizedBox(height: 16),
-        _SectionDividerTitle(title: _isTr ? 'Binary Başlık & Donanım Bilgisi' : 'Binary Header & Specs'),
+        _SectionDividerTitle(title: _isTr ? 'Kadran Başlığı & Donanım Bilgisi' : 'Binary Header & Specs'),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(12),
@@ -1796,14 +1815,14 @@ class _BinaryWatchfaceEditorViewState extends State<BinaryWatchfaceEditorView> {
           child: Column(
             children: [
               _HeaderSpecRow(
-                label: 'Serial ID (snNo)',
+                label: _isTr ? 'Seri Kimliği (snNo)' : 'Serial ID (snNo)',
                 value: doc.snNoHex,
                 onTap: _editSnNoDialog,
               ),
               const Divider(color: SolisColors.border, height: 14),
               _HeaderSpecRow(
                 label: _isTr ? 'Sıkıştırma' : 'Compression',
-                value: 'RLE cm=2 (Hardware RGB565-BE)',
+                value: _isTr ? 'Donanım RLE (RGB565)' : 'RLE cm=2 (Hardware RGB565-BE)',
               ),
               const Divider(color: SolisColors.border, height: 14),
               _HeaderSpecRow(

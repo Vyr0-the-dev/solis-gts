@@ -55,7 +55,7 @@ class WatchProbeView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _ProbeRow(
-                      label: 'Firmware (A1)',
+                      label: s.isTr ? 'Yazılım Sürümü (A1)' : 'Firmware (A1)',
                       value: probe?.firmwareVersion ?? '—',
                     ),
                     const Divider(height: 18),
@@ -66,7 +66,7 @@ class WatchProbeView extends StatelessWidget {
                     ),
                     const Divider(height: 18),
                     _ProbeRow(
-                      label: 'Slot 0 (26 05 00)',
+                      label: s.isTr ? 'Yuva 0 (26 05 00)' : 'Slot 0 (26 05 00)',
                       value: probe?.slot0?.dialIdHex ?? '—',
                     ),
                     const Divider(height: 18),
@@ -86,9 +86,9 @@ class WatchProbeView extends StatelessWidget {
                     if (probe?.languageId != null || probe?.sosCount != null) ...[
                       const Divider(height: 18),
                       _ProbeRow(
-                        label: 'Deep (AF AA / 37 AA / 34 AA)',
+                        label: s.isTr ? 'Derin Tarama (AF/37/34 AA)' : 'Deep (AF AA / 37 AA / 34 AA)',
                         value:
-                            'Lang=${probe?.languageId ?? "-"} · SOS=${probe?.sosCount ?? "-"} · SpO2=0x${probe?.spo2Status?.toRadixString(16).toUpperCase() ?? "-"}',
+                            'Dil=${probe?.languageId ?? "-"} · SOS=${probe?.sosCount ?? "-"} · SpO2=0x${probe?.spo2Status?.toRadixString(16).toUpperCase() ?? "-"}',
                       ),
                     ],
                   ],

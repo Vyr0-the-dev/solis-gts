@@ -391,7 +391,7 @@ class _WatchfacesViewState extends State<WatchfacesView> {
                   iconColor: SolisColors.vermilion,
                   title: isTr ? 'Yeni Derinlik Kadranı Oluştur' : 'Create New Depth Watchface',
                   subtitle: isTr
-                      ? 'Fotoğraf · ML Kit Derinlik · Analog & Dijital Editör'
+                      ? 'Fotoğraf · Yapay Zekâ Derinlik · Analog & Dijital Düzenleyici'
                       : 'Photo · ML Kit Depth · Analog & Digital Editor',
                   onTap: () => context.push('/studio'),
                 ),
@@ -600,30 +600,51 @@ class _SolisGalleryDialTile extends StatelessWidget {
                   clipBehavior: Clip.none,
                   alignment: Alignment.center,
                   children: [
-                    // Sculpted titanium watch case inside the plinth
-                    Container(
-                      padding: const EdgeInsets.all(4.5),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(24),
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: isActive
-                              ? const [Color(0xFF8C909E), Color(0xFF3E414C)]
-                              : const [Color(0xFF424552), Color(0xFF1F2128)],
-                        ),
-                      ),
-                      child: Container(
-                        padding: const EdgeInsets.all(2.5),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF060608),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: WatchfacePreviewImage(
-                          item: item,
-                          borderRadius: 17.5,
-                        ),
-                      ),
+                    // Sculpted titanium watch case filling card cleanly with exact 240:280 ratio
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        const outerPad = 3.5;
+                        const innerPad = 1.5;
+                        const inset = (outerPad + innerPad) * 2;
+                        final availW = constraints.maxWidth - inset;
+                        final availH = constraints.maxHeight - inset;
+                        final innerW = (availW / (240.0 / 280.0) <= availH)
+                            ? availW
+                            : availH * (240.0 / 280.0);
+                        final innerH = innerW * (280.0 / 240.0);
+                        final screenRadius = innerW * (34.0 / 240.0);
+                        return Container(
+                          width: innerW + inset,
+                          height: innerH + inset,
+                          padding: const EdgeInsets.all(outerPad),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(screenRadius + outerPad + innerPad),
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: isActive
+                                  ? const [Color(0xFF8C909E), Color(0xFF3E414C)]
+                                  : const [Color(0xFF424552), Color(0xFF1F2128)],
+                            ),
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.all(innerPad),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF060608),
+                              borderRadius: BorderRadius.circular(screenRadius + innerPad),
+                            ),
+                            child: SizedBox(
+                              width: innerW,
+                              height: innerH,
+                              child: WatchfacePreviewImage(
+                                item: item,
+                                borderRadius: screenRadius,
+                                fit: BoxFit.fill,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
                     ),
 
                     // Top-right Active or 2Hz Animated Badge

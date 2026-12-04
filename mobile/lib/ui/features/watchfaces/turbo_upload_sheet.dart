@@ -193,7 +193,7 @@ class _TurboUploadSheet extends StatelessWidget {
                 // Apple Fitness–style Ring wrapping the strapped watch render
                 VermilionRingGauge(
                   progress: up.phase == 'idle' ? 0.0 : progressFraction,
-                  size: 226,
+                  size: 244,
                   strokeWidth: 8,
                   color: ringColor,
                   activePulse: isActive,
@@ -202,7 +202,7 @@ class _TurboUploadSheet extends StatelessWidget {
                     children: [
                       WatchSilhouetteFrame(
                         item: item,
-                        width: 102,
+                        width: 118,
                         showStraps: true,
                       ),
                       if (isDone)

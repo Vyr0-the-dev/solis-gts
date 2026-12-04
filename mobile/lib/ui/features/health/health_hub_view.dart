@@ -1805,7 +1805,7 @@ class _WorkoutCard extends StatelessWidget {
                 value: workout.avgHr > 0 ? '${workout.avgHr}' : '—',
               ),
               _MiniMetric(
-                label: 'MAX BPM',
+                label: isTr ? 'MAKS BPM' : 'MAX BPM',
                 value: workout.maxHr > 0 ? '${workout.maxHr}' : '—',
               ),
             ],

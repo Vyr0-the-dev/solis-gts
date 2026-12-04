@@ -781,52 +781,52 @@ class _DepthStudioViewState extends State<DepthStudioView> {
       (
         StudioComplication.battery,
         StudioLayerTarget.complicationTitle(StudioComplication.battery, isTr),
-        'Type 33 + Type 34 · Dinamik pil % sayısı',
+        isTr ? 'Canlı pil % sayısı' : 'Type 33 + 34 · Live battery %',
       ),
       (
         StudioComplication.batteryBar,
         StudioLayerTarget.complicationTitle(StudioComplication.batteryBar, isTr),
-        'Type 8 · 5 kademeli canlı grafik pil çubuğu',
+        isTr ? '5 kademeli canlı pil çubuğu' : 'Type 8 · 5-bar battery gauge',
       ),
       (
         StudioComplication.steps,
         StudioLayerTarget.complicationTitle(StudioComplication.steps, isTr),
-        'Type 25 · Günlük adım sayacı',
+        isTr ? 'Günlük canlı adım sayacı' : 'Type 25 · Daily step counter',
       ),
       (
         StudioComplication.stepGoalGauge,
         StudioLayerTarget.complicationTitle(StudioComplication.stepGoalGauge, isTr),
-        'Type 32 · 11 kademeli (%0–100) adım hedef halkası/barı',
+        isTr ? '11 kademeli (%0–100) adım hedef halkası' : 'Type 32 · 11-step goal gauge',
       ),
       (
         StudioComplication.heartRate,
         StudioLayerTarget.complicationTitle(StudioComplication.heartRate, isTr),
-        'Type 19 (+ Type 18) · Canlı BPM nabız ve sensör ikonu',
+        isTr ? 'Canlı nabız (BPM) ve sensör ikonu' : 'Type 19 · Live heart rate BPM',
       ),
       (
         StudioComplication.calories,
         StudioLayerTarget.complicationTitle(StudioComplication.calories, isTr),
-        'Type 30 · Aktif yakılan kalori (KCAL)',
+        isTr ? 'Aktif yakılan kalori (KCAL)' : 'Type 30 · Active calories',
       ),
       (
         StudioComplication.distance,
         StudioLayerTarget.complicationTitle(StudioComplication.distance, isTr),
-        'Type 47 + Type 48 · Mesafe ve otomatik KM/MI birimi',
+        isTr ? 'Mesafe ve otomatik KM/MI birimi' : 'Type 47 + 48 · Distance KM/MI',
       ),
       (
         StudioComplication.weather,
         StudioLayerTarget.complicationTitle(StudioComplication.weather, isTr),
-        'Type 20 + 21 + 22 · 16 hava durumu ikonu ve °C/°F',
+        isTr ? '16 canlı hava durumu ikonu ve °C/°F' : 'Type 20 + 21 + 22 · Weather',
       ),
       (
         StudioComplication.bluetooth,
         StudioLayerTarget.complicationTitle(StudioComplication.bluetooth, isTr),
-        'Type 9 · Bağlı / kopuk dinamik Bluetooth göstergesi',
+        isTr ? 'Canlı Bluetooth bağlantı göstergesi' : 'Type 9 · Live Bluetooth icon',
       ),
       (
         StudioComplication.amPm,
         StudioLayerTarget.complicationTitle(StudioComplication.amPm, isTr),
-        'Type 16 · 12 saat modunda dinamik AM / PM rozeti',
+        isTr ? '12 saat modunda canlı ÖÖ / ÖS rozeti' : 'Type 16 · 12h AM/PM badge',
       ),
     ];
 
@@ -1861,7 +1861,7 @@ class _DepthStudioViewState extends State<DepthStudioView> {
     final layoutItems = [
       SolisDropdownItem(value: StudioClockLayout.sideBySide, label: isTr ? 'Yan Yana (10:24)' : 'Wide (10:24)', icon: Icons.view_week_rounded),
       SolisDropdownItem(value: StudioClockLayout.stacked, label: isTr ? 'Üst Üste (10 / 24)' : 'Stacked (10 / 24)', icon: Icons.view_agenda_rounded),
-      SolisDropdownItem(value: StudioClockLayout.editorialLeft, label: isTr ? 'Sol Hizalı Editorial' : 'Editorial Left', icon: Icons.format_align_left_rounded),
+      SolisDropdownItem(value: StudioClockLayout.editorialLeft, label: isTr ? 'Sol Hizalı Modern' : 'Editorial Left', icon: Icons.format_align_left_rounded),
       SolisDropdownItem(value: StudioClockLayout.analog, label: isTr ? 'Analog Saat (İbreler)' : 'Analog Hands', icon: Icons.watch_later_outlined),
     ];
 
@@ -1869,8 +1869,8 @@ class _DepthStudioViewState extends State<DepthStudioView> {
 
     final treatmentItems = [
       SolisDropdownItem(value: StudioDigitTreatment.solid, label: isTr ? 'Dolu Klasik' : 'Solid', icon: Icons.title_rounded),
-      SolisDropdownItem(value: StudioDigitTreatment.outline, label: isTr ? 'İçi Boş Kontur (Outline)' : 'Hollow Outline', icon: Icons.check_box_outline_blank_rounded),
-      SolisDropdownItem(value: StudioDigitTreatment.splitTone, label: isTr ? 'Çift Ton (HH / MM Ayrı)' : 'Split Tone (HH / MM)', icon: Icons.contrast_rounded),
+      SolisDropdownItem(value: StudioDigitTreatment.outline, label: isTr ? 'İçi Boş Kontur' : 'Hollow Outline', icon: Icons.check_box_outline_blank_rounded),
+      SolisDropdownItem(value: StudioDigitTreatment.splitTone, label: isTr ? 'Çift Ton (Saat / Dakika Ayrı)' : 'Split Tone (HH / MM)', icon: Icons.contrast_rounded),
       SolisDropdownItem(value: StudioDigitTreatment.softGlow, label: isTr ? 'Derin Gölge & Kontur' : 'Drop Shadow', icon: Icons.deblur_rounded),
     ];
 
@@ -1884,12 +1884,12 @@ class _DepthStudioViewState extends State<DepthStudioView> {
     final handItems = [
       for (final h in [
         (StudioAnalogStyle.sword, isTr ? 'Kılıç (Santos / Dauphine)' : 'Sword (Dauphine)', isTr ? '3B fasetli geniş elmas bıçak' : '3D faceted diamond blade'),
-        (StudioAnalogStyle.baton, isTr ? 'Baton (Super-LumiNova)' : 'Baton Lume', isTr ? 'Düz omuzlu iç fosfor şeritli' : 'Recessed luminous insert'),
-        (StudioAnalogStyle.skeleton, isTr ? 'İskelet (Hollow Openwork)' : 'Skeleton Hollow', isTr ? 'İçi açık şeffaf pencere kesim' : 'True hollow cutout window'),
+        (StudioAnalogStyle.baton, isTr ? 'Fosforlu Çubuk İbre' : 'Baton Lume', isTr ? 'Düz omuzlu iç fosfor şeritli' : 'Recessed luminous insert'),
+        (StudioAnalogStyle.skeleton, isTr ? 'İskelet (Açık Kesim)' : 'Skeleton Hollow', isTr ? 'İçi açık şeffaf pencere kesim' : 'True hollow cutout window'),
         (StudioAnalogStyle.breguet, isTr ? 'Breguet (Klasik Halka)' : 'Breguet Pomme', isTr ? 'Eksantrik içi boş ay halkası' : 'Eccentric moon-ring'),
-        (StudioAnalogStyle.pilot, isTr ? 'Pilot (Flieger Katedral)' : 'Pilot Cathedral', isTr ? 'Havacılık bölmeli fosfor bıçak' : 'Segmented aviation lozenge'),
-        (StudioAnalogStyle.diver, isTr ? 'Diver (Broad-Arrow)' : 'Diver Broad-Arrow', isTr ? 'Dalgıç madalyon ve geniş ok uç' : 'Medallion + broad arrow tip'),
-        (StudioAnalogStyle.minimal, isTr ? 'Minimal (Bauhaus İğne)' : 'Minimal Bauhaus', isTr ? 'Ultra ince silindirik tel' : 'Slender Bauhaus wire'),
+        (StudioAnalogStyle.pilot, isTr ? 'Pilot (Havacılık Katedral)' : 'Pilot Cathedral', isTr ? 'Havacılık bölmeli fosfor bıçak' : 'Segmented aviation lozenge'),
+        (StudioAnalogStyle.diver, isTr ? 'Dalgıç (Geniş Ok Uç)' : 'Diver Broad-Arrow', isTr ? 'Dalgıç madalyon ve geniş ok uç' : 'Medallion + broad arrow tip'),
+        (StudioAnalogStyle.minimal, isTr ? 'Minimal (İnce İğne)' : 'Minimal Bauhaus', isTr ? 'Ultra ince silindirik tel' : 'Slender Bauhaus wire'),
       ])
         SolisDropdownItem(
           value: h.$1,

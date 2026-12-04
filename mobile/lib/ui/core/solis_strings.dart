@@ -29,10 +29,10 @@ class SolisStrings {
   String get scanWatches => isTr ? 'Saat Ara' : 'Scan Watches';
   String get trueBatteryA2 => isTr ? 'Gerçek Pil (A2)' : 'True Battery (A2)';
   String get activeDial => isTr ? 'Aktif Kadran' : 'Active Watchface';
-  String get firmwareLabel => isTr ? 'Firmware' : 'Firmware';
-  String get signalLink => isTr ? 'BLE5 Bağlantı' : 'BLE5 Link';
+  String get firmwareLabel => isTr ? 'Yazılım Sürümü' : 'Firmware';
+  String get signalLink => isTr ? 'BLE5 Bağlantısı' : 'BLE5 Link';
   String get dfuShieldActive => isTr ? 'DFU Güvenlik Duvarı · Kilitli' : 'DFU Firewall · Locked';
-  String get watchProbeTitle => isTr ? 'Teşhis · Watch Probe' : 'Diagnostics · Watch Probe';
+  String get watchProbeTitle => isTr ? 'Donanım Teşhisi' : 'Diagnostics · Watch Probe';
   String get batteryAnalysisTitle => isTr ? 'Pil Analizi' : 'Battery Analysis';
   String get lastSync => isTr ? 'Son okuma' : 'Last probe';
 
@@ -43,7 +43,7 @@ class SolisStrings {
   String get importBin => isTr ? '.bin İçe Aktar' : 'Import .bin';
   String get activeBadge => isTr ? 'Aktif' : 'Active';
   String get uploadToWatch => isTr ? 'Saate Yükle' : 'Upload to Watch';
-  String get turboRleTitle => isTr ? 'Turbo RLE Aktarım' : 'Turbo RLE Transfer';
+  String get turboRleTitle => isTr ? 'Hızlı RLE Aktarım' : 'Turbo RLE Transfer';
   String get cancel => isTr ? 'İptal' : 'Cancel';
   String get close => isTr ? 'Kapat' : 'Close';
 

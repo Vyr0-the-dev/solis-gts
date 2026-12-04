@@ -239,22 +239,27 @@ def compile_gloryfit_one(uid: str, name: str, sn_no: int) -> dict:
             if tid == 10:
                 prev_im = new_frames[0]
         elif tid in (1, 2, 3):
-            # Analog hand: pivot is pad[2] (or signed y), center is (120, 140)
+            # Analog hand: QCY GTS UTE tail format is pad[4]=h, pad[5]=pivot_y, pad[6]=w; center is (120, 140)
             if is_crop:
-                nw, nh = w, min(254, h)
+                nw, nh = min(254, w), min(254, h)
                 nx, ny = CX, CY
-                npad = pad
-                new_frames = frames_im
+                p_list = list(pad)
+                src_piv = p_list[5] if p_list[5] > 0 else int(round(nh * 0.85))
+                p_list[4] = nh
+                p_list[5] = max(4, min(nh - 1, 138, src_piv))
+                p_list[6] = nw
+                npad = bytes(p_list)
+                new_frames = [im.crop((0, 0, nw, nh)) if (im.width != nw or im.height != nh) else im for im in frames_im]
             else:
                 nw = max(4, min(254, int(round(w * sx))))
                 nh = max(8, min(254, int(round(h * sy))))
                 nx, ny = CX, CY
-                # Scale pivot_y in pad[2] if present (UTE hand pad format: pad_w, pad_h, pad_piv_y, ...)
                 p_list = list(pad)
-                if p_list[0] > 0 or p_list[1] > 0 or p_list[2] > 0:
-                    p_list[0] = min(255, int(round(p_list[0] * sx))) if p_list[0] else nw
-                    p_list[1] = min(255, int(round(p_list[1] * sy))) if p_list[1] else nh
-                    p_list[2] = min(255, int(round(p_list[2] * sy)))
+                src_piv = p_list[5] if p_list[5] > 0 else int(round(h * 0.85))
+                scaled_piv = max(4, min(nh - 1, 138, int(round(src_piv * sy))))
+                p_list[4] = nh
+                p_list[5] = scaled_piv
+                p_list[6] = nw
                 npad = bytes(p_list)
                 new_frames = [scale_ck_rgb(im, nw, nh, is_bg=False) for im in frames_im]
         else:
@@ -665,6 +670,58 @@ def compile_dafit_one(uid: str, name: str, sn_no: int) -> dict:
                 hs, hw, hh, hpiv = pad_hand_for_gts(him, hfd["x"], hfd["y"], src_cx, src_cy, sx, sy)
                 put_entry(gts_t, {"type": gts_t, "w": hw, "h": hh, "x": CX, "y": CY, "pivot_y": hpiv, "anim_time": 0, "frames": [hs]})
                 prev = composite_rotated_hand(prev, hs, hpiv, ang)
+
+    # DF-2197 (Isometric Pink 3D): Replace static baked right-side sun with a REAL 16-frame live Type 20 Weather Icon!
+    if uid == "DF-2197":
+        ImageDraw.Draw(bg).rectangle([192, 120, 232, 160], fill=BLACK)
+        ImageDraw.Draw(prev).rectangle([192, 120, 232, 160], fill=BLACK)
+        w_frames: list[Image.Image] = []
+        S = 4
+        iw, ih = 32, 32
+        pink = (255, 24, 132)
+        white_c = (248, 248, 252)
+        cyan_c = (72, 214, 255)
+        for cond in range(16):
+            hi = Image.new("RGB", (iw * S, ih * S), BLACK)
+            dr = ImageDraw.Draw(hi)
+            cx_i, cy_i = (iw * S) // 2, (ih * S) // 2
+            # Helper for isometric 3D pink shadow offset (+6, +4) + crisp white wireframe front
+            if cond in (0, 10):  # Clear Sun (matching original Isometric Pink 3D sun!) / Clear Night
+                if cond == 0:
+                    for off_x, off_y, col in [(6, 4, pink), (0, 0, white_c)]:
+                        dr.ellipse([cx_i - 24 + off_x, cy_i - 24 + off_y, cx_i + 24 + off_x, cy_i + 24 + off_y], outline=col, width=7)
+                        for k in range(8):
+                            ang = k * math.pi / 4.0
+                            p1 = (cx_i + off_x + int(math.cos(ang) * 32), cy_i + off_y + int(math.sin(ang) * 32))
+                            p2 = (cx_i + off_x + int(math.cos(ang) * 44), cy_i + off_y + int(math.sin(ang) * 44))
+                            dr.line([p1, p2], fill=col, width=7)
+                else:
+                    # Crescent moon (clear night)
+                    for off_x, off_y, col in [(6, 4, pink), (0, 0, white_c)]:
+                        dr.pieslice([cx_i - 30 + off_x, cy_i - 30 + off_y, cx_i + 30 + off_x, cy_i + 30 + off_y], 35, 310, fill=col)
+                        dr.ellipse([cx_i - 12 + off_x, cy_i - 28 + off_y, cx_i + 34 + off_x, cy_i + 22 + off_y], fill=BLACK)
+            else:
+                if cond in (1, 11):  # Partly cloudy — sun peeking top-left
+                    dr.ellipse([cx_i - 36, cy_i - 40, cx_i - 2, cy_i - 6], outline=pink, width=6)
+                    dr.ellipse([cx_i - 40, cy_i - 42, cx_i - 6, cy_i - 8], outline=white_c, width=6)
+                # Isometric 3D double-outlined cloud
+                for off_x, off_y, col in [(6, 4, pink), (0, 0, white_c)]:
+                    dr.rounded_rectangle([cx_i - 42 + off_x, cy_i - 10 + off_y, cx_i + 40 + off_x, cy_i + 22 + off_y], radius=16, outline=col, width=7)
+                    dr.arc([cx_i - 26 + off_x, cy_i - 32 + off_y, cx_i + 22 + off_x, cy_i + 14 + off_y], 180, 360, fill=col, width=7)
+                if cond in (3, 4, 5, 12, 13):  # Rain / Showers / Storm
+                    for rx_d in (-22, 0, 22):
+                        dr.line([(cx_i + rx_d, cy_i + 30), (cx_i + rx_d - 10, cy_i + 50)], fill=cyan_c, width=6)
+                    if cond == 5:  # Lightning bolt
+                        dr.line([(cx_i + 4, cy_i + 24), (cx_i - 8, cy_i + 40), (cx_i + 6, cy_i + 40), (cx_i - 6, cy_i + 56)], fill=pink, width=6)
+                elif cond in (6, 7, 14):  # Snow
+                    for rx_d in (-22, 0, 22):
+                        dr.ellipse([cx_i + rx_d - 5, cy_i + 34, cx_i + rx_d + 5, cy_i + 44], fill=white_c)
+                elif cond in (8, 9, 15):  # Fog / Wind horizontal stripes
+                    dr.line([(cx_i - 34, cy_i + 34), (cx_i + 32, cy_i + 34)], fill=pink, width=6)
+                    dr.line([(cx_i - 26, cy_i + 48), (cx_i + 24, cy_i + 48)], fill=white_c, width=6)
+            w_frames.append(hi.resize((iw, ih), Image.Resampling.LANCZOS))
+        put_entry(20, {"type": 20, "w": iw, "h": ih, "x": 195, "y": 124, "anim_time": 0, "frames": w_frames})
+        prev = paste_colorkey(prev, w_frames[0], (195, 124))
 
     # Background (Type 17) & Preview (Type 10)
     put_entry(17, {"type": 17, "w": SCREEN_W, "h": SCREEN_H, "x": 0, "y": 0, "anim_time": 0, "frames": [bg]})

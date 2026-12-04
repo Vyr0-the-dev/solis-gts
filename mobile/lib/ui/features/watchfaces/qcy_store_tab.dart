@@ -385,46 +385,63 @@ class _AppleStoreDialTile extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(5.5),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(28),
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF3E3E44), Color(0xFF1F1F23)],
-                    ),
-                  ),
-                  child: Container(
-                    padding: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(
-                      color: Colors.black,
-                      borderRadius: BorderRadius.circular(23),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
-                      child: AspectRatio(
-                        aspectRatio: 240 / 280,
-                        child: dial.previewUrl.isNotEmpty
-                            ? Image.network(
-                                dial.previewUrl,
-                                fit: BoxFit.cover,
-                                loadingBuilder: (ctx, child, progress) {
-                                  if (progress == null) return child;
-                                  return const SolisShimmerBox(borderRadius: 20);
-                                },
-                                errorBuilder: (_, _, _) => Container(
-                                  color: const Color(0xFF0A0A0C),
-                                  child: const Icon(
-                                    CupertinoIcons.clock,
-                                    color: SolisColors.inkMuted,
-                                  ),
-                                ),
-                              )
-                            : Container(color: const Color(0xFF0A0A0C)),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    const outerPad = 3.5;
+                    const innerPad = 1.5;
+                    const inset = (outerPad + innerPad) * 2;
+                    final availW = constraints.maxWidth - inset;
+                    final availH = constraints.maxHeight - inset;
+                    final innerW = (availW / (240.0 / 280.0) <= availH)
+                        ? availW
+                        : availH * (240.0 / 280.0);
+                    final innerH = innerW * (280.0 / 240.0);
+                    final screenRadius = innerW * (34.0 / 240.0);
+                    return Container(
+                      width: innerW + inset,
+                      height: innerH + inset,
+                      padding: const EdgeInsets.all(outerPad),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(screenRadius + outerPad + innerPad),
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF3E3E44), Color(0xFF1F1F23)],
+                        ),
                       ),
-                    ),
-                  ),
+                      child: Container(
+                        padding: const EdgeInsets.all(innerPad),
+                        decoration: BoxDecoration(
+                          color: Colors.black,
+                          borderRadius: BorderRadius.circular(screenRadius + innerPad),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(screenRadius),
+                          child: SizedBox(
+                            width: innerW,
+                            height: innerH,
+                            child: dial.previewUrl.isNotEmpty
+                                ? Image.network(
+                                    dial.previewUrl,
+                                    fit: BoxFit.fill,
+                                    loadingBuilder: (ctx, child, progress) {
+                                      if (progress == null) return child;
+                                      return SolisShimmerBox(borderRadius: screenRadius);
+                                    },
+                                    errorBuilder: (_, _, _) => Container(
+                                      color: const Color(0xFF0A0A0C),
+                                      child: const Icon(
+                                        CupertinoIcons.clock,
+                                        color: SolisColors.inkMuted,
+                                      ),
+                                    ),
+                                  )
+                                : Container(color: const Color(0xFF0A0A0C)),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
                 if (isPreparing)
                   Positioned.fill(
