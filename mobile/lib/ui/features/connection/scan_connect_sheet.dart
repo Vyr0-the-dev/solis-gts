@@ -15,6 +15,7 @@ Future<void> showScanConnectSheet(
   if (!context.mounted) return;
   await showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (ctx) => _ScanConnectSheet(controller: controller),

@@ -209,6 +209,7 @@ class SolisDropdownField<T> extends StatelessWidget {
     HapticFeedback.selectionClick();
     final picked = await showModalBottomSheet<T>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) {

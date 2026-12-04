@@ -102,6 +102,9 @@ class _WatchfacesViewState extends State<WatchfacesView> {
                 parent: AlwaysScrollableScrollPhysics(),
               ),
               slivers: [
+                CupertinoSliverRefreshControl(
+                  onRefresh: widget.controller.reloadWatchfaceCatalog,
+                ),
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),

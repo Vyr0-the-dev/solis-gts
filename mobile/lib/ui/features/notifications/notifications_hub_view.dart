@@ -450,6 +450,7 @@ class _NotificationsHubViewState extends State<NotificationsHubView>
   }) async {
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => _ContactsPickerSheet(controller: controller, isSos: isSos),
@@ -462,6 +463,7 @@ class _NotificationsHubViewState extends State<NotificationsHubView>
   ) async {
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => _QuickSmsSheet(controller: controller),

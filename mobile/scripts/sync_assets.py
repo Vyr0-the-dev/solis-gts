@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import struct
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
@@ -14,6 +15,20 @@ MOBILE = ROOT / "mobile"
 SRC_CUSTOM = ROOT / "watchfaces" / "custom"
 DST_ASSETS = MOBILE / "assets" / "watchfaces"
 RES_DIR = MOBILE / "android" / "app" / "src" / "main" / "res"
+
+
+def _detect_bin_animated(bin_path: Path) -> bool:
+    data = bin_path.read_bytes()
+    off = 24
+    while off + 24 <= len(data):
+        tid = struct.unpack_from("<H", data, off)[0]
+        if tid == 0:
+            break
+        anim_cnt = data[off + 16]
+        if tid in (17, 24) and anim_cnt > 1:
+            return True
+        off += 24
+    return False
 
 
 def sync_watchfaces() -> None:
@@ -42,6 +57,7 @@ def sync_watchfaces() -> None:
                 "previewAsset": f"assets/watchfaces/{dst_prev_name}",
                 "sizeBytes": size_bytes,
                 "compressionMode": catalog.get("compressionMode", 2),
+                "isAnimated": _detect_bin_animated(src_bin),
             }
         )
 

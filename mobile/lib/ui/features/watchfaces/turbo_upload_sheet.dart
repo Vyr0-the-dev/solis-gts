@@ -17,6 +17,7 @@ Future<void> showTurboUploadSheet(
   controller.resetUploadProgress();
   await showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     isDismissible: false,
     enableDrag: false,
@@ -259,15 +260,6 @@ class _TurboUploadSheet extends StatelessWidget {
                     ),
                   ],
                 ),
-
-                if (isActive) ...[
-                  const SizedBox(height: 14),
-                  SolisSmoothProgressBar(
-                    value: up.phase == 'handshake' ? null : progressFraction,
-                    color: SolisColors.vermilion,
-                    height: 5,
-                  ),
-                ],
 
                 const SizedBox(height: 14),
 

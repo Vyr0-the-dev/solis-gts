@@ -81,15 +81,15 @@ class _WatchfacePreviewImageState extends State<WatchfacePreviewImage> {
 
     if (item == null) {
       content = _placeholder();
-    } else if (item.previewAsset != null) {
-      content = Image.asset(
-        item.previewAsset!,
-        fit: widget.fit,
-        filterQuality: FilterQuality.medium,
-      );
     } else if (item.previewFilePath != null && File(item.previewFilePath!).existsSync()) {
       content = Image.file(
         File(item.previewFilePath!),
+        fit: widget.fit,
+        filterQuality: FilterQuality.medium,
+      );
+    } else if (item.previewAsset != null) {
+      content = Image.asset(
+        item.previewAsset!,
         fit: widget.fit,
         filterQuality: FilterQuality.medium,
       );

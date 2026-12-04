@@ -277,13 +277,18 @@ class _DailyFlowViewState extends State<DailyFlowView> {
                             onPressed: c.isConnected && !c.isSyncingWeather
                                 ? () async {
                                     final ok = await c.pushWeatherToWatch();
-                                    if (ok && context.mounted) {
+                                    if (context.mounted) {
                                       ScaffoldMessenger.of(context).showSnackBar(
                                         SnackBar(
                                           content: Text(
-                                            isTr
-                                                ? '${c.weatherCityName} 7G hava durumu saate gönderildi'
-                                                : '${c.weatherCityName} 7-day weather synced',
+                                            ok
+                                                ? (isTr
+                                                    ? '${c.weatherCityName} 7G hava durumu saate işlendi'
+                                                    : '${c.weatherCityName} 7-day weather synced')
+                                                : (c.weatherError ??
+                                                    (isTr
+                                                        ? 'Hava durumu saate işlenemedi'
+                                                        : 'Weather sync failed')),
                                           ),
                                         ),
                                       );
@@ -548,6 +553,7 @@ class _DailyFlowViewState extends State<DailyFlowView> {
 
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(

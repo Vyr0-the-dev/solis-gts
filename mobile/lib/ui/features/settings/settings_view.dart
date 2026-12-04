@@ -26,6 +26,7 @@ class SettingsView extends StatelessWidget {
   Future<void> _showAlarmsListSheet(BuildContext context) async {
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => ListenableBuilder(
@@ -226,6 +227,7 @@ class SettingsView extends StatelessWidget {
 
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
@@ -433,6 +435,7 @@ class SettingsView extends StatelessWidget {
 
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) => SolisGlassSheetFrame(
@@ -553,6 +556,7 @@ class SettingsView extends StatelessWidget {
 
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) => SolisGlassSheetFrame(
@@ -728,6 +732,7 @@ class SettingsView extends StatelessWidget {
     final currentId = controller.watchSettings.watchLanguageId;
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => SolisGlassSheetFrame(
@@ -817,6 +822,7 @@ class SettingsView extends StatelessWidget {
   Future<void> _showUnitsSheet(BuildContext context) async {
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => ListenableBuilder(
         listenable: controller,
