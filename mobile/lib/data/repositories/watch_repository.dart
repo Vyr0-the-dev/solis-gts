@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -443,6 +444,13 @@ class SolisWatchController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> reloadWatchfaceCatalog() async {
+    PaintingBinding.instance.imageCache.clear();
+    PaintingBinding.instance.imageCache.clearLiveImages();
+    _bundledWatchfaces = await _catalog.loadBundledWatchfaces();
+    notifyListeners();
+  }
+
   @override
   void dispose() {
     _eventSub?.cancel();
@@ -528,6 +536,7 @@ class SolisWatchController extends ChangeNotifier {
     }
     _isLoadingWeather = true;
     notifyListeners();
+    GeocodedCity? detected;
     try {
       final res = await _smart.getCurrentCityLocation();
       if (res['ok'] != true) {
@@ -537,14 +546,13 @@ class SolisWatchController extends ChangeNotifier {
       final name = (res['name'] as String?) ?? 'Konumum';
       final lat = (res['latitude'] as num).toDouble();
       final lon = (res['longitude'] as num).toDouble();
-      await selectWeatherCity(
-        GeocodedCity(name: name, country: 'TR', admin1: '', latitude: lat, longitude: lon),
-      );
-      return true;
+      detected = GeocodedCity(name: name, country: 'TR', admin1: '', latitude: lat, longitude: lon);
     } finally {
       _isLoadingWeather = false;
       notifyListeners();
     }
+    await selectWeatherCity(detected);
+    return true;
   }
 
   Future<void> selectWeatherCity(GeocodedCity city) async {
@@ -582,15 +590,33 @@ class SolisWatchController extends ChangeNotifier {
   }
 
   Future<bool> pushWeatherToWatch() async {
+    _weatherError = null;
     final fx = _weatherForecast;
     if (fx == null) {
       await refreshWeather(pushToWatchIfConnected: false);
     }
     final latest = _weatherForecast;
-    if (latest == null || !isConnected) return false;
+    if (latest == null) {
+      _weatherError ??= s.isTr ? 'Hava durumu verisi alınamadı.' : 'Weather data unavailable.';
+      notifyListeners();
+      return false;
+    }
+    if (!isConnected) {
+      _weatherError = s.isTr ? 'Önce saate bağlan.' : 'Connect to watch first.';
+      notifyListeners();
+      return false;
+    }
     _isSyncingWeather = true;
     notifyListeners();
     try {
+      // Ensure watch temperature display unit (°C/°F) matches user setting before pushing °C payloads
+      // (heals firmware 0x020B56BC uninitialized-r8 Fahrenheit corruption from prior 0xA9 calls).
+      await _settings.setDeviceParams(
+        screenTimeoutSec: _watchSettings.screenTimeoutSec,
+        raiseToWake: _watchSettings.raiseToWake,
+        antiLost: _watchSettings.antiLostEnabled,
+        tempCelsius: _watchSettings.isCelsius,
+      );
       final res = await _smart.syncSevenDayWeather(
         city: latest.cityName,
         currentTemp: latest.currentTempC,
@@ -600,7 +626,7 @@ class SolisWatchController extends ChangeNotifier {
       );
       if (res['ok'] == true) {
         _lastStatusMessage = s.isTr
-            ? '7 günlük hava durumu saate gönderildi (${latest.cityName})'
+            ? '7 günlük hava durumu saate işlendi (${latest.cityName})'
             : '7-day weather synced (${latest.cityName})';
         return true;
       }
@@ -1691,9 +1717,10 @@ class SolisWatchController extends ChangeNotifier {
     try {
       if (raiseToWake != null || screenTimeoutSec != null || antiLost != null) {
         await _settings.setDeviceParams(
-          screenTimeoutSec: screenTimeoutSec,
-          raiseToWake: raiseToWake,
-          antiLost: antiLost,
+          screenTimeoutSec: next.screenTimeoutSec,
+          raiseToWake: next.raiseToWake,
+          antiLost: next.antiLostEnabled,
+          tempCelsius: next.isCelsius,
         );
       }
       if (isLeftHand != null) {
@@ -1732,7 +1759,12 @@ class SolisWatchController extends ChangeNotifier {
         await _settings.setUnitAndClock(metric: next.isMetric, is24Hour: next.is24Hour);
       }
       if (isCelsius != null) {
-        await _settings.setDeviceParams(tempCelsius: isCelsius);
+        await _settings.setDeviceParams(
+          screenTimeoutSec: next.screenTimeoutSec,
+          raiseToWake: next.raiseToWake,
+          antiLost: next.antiLostEnabled,
+          tempCelsius: next.isCelsius,
+        );
       }
       _lastStatusMessage = s.isTr ? 'Dil & birim ayarları saate yazıldı' : 'Language & unit settings synced';
       notifyListeners();

@@ -157,9 +157,10 @@ class OpenMeteoService {
     final minTemps = (daily['temperature_2m_min'] as List<dynamic>).cast<num>();
     final uvs = (daily['uv_index_max'] as List<dynamic>?)?.cast<num>();
 
+    final currentWmo = (current['weather_code'] as num).toInt();
     final days = <WeatherDayForecast>[];
     for (var i = 0; i < times.length && i < 7; i++) {
-      final wmo = codes[i].toInt();
+      final wmo = i == 0 ? currentWmo : codes[i].toInt();
       days.add(
         WeatherDayForecast(
           date: DateTime.parse(times[i]),
@@ -176,7 +177,7 @@ class OpenMeteoService {
       latitude: latitude,
       longitude: longitude,
       currentTempC: (current['temperature_2m'] as num).round(),
-      currentWmoCode: (current['weather_code'] as num).toInt(),
+      currentWmoCode: currentWmo,
       humidityPercent: (current['relative_humidity_2m'] as num).round().clamp(0, 100),
       uvIndex: (uvs != null && uvs.isNotEmpty) ? uvs.first.round().clamp(0, 15) : 3,
       days: days,

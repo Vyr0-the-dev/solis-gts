@@ -210,9 +210,9 @@ object GtsSettingsPackets {
         if (antiLost != null) {
             out[15] = if (antiLost) 0x01 else 0x00
         }
-        if (tempCelsius != null) {
-            out[17] = if (tempCelsius) 0x01 else 0x02
-        }
+        // Firmware cmd_0xA9 (0x020B56BC..0x020B56DC) leaves r8 uninitialized when out[17] is 0xFF and still
+        // calls setTempUnit(r8), corrupting the watch into Fahrenheit. Always send explicit 0x01 (°C) or 0x02 (°F).
+        out[17] = if (tempCelsius != false) 0x01 else 0x02
         return out
     }
 

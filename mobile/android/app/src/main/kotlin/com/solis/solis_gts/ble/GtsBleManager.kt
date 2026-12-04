@@ -979,27 +979,121 @@ class GtsBleManager(
         uvIndex: Int,
         days: List<GtsWeatherDay>,
     ): Map<String, Any?> = gattMutex.withLock {
-        val activeGatt = gatt
+        var activeGatt = gatt
             ?: return@withLock mapOf("ok" to false, "error" to "Watch is not connected")
         if (isUploading) return@withLock mapOf("ok" to false, "error" to "Upload active")
-        val dataWrite = findCharacteristic(activeGatt, GtsProtocolConstants.SERVICE_UTE_DATA, GtsProtocolConstants.CHAR_UTE_DATA_WRITE)
-            ?: return@withLock mapOf("ok" to false, "error" to "34F1 unavailable")
+        if (gattBusyWedged) {
+            val recovered = recoverWedgedGattIfNeededLocked()
+            if (recovered != null) activeGatt = recovered
+        }
 
-        val packets = GtsSmartPackets.buildSevenDayWeatherPackets(
+        val ctrlWrite = findCharacteristic(activeGatt, GtsProtocolConstants.SERVICE_UTE_CTRL, GtsProtocolConstants.CHAR_UTE_CTRL_WRITE)
+        val ctrlNotify = findCharacteristic(activeGatt, GtsProtocolConstants.SERVICE_UTE_CTRL, GtsProtocolConstants.CHAR_UTE_CTRL_NOTIFY)
+        val dataWrite = findCharacteristic(activeGatt, GtsProtocolConstants.SERVICE_UTE_DATA, GtsProtocolConstants.CHAR_UTE_DATA_WRITE)
+        if (dataWrite == null && ctrlWrite == null) {
+            return@withLock mapOf("ok" to false, "error" to "34F1/33F1 unavailable")
+        }
+
+        // Wake BLE link from idle interval=252 (315ms) before lock-step CB 01->02->03 handshake
+        activeGatt.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH)
+        delay(120L)
+
+        val allPackets = GtsSmartPackets.buildSevenDayWeatherPackets(
             cityName = cityName,
             currentTemp = currentTemp,
             humidity = humidity,
             uvIndex = uvIndex,
             days = days,
         )
-        for (pkt in packets) {
-            val st = writeCharacteristicLocked(activeGatt, dataWrite, pkt, BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE)
-            if (st != BluetoothGatt.GATT_SUCCESS) {
-                return@withLock mapOf("ok" to false, "error" to "Weather write failed (status=$st)")
+        // Firmware 0x020B5BE6 processes CB 01 (day 1), CB 02 (days 2..5), CB 03 (days 6..7 + syncDay stamp)
+        // and echoes 2-byte [0xCB, sub] ACK on 33F2 after each section. Send core CB 01..03 strictly in order.
+        val corePackets = allPackets.filter { it.size >= 2 && it[0] == 0xCB.toByte() && (it[1].toInt() and 0xFF) in 1..3 }
+        val cityPacket = allPackets.firstOrNull { it.size >= 2 && it[0] == 0xCB.toByte() && it[1] == 0xFF.toByte() }
+
+        val ackHexes = ArrayList<String>(corePackets.size)
+        var usedChannel = "34F1"
+        var cccdRefreshed = false
+
+        for (pkt in corePackets) {
+            val sub = pkt[1]
+            val ackPredicate: (ByteArray) -> Boolean = { it.size >= 2 && it[0] == 0xCB.toByte() && it[1] == sub }
+            var ack: ByteArray? = null
+
+            // Primary path: 34F1 (BLE5 write-without-response) with 33F2 ACK wait, matching WriteCommandToBLE.writeCharaBle5
+            if (dataWrite != null && negotiatedMtu >= pkt.size + 3) {
+                ack = sendDataExpectNotifyLocked(
+                    activeGatt,
+                    dataWrite,
+                    pkt,
+                    GtsProtocolConstants.CHAR_UTE_CTRL_NOTIFY,
+                    predicate = ackPredicate,
+                    timeoutMs = 2_500L,
+                )
             }
-            delay(180L)
+
+            // Refresh 33F2 CCCD once and retry on 34F1 if first ACK missed
+            if (ack == null && !cccdRefreshed && ctrlNotify != null) {
+                cccdRefreshed = true
+                Log.w(TAG, "Weather CB %02x ACK missed on 34F1 (mtu=$negotiatedMtu); refreshing 33F2 CCCD".format(sub))
+                enableNotificationsLocked(activeGatt, ctrlNotify)
+                delay(120L)
+                if (dataWrite != null && negotiatedMtu >= pkt.size + 3) {
+                    ack = sendDataExpectNotifyLocked(
+                        activeGatt,
+                        dataWrite,
+                        pkt,
+                        GtsProtocolConstants.CHAR_UTE_CTRL_NOTIFY,
+                        predicate = ackPredicate,
+                        timeoutMs = 2_500L,
+                    )
+                }
+            }
+
+            // Fallback path: 33F1 (WRITE_TYPE_DEFAULT confirmed write); firmware 0x020B5BE6 serves CB identically on 33F1
+            if (ack == null && ctrlWrite != null) {
+                val ctrlPayload = if (sub == 0x01.toByte() && negotiatedMtu < 24 && pkt.size > 19) {
+                    pkt.copyOf(19)
+                } else {
+                    pkt
+                }
+                Log.w(TAG, "Weather CB %02x falling back to 33F1 confirmed write (${ctrlPayload.size}B)".format(sub))
+                ack = sendControlExpectNotifyLocked(
+                    activeGatt,
+                    ctrlWrite,
+                    ctrlPayload,
+                    GtsProtocolConstants.CHAR_UTE_CTRL_NOTIFY,
+                    predicate = ackPredicate,
+                    timeoutMs = 3_000L,
+                )
+                if (ack != null) {
+                    usedChannel = "33F1"
+                }
+            }
+
+            if (ack == null) {
+                Log.w(TAG, "Weather sync failed: no 33F2 ACK for CB %02x (pkt=${pkt.toHex()}, mtu=$negotiatedMtu)".format(sub))
+                return@withLock mapOf(
+                    "ok" to false,
+                    "error" to "Saat hava durumu paketini onaylamadı (CB %02X)".format(sub),
+                )
+            }
+            ackHexes.add(ack.toHex())
+            Log.i(TAG, "Weather CB %02x ACK=${ack.toHex()} via $usedChannel (${pkt.size}B, hex=${pkt.toHex()}, city=$cityName, cur=${currentTemp}C)".format(sub))
+            delay(80L)
         }
-        mapOf("ok" to true, "packetCount" to packets.size)
+
+        // Best-effort city packet after core CB 01..03 is stamped (ignored on RH303LDV002985, used on newer UTE models)
+        if (cityPacket != null && dataWrite != null && negotiatedMtu >= cityPacket.size + 3) {
+            writeCharacteristicLocked(activeGatt, dataWrite, cityPacket, BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE)
+            delay(60L)
+        }
+
+        mapOf(
+            "ok" to true,
+            "packetCount" to corePackets.size,
+            "channel" to usedChannel,
+            "acks" to ackHexes,
+        )
     }
 
     suspend fun pushMusicMetadata(

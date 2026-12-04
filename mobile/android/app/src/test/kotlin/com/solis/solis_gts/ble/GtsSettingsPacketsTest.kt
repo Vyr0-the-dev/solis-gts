@@ -64,6 +64,8 @@ class GtsSettingsPacketsTest {
         assertEquals("deff01", GtsSettingsPackets.buildWristHandDE(isLeftHand = true).toHex())
         assertEquals("deff02", GtsSettingsPackets.buildWristHandDE(isLeftHand = false).toHex())
         assertTrue(a9[11].toInt() and 0xFF == 0xFF) // HR alerts left untouched
+        // Null tempCelsius must still write 0x01 (°C), never 0xFF (avoids firmware 0x020B56BC uninit-r8 °F bug)
+        assertEquals(1, GtsSettingsPackets.buildDeviceParamsA9(screenTimeoutSec = 10)[17].toInt() and 0xFF)
     }
 
     private fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
