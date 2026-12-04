@@ -54,8 +54,8 @@ void main() {
     final catalog = jsonDecode(catalogFile.readAsStringSync()) as Map<String, dynamic>;
     final watchfaces = catalog['watchfaces'] as List<dynamic>;
 
-    test('Catalog contains all 210 verified custom dials with unique snNo', () {
-      expect(watchfaces.length, equals(210));
+    test('Catalog contains all 212 verified custom dials with unique snNo', () {
+      expect(watchfaces.length, equals(212));
       final snNos = watchfaces.map((e) => (e as Map<String, dynamic>)['snNo']).toSet();
       expect(snNos.length, equals(watchfaces.length));
     });
@@ -80,6 +80,34 @@ void main() {
         expect(preview!.width, equals(240));
         expect(preview.height, equals(280));
         expect(preview.rgbaBytes.length, equals(240 * 280 * 4));
+
+        // Hardware analog-hand invariant: every Type 1/2/3 must use pivot center (x, y) & valid pad[4..6].
+        final view = ByteData.sublistView(bytes);
+        var off = RleCodec.headerSize;
+        var handCount = 0;
+        while (off + RleCodec.entrySize <= bytes.length) {
+          final tid = view.getUint16(off, Endian.little);
+          if (tid == 0) break;
+          if (tid == 1 || tid == 2 || tid == 3) {
+            handCount++;
+            final w = view.getUint16(off + 2, Endian.little);
+            final h = view.getUint16(off + 8, Endian.little);
+            final x = view.getUint16(off + 10, Endian.little);
+            final y = view.getUint16(off + 12, Endian.little);
+            final padH = bytes[off + 21];
+            final padPiv = bytes[off + 22];
+            final padW = bytes[off + 23];
+            expect(x, inInclusiveRange(60, 180), reason: '$name type $tid bad pivot x=$x');
+            expect(y, inInclusiveRange(80, 265), reason: '$name type $tid bad pivot y=$y');
+            expect(padH, equals(h), reason: '$name type $tid pad[4] mismatch');
+            expect(padW, equals(w), reason: '$name type $tid pad[6] mismatch');
+            expect(padPiv, inInclusiveRange(1, h - 1), reason: '$name type $tid bad pad[5] pivot=$padPiv');
+          }
+          off += RleCodec.entrySize;
+        }
+        if (name == 'Orange Memory Hybrid') {
+          expect(handCount, equals(3), reason: 'Orange Memory Hybrid must have live editable Types 1, 2, 3');
+        }
       });
     }
 

@@ -1638,7 +1638,7 @@
       "name": "Luminox Mariner Night",
       "binAsset": "assets/watchfaces/wf_149_luminox_mariner_night.bin",
       "previewAsset": "assets/watchfaces/wf_149_luminox_mariner_night.png",
-      "sizeBytes": 212634,
+      "sizeBytes": 212506,
       "compressionMode": 2,
       "isAnimated": false
     },
@@ -1671,7 +1671,7 @@
       "name": "Hermes Noir Classic",
       "binAsset": "assets/watchfaces/wf_152_hermes_noir_classic.bin",
       "previewAsset": "assets/watchfaces/wf_152_hermes_noir_classic.png",
-      "sizeBytes": 119866,
+      "sizeBytes": 119678,
       "compressionMode": 2,
       "isAnimated": false
     },
@@ -1682,7 +1682,7 @@
       "name": "Hublot Classic Noir",
       "binAsset": "assets/watchfaces/wf_153_hublot_classic_noir.bin",
       "previewAsset": "assets/watchfaces/wf_153_hublot_classic_noir.png",
-      "sizeBytes": 55070,
+      "sizeBytes": 55066,
       "compressionMode": 2,
       "isAnimated": false
     },
@@ -1715,7 +1715,7 @@
       "name": "Chrono Gold Prestige",
       "binAsset": "assets/watchfaces/wf_156_chrono_gold_prestige.bin",
       "previewAsset": "assets/watchfaces/wf_156_chrono_gold_prestige.png",
-      "sizeBytes": 115076,
+      "sizeBytes": 114976,
       "compressionMode": 2,
       "isAnimated": false
     },
@@ -1726,7 +1726,7 @@
       "name": "Hermes Navy Dial",
       "binAsset": "assets/watchfaces/wf_157_hermes_navy_dial.bin",
       "previewAsset": "assets/watchfaces/wf_157_hermes_navy_dial.png",
-      "sizeBytes": 95650,
+      "sizeBytes": 94506,
       "compressionMode": 2,
       "isAnimated": false
     },
@@ -1770,7 +1770,7 @@
       "name": "Yacht-Master Oyster",
       "binAsset": "assets/watchfaces/wf_161_yacht_master_oyster.bin",
       "previewAsset": "assets/watchfaces/wf_161_yacht_master_oyster.png",
-      "sizeBytes": 151042,
+      "sizeBytes": 150288,
       "compressionMode": 2,
       "isAnimated": false
     },
@@ -1836,7 +1836,7 @@
       "name": "Lacoste Branco Sport",
       "binAsset": "assets/watchfaces/wf_167_lacoste_branco_sport.bin",
       "previewAsset": "assets/watchfaces/wf_167_lacoste_branco_sport.png",
-      "sizeBytes": 249276,
+      "sizeBytes": 248072,
       "compressionMode": 2,
       "isAnimated": false
     },
@@ -1847,7 +1847,7 @@
       "name": "Swiss Army White",
       "binAsset": "assets/watchfaces/wf_168_swiss_army_white.bin",
       "previewAsset": "assets/watchfaces/wf_168_swiss_army_white.png",
-      "sizeBytes": 88178,
+      "sizeBytes": 88122,
       "compressionMode": 2,
       "isAnimated": false
     },
@@ -1902,7 +1902,7 @@
       "name": "Orange Shadow Dial",
       "binAsset": "assets/watchfaces/wf_173_orange_shadow_dial.bin",
       "previewAsset": "assets/watchfaces/wf_173_orange_shadow_dial.png",
-      "sizeBytes": 49762,
+      "sizeBytes": 49670,
       "compressionMode": 2,
       "isAnimated": false
     },
@@ -1913,7 +1913,7 @@
       "name": "Time and Space Noir",
       "binAsset": "assets/watchfaces/wf_174_time_and_space_noir.bin",
       "previewAsset": "assets/watchfaces/wf_174_time_and_space_noir.png",
-      "sizeBytes": 29302,
+      "sizeBytes": 29312,
       "compressionMode": 2,
       "isAnimated": false
     },
@@ -1924,7 +1924,7 @@
       "name": "Gilded Scales Gold",
       "binAsset": "assets/watchfaces/wf_175_gilded_scales_gold.bin",
       "previewAsset": "assets/watchfaces/wf_175_gilded_scales_gold.png",
-      "sizeBytes": 219212,
+      "sizeBytes": 219222,
       "compressionMode": 2,
       "isAnimated": false
     },
@@ -1935,7 +1935,7 @@
       "name": "Sapphire Blue Scales",
       "binAsset": "assets/watchfaces/wf_176_sapphire_blue_scales.bin",
       "previewAsset": "assets/watchfaces/wf_176_sapphire_blue_scales.png",
-      "sizeBytes": 215642,
+      "sizeBytes": 215660,
       "compressionMode": 2,
       "isAnimated": false
     },
@@ -1957,7 +1957,7 @@
       "name": "Blue Shadow Radial",
       "binAsset": "assets/watchfaces/wf_178_blue_shadow_radial.bin",
       "previewAsset": "assets/watchfaces/wf_178_blue_shadow_radial.png",
-      "sizeBytes": 216740,
+      "sizeBytes": 216722,
       "compressionMode": 2,
       "isAnimated": false
     },
@@ -2001,7 +2001,7 @@
       "name": "Orange Memory Hybrid",
       "binAsset": "assets/watchfaces/wf_182_orange_memory_hybrid.bin",
       "previewAsset": "assets/watchfaces/wf_182_orange_memory_hybrid.png",
-      "sizeBytes": 113260,
+      "sizeBytes": 115028,
       "compressionMode": 2,
       "isAnimated": false
     },
@@ -2023,7 +2023,7 @@
       "name": "Emerald Mist Radial",
       "binAsset": "assets/watchfaces/wf_184_emerald_mist_radial.bin",
       "previewAsset": "assets/watchfaces/wf_184_emerald_mist_radial.png",
-      "sizeBytes": 176790,
+      "sizeBytes": 176646,
       "compressionMode": 2,
       "isAnimated": false
     },
@@ -2067,7 +2067,7 @@
       "name": "Emerald Silk Chrono",
       "binAsset": "assets/watchfaces/wf_188_emerald_silk_chrono.bin",
       "previewAsset": "assets/watchfaces/wf_188_emerald_silk_chrono.png",
-      "sizeBytes": 261482,
+      "sizeBytes": 261228,
       "compressionMode": 2,
       "isAnimated": false
     },
@@ -2111,7 +2111,7 @@
       "name": "Minimal Contour Lines",
       "binAsset": "assets/watchfaces/wf_192_minimal_contour_lines.bin",
       "previewAsset": "assets/watchfaces/wf_192_minimal_contour_lines.png",
-      "sizeBytes": 98202,
+      "sizeBytes": 98196,
       "compressionMode": 2,
       "isAnimated": false
     },
@@ -2144,7 +2144,7 @@
       "name": "Chibi Cheek Press",
       "binAsset": "assets/watchfaces/wf_195_chibi_cheek_press.bin",
       "previewAsset": "assets/watchfaces/wf_195_chibi_cheek_press.png",
-      "sizeBytes": 64284,
+      "sizeBytes": 63638,
       "compressionMode": 2,
       "isAnimated": false
     },
@@ -2155,7 +2155,7 @@
       "name": "Chibi Dark Knight",
       "binAsset": "assets/watchfaces/wf_196_chibi_dark_knight.bin",
       "previewAsset": "assets/watchfaces/wf_196_chibi_dark_knight.png",
-      "sizeBytes": 87752,
+      "sizeBytes": 86836,
       "compressionMode": 2,
       "isAnimated": false
     },
@@ -2232,86 +2232,108 @@
       "name": "Sugar Skull Fiesta",
       "binAsset": "assets/watchfaces/wf_203_sugar_skull_fiesta.bin",
       "previewAsset": "assets/watchfaces/wf_203_sugar_skull_fiesta.png",
-      "sizeBytes": 186956,
+      "sizeBytes": 186556,
       "compressionMode": 2,
       "isAnimated": false
     },
     {
-      "id": "wf_204_op_1_field_synth",
-      "snNo": 15728848,
-      "snNoHex": "0x00F000D0",
-      "name": "OP-1 Field Synth",
-      "binAsset": "assets/watchfaces/wf_204_op_1_field_synth.bin",
-      "previewAsset": "assets/watchfaces/wf_204_op_1_field_synth.png",
-      "sizeBytes": 196210,
-      "compressionMode": 2,
-      "isAnimated": false
-    },
-    {
-      "id": "wf_205_solari_udine_split_flap",
-      "snNo": 15728849,
-      "snNoHex": "0x00F000D1",
-      "name": "Solari Udine Split-Flap",
-      "binAsset": "assets/watchfaces/wf_205_solari_udine_split_flap.bin",
-      "previewAsset": "assets/watchfaces/wf_205_solari_udine_split_flap.png",
-      "sizeBytes": 759214,
-      "compressionMode": 2,
-      "isAnimated": false
-    },
-    {
-      "id": "wf_206_bauhaus_zurich_68",
-      "snNo": 15728850,
-      "snNoHex": "0x00F000D2",
-      "name": "Bauhaus Zurich 68",
-      "binAsset": "assets/watchfaces/wf_206_bauhaus_zurich_68.bin",
-      "previewAsset": "assets/watchfaces/wf_206_bauhaus_zurich_68.png",
-      "sizeBytes": 321078,
-      "compressionMode": 2,
-      "isAnimated": false
-    },
-    {
-      "id": "wf_207_gibeon_meteorite_dress",
-      "snNo": 15728851,
-      "snNoHex": "0x00F000D3",
-      "name": "Gibeon Meteorite Dress",
-      "binAsset": "assets/watchfaces/wf_207_gibeon_meteorite_dress.bin",
-      "previewAsset": "assets/watchfaces/wf_207_gibeon_meteorite_dress.png",
-      "sizeBytes": 298102,
-      "compressionMode": 2,
-      "isAnimated": false
-    },
-    {
-      "id": "wf_208_obsidian_statue_depth",
+      "id": "wf_204_obsidian_statue_depth",
       "snNo": 15728852,
       "snNoHex": "0x00F000D4",
       "name": "Obsidian Statue Depth",
-      "binAsset": "assets/watchfaces/wf_208_obsidian_statue_depth.bin",
-      "previewAsset": "assets/watchfaces/wf_208_obsidian_statue_depth.png",
+      "binAsset": "assets/watchfaces/wf_204_obsidian_statue_depth.bin",
+      "previewAsset": "assets/watchfaces/wf_204_obsidian_statue_depth.png",
       "sizeBytes": 304436,
       "compressionMode": 2,
       "isAnimated": false
     },
     {
-      "id": "wf_209_neon_ronin_depth",
+      "id": "wf_205_neon_ronin_depth",
       "snNo": 15728853,
       "snNoHex": "0x00F000D5",
       "name": "Neon Ronin Depth",
-      "binAsset": "assets/watchfaces/wf_209_neon_ronin_depth.bin",
-      "previewAsset": "assets/watchfaces/wf_209_neon_ronin_depth.png",
+      "binAsset": "assets/watchfaces/wf_205_neon_ronin_depth.bin",
+      "previewAsset": "assets/watchfaces/wf_205_neon_ronin_depth.png",
       "sizeBytes": 245476,
       "compressionMode": 2,
       "isAnimated": false
     },
     {
-      "id": "wf_210_escher_monolith_3d",
+      "id": "wf_206_escher_monolith_3d",
       "snNo": 15728854,
       "snNoHex": "0x00F000D6",
       "name": "Escher Monolith 3D",
-      "binAsset": "assets/watchfaces/wf_210_escher_monolith_3d.bin",
-      "previewAsset": "assets/watchfaces/wf_210_escher_monolith_3d.png",
+      "binAsset": "assets/watchfaces/wf_206_escher_monolith_3d.bin",
+      "previewAsset": "assets/watchfaces/wf_206_escher_monolith_3d.png",
       "sizeBytes": 305182,
       "compressionMode": 2,
       "isAnimated": false
+    },
+    {
+      "id": "wf_207_op_1_field_synth",
+      "snNo": 15728848,
+      "snNoHex": "0x00F000D0",
+      "name": "OP-1 Field Synth",
+      "binAsset": "assets/watchfaces/wf_207_op_1_field_synth.bin",
+      "previewAsset": "assets/watchfaces/wf_207_op_1_field_synth.png",
+      "sizeBytes": 196210,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_208_solari_udine_split_flap",
+      "snNo": 15728849,
+      "snNoHex": "0x00F000D1",
+      "name": "Solari Udine Split-Flap",
+      "binAsset": "assets/watchfaces/wf_208_solari_udine_split_flap.bin",
+      "previewAsset": "assets/watchfaces/wf_208_solari_udine_split_flap.png",
+      "sizeBytes": 759214,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_209_bauhaus_zurich_68",
+      "snNo": 15728850,
+      "snNoHex": "0x00F000D2",
+      "name": "Bauhaus Zurich 68",
+      "binAsset": "assets/watchfaces/wf_209_bauhaus_zurich_68.bin",
+      "previewAsset": "assets/watchfaces/wf_209_bauhaus_zurich_68.png",
+      "sizeBytes": 321078,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_210_gibeon_meteorite_dress",
+      "snNo": 15728851,
+      "snNoHex": "0x00F000D3",
+      "name": "Gibeon Meteorite Dress",
+      "binAsset": "assets/watchfaces/wf_210_gibeon_meteorite_dress.bin",
+      "previewAsset": "assets/watchfaces/wf_210_gibeon_meteorite_dress.png",
+      "sizeBytes": 298098,
+      "compressionMode": 2,
+      "isAnimated": false
+    },
+    {
+      "id": "wf_211_gargantua_eclipse_depth",
+      "snNo": 15728855,
+      "snNoHex": "0x00F000D7",
+      "name": "Gargantua Eclipse Depth",
+      "binAsset": "assets/watchfaces/wf_211_gargantua_eclipse_depth.bin",
+      "previewAsset": "assets/watchfaces/wf_211_gargantua_eclipse_depth.png",
+      "sizeBytes": 544506,
+      "compressionMode": 2,
+      "isAnimated": true
+    },
+    {
+      "id": "wf_212_koi_pond_ripple_depth",
+      "snNo": 15728856,
+      "snNoHex": "0x00F000D8",
+      "name": "Koi Pond Ripple Depth",
+      "binAsset": "assets/watchfaces/wf_212_koi_pond_ripple_depth.bin",
+      "previewAsset": "assets/watchfaces/wf_212_koi_pond_ripple_depth.png",
+      "sizeBytes": 493724,
+      "compressionMode": 2,
+      "isAnimated": true
     }
   ]
 }

@@ -1371,7 +1371,7 @@ class _BinaryWatchfaceEditorViewState extends State<BinaryWatchfaceEditorView> {
             }),
           ),
         ],
-        if (l.frameCount > 1 && (l.typeId == 17 || l.typeId == 24 || l.typeId == 29)) ...[
+        if (l.frameCount > 1 && (l.typeId == 17 || l.typeId == 24 || l.typeId == 29 || l.typeId == 51)) ...[
           const SizedBox(height: 6),
           _NudgeSliderRow(
             label: _isTr ? 'Animasyon Aralığı' : 'Animation Interval',

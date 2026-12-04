@@ -58,6 +58,7 @@ const Map<int, GtsWidgetTypeInfo> kGtsWidgetTypes = {
   33: GtsWidgetTypeInfo(typeId: 33, nameTr: 'Pil Yüzdesi (Rakam)', nameEn: 'Battery Digits', category: 'health', defaultFrames: 14, isNumeric14: true),
   34: GtsWidgetTypeInfo(typeId: 34, nameTr: 'Yüzde İşareti (%)', nameEn: 'Percent Sign (%)', category: 'health', defaultFrames: 1),
   49: GtsWidgetTypeInfo(typeId: 49, nameTr: 'Derinlik Ön Plan Maskesi', nameEn: 'Depth Foreground', category: 'misc', defaultFrames: 1),
+  51: GtsWidgetTypeInfo(typeId: 51, nameTr: 'Üst Animasyon Katmanı', nameEn: 'Top Animation Overlay', category: 'misc', defaultFrames: 1),
   57: GtsWidgetTypeInfo(typeId: 57, nameTr: 'Saat Onlar Basamağı (H1)', nameEn: 'Hour Tens (H1)', category: 'time', defaultFrames: 14, isNumeric14: true),
   58: GtsWidgetTypeInfo(typeId: 58, nameTr: 'Saat Birler Basamağı (H2)', nameEn: 'Hour Ones (H2)', category: 'time', defaultFrames: 14, isNumeric14: true),
   59: GtsWidgetTypeInfo(typeId: 59, nameTr: 'Dakika Onlar Basamağı (M1)', nameEn: 'Minute Tens (M1)', category: 'time', defaultFrames: 14, isNumeric14: true),
@@ -169,7 +170,11 @@ class EditableWatchfaceLayer {
   bool get isAnalogHand => typeId == 1 || typeId == 2 || typeId == 3;
   int get frameCount => rawFramesRgba.length;
 
-  int get pivotY => pad7[5];
+  int get pivotY {
+    final p = pad7[5];
+    if (p > 0 && p < height) return p;
+    return (height * 0.82).round().clamp(1, math.max(1, height - 1));
+  }
   set pivotY(int value) {
     final clamped = value.clamp(0, math.max(0, height - 1)).toInt();
     pad7[4] = height.clamp(0, 255);
@@ -368,7 +373,8 @@ class EditableWatchfaceDoc {
 
   String get snNoHex => '0x${snNo.toRadixString(16).toUpperCase().padLeft(8, '0')}';
 
-  bool get hasAnimation => layers.any((l) => l.visible && (l.typeId == 17 || l.typeId == 24) && l.frameCount > 1);
+  bool get hasAnimation =>
+      layers.any((l) => l.visible && (l.typeId == 17 || l.typeId == 24 || l.typeId == 29 || l.typeId == 51) && l.frameCount > 1);
 
   /// Unpacks ANY valid QCY Watch GTS `.bin` (raw or RLE) into a fully editable layer document.
   static EditableWatchfaceDoc fromBinBytes(Uint8List data, {required String name}) {
@@ -500,7 +506,7 @@ class EditableWatchfaceDoc {
 
     // 2. Non-hand, non-bg, non-foreground overlays
     for (final l in layers) {
-      if (!l.visible || l.typeId == 17 || l.typeId == 10 || l.isAnalogHand || l.typeId == 49) continue;
+      if (!l.visible || l.typeId == 17 || l.typeId == 10 || l.isAnalogHand || l.typeId == 49 || l.typeId == 51) continue;
       if (l.rawFramesRgba.isEmpty) continue;
       _paintWidgetLayer(
         canvas,
@@ -528,7 +534,15 @@ class EditableWatchfaceDoc {
       _blitOverlay(canvas, W, H, fg, l.width, l.height, l.x, l.y, opaque: false);
     }
 
-    // 4. Analog hands (Hour 1 -> Minute 2 -> Second 3)
+    // 4. Topmost animation overlay (Type 51) if present — draws OVER Type 49
+    for (final l in layers) {
+      if (!l.visible || l.typeId != 51 || l.rawFramesRgba.isEmpty) continue;
+      final fi = l.frameCount > 1 ? (animTick % l.frameCount) : 0;
+      final fg51 = l.renderedFrameRgba(fi);
+      _blitOverlay(canvas, W, H, fg51, l.width, l.height, l.x, l.y, opaque: false);
+    }
+
+    // 5. Analog hands (Hour 1 -> Minute 2 -> Second 3)
     for (final handType in const [1, 2, 3]) {
       final l = layers.cast<EditableWatchfaceLayer?>().firstWhere(
             (e) => e != null && e.typeId == handType && e.visible,

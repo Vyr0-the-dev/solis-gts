@@ -279,8 +279,10 @@ def make_hand_entry(
     scale_mul: float = 1.0,
     trim_transparent: bool = False,
     max_h: int = 236,
+    cx: int = CX,
+    cy: int = CY,
 ) -> dict[str, Any]:
-    """Convert a real unpacked analog hand PNG into QCY GTS Type 1/2/3 entry with exact hardware pivot_y."""
+    """Convert a real unpacked analog hand PNG into QCY GTS Type 1/2/3 entry with exact hardware pivot center (x, y) and pivot_y."""
     im = rgba_im.convert("RGBA")
     arr = np.array(im, dtype=np.uint8)
     h_orig, w_orig = arr.shape[:2]
@@ -320,9 +322,9 @@ def make_hand_entry(
     th = max(12, int(round(h_orig * sc)))
     piv_y = int(round(pivot_y_src * sc))
 
-    # Clamp to hardware u8 limit (h <= max_h <= 255) & screen bounds (pivot_y <= CY-2, th - pivot_y <= CY-2)
-    cap_top = min(CY - 4, 134)
-    cap_bot = min(SCREEN_H - CY - 4, 134)
+    # Clamp to hardware u8 limit (h <= max_h <= 255) & screen bounds around (cx, cy)
+    cap_top = max(16, min(cy - 4, 134))
+    cap_bot = max(12, min(SCREEN_H - cy - 4, 134))
     if th > max_h or piv_y > cap_top or (th - piv_y) > cap_bot:
         shrink = min(
             max_h / max(1, th),
@@ -339,13 +341,32 @@ def make_hand_entry(
 
     res = im.resize((tw, th), Image.Resampling.LANCZOS)
     ck = rgba_to_colorkey_tile(res, tw, th, matte=matte, alpha_cut=42)
+    # QCY Watch GTS hardware (WA22GTSA) interprets entry (x, y) of Types 1/2/3 as PIVOT CENTER on screen!
     return {
         "type_id": type_id,
-        "x": CX - tw // 2,
-        "y": CY - piv_y,
+        "x": int(cx),
+        "y": int(cy),
         "pivot_y": piv_y,
         "frames": [ck],
     }
+
+
+def _composite_hand_at(bg: Image.Image, hand_rgb: Image.Image, pivot_y: int, angle_deg: float, cx: int, cy: int) -> Image.Image:
+    """Composite a 0x0000 colorkey hand sprite rotated clockwise around exact screen pivot (cx, cy)."""
+    w, h = hand_rgb.size
+    arr = np.array(hand_rgb, dtype=np.uint8)
+    mask = ((arr[:, :, 0] >> 3) != 0) | ((arr[:, :, 1] >> 2) != 0) | ((arr[:, :, 2] >> 3) != 0)
+    rgba = np.zeros((h, w, 4), dtype=np.uint8)
+    rgba[:, :, :3] = arr
+    rgba[:, :, 3] = np.where(mask, 255, 0)
+    hand_im = Image.fromarray(rgba, "RGBA")
+    rad_max = max(pivot_y, h - pivot_y) + w + 8
+    can = Image.new("RGBA", (rad_max * 2, rad_max * 2), (0, 0, 0, 0))
+    can.paste(hand_im, (rad_max - w // 2, rad_max - pivot_y), hand_im)
+    rot = can.rotate(-angle_deg, resample=Image.Resampling.BICUBIC)
+    out = bg.convert("RGBA")
+    out.paste(rot, (cx - rad_max, cy - rad_max), rot)
+    return out.convert("RGB")
 
 
 def render_preview_from_entries(bg: Image.Image, entries: list[dict[str, Any]]) -> Image.Image:
@@ -411,11 +432,11 @@ def render_preview_from_entries(bg: Image.Image, entries: list[dict[str, Any]]) 
         e49 = by_type[49]
         prev = paste_colorkey(prev, e49["frames"][0], (e49["x"], e49["y"]))
 
-    # 3. Analog hands (10:09:30 -> Hour=-55.5 deg, Min=+54 deg, Sec=+180 deg; or 10:10:35)
+    # 3. Analog hands (10:09:30 -> Hour=-55.5 deg, Min=+54 deg, Sec=+210 deg) at EXACT hardware (x, y) pivot!
     for tid, deg in [(1, -55.0), (2, 54.0), (3, 210.0)]:
         if tid in by_type:
             e = by_type[tid]
-            prev = composite_rotated_hand(prev, e["frames"][0], e["pivot_y"], deg)
+            prev = _composite_hand_at(prev, e["frames"][0], e["pivot_y"], deg, e["x"], e["y"])
 
     return prev
 
@@ -1436,31 +1457,23 @@ def build_hl_sifli_analog(uid: str, prefix: str) -> tuple[Image.Image, list[dict
 
 
 def build_hl_orange_memory() -> tuple[Image.Image, list[dict[str, Any]]]:
-    """HL-D36g12Gg: Orange Memory Hybrid — 100% NATIVE EZIP BG + 110x97 HH + 63x62 MM + EN weekdays + centered subdial hands!"""
+    """HL-D36g12Gg: Orange Memory Hybrid — 100% NATIVE EZIP BG + live HH/MM + EN weekdays + REAL LIVE editable subdial hands (Types 1/2/3 @ 152,192)!"""
     d = UNP_DIR / "HL-D36g12Gg"
     bg, sx, sy, ox, oy = fit_bg(Image.open(d / "clock_orange_bg.png"), mode="stretch")
     hh = [Image.open(d / f"clock_orange_hour_num_{k}.png") for k in range(10)]
     mm = [Image.open(d / f"clock_orange_min_num_{k}.png") for k in range(10)]
     wk = [Image.open(d / f"clock_orange_memory_week_{k}_en.png") for k in range(1, 8)]
-    # Bake original subdial hands cleanly centered on the lower-right subdial (152, 192) since QCY GTS hardware hands only pivot at (120, 140)
-    sub_cx, sub_cy = 152, 192
-    bg_rgba = bg.convert("RGBA")
-    for fn, ang, sc_m in [("clock_orange_hour.png", -55, 0.72), ("clock_orange_min.png", 54, 0.72), ("clock_orange_sec.png", 215, 0.72)]:
-        hi = Image.open(d / fn).convert("RGBA")
-        hw, hh_i = max(4, int(round(hi.width * sx * sc_m))), max(10, int(round(hi.height * sy * sc_m)))
-        hi_s = hi.resize((hw, hh_i), Image.Resampling.LANCZOS)
-        piv_y = int(hh_i * 0.85)
-        pad = max(hw, hh_i) * 2
-        can = Image.new("RGBA", (pad, pad), (0, 0, 0, 0))
-        can.paste(hi_s, (pad // 2 - hw // 2, pad // 2 - piv_y), hi_s)
-        rot = can.rotate(-ang, resample=Image.Resampling.BICUBIC)
-        bg_rgba.paste(rot, (sub_cx - pad // 2, sub_cy - pad // 2), rot)
-    bg = bg_rgba.convert("RGB")
+    # Real live hardware-rotating analog subdial hands (Types 1/2/3) dead-centered on the analog subdial (158, 174)!
+    sub_cx, sub_cy = 158, 174
+    sub_matte = sample_matte(bg, sub_cx - 24, sub_cy - 24, 48, 48)
     entries = [
+        make_hand_entry(1, Image.open(d / "clock_orange_hour.png"), sx, sy, matte=sub_matte, scale_mul=0.85, cx=sub_cx, cy=sub_cy),
+        make_hand_entry(2, Image.open(d / "clock_orange_min.png"),  sx, sy, matte=sub_matte, scale_mul=0.85, cx=sub_cx, cy=sub_cy),
+        make_hand_entry(3, Image.open(d / "clock_orange_sec.png"),  sx, sy, matte=sub_matte, scale_mul=0.80, cx=sub_cx, cy=sub_cy),
         {"type_id": 4,  "x": 14,  "y": 14,  "frames": make_digits_14_native(hh, 56, 54, bg, 14, 14)},
         {"type_id": 5,  "x": 144, "y": 32,  "frames": make_digits_14_native(mm, 34, 34, bg, 144, 32)},
         {"type_id": 15, "x": 144, "y": 12,  "frames": make_weekdays_14_native(wk, 48, 18, bg, 144, 12, sun_first=False)},
-        {"type_id": 30, "x": 12,  "y": 116, "frames": make_digits_14_native(mm, 11, 14, bg, 12, 116)},
+        {"type_id": 30, "x": 12,  "y": 107, "frames": make_digits_14_native(mm, 11, 14, bg, 12, 107)},
         {"type_id": 19, "x": 14,  "y": 176, "frames": make_digits_14_native(mm, 11, 14, bg, 14, 176)},
     ]
     return bg, entries
