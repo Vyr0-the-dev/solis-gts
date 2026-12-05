@@ -102,5 +102,20 @@ class GtsSmartPacketsTest {
             byteArrayOf(0xAB.toByte(), 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00),
             GtsSmartPackets.buildFindWatchPacket(vibrate = false),
         )
+
+        // Incoming call + Quick SMS reply RX/TX (`45 FA`, `C1 04`, `52`)
+        val caller = GtsSmartPackets.buildCallerPhoneNumberPacket45("+905551234567")
+        assertEquals(0x45, caller[0].toInt() and 0xFF)
+        assertEquals(0xFA, caller[1].toInt() and 0xFF)
+        assertEquals(13, caller[2].toInt() and 0xFF)
+        assertArrayEquals(byteArrayOf(0xC1.toByte(), 0x04), GtsSmartPackets.buildOffHookCommandC1())
+        assertArrayEquals(byteArrayOf(0x52, 0x01), GtsSmartPackets.buildEndCallReplySmsStatus52(true))
+        assertArrayEquals(byteArrayOf(0x52, 0xFE.toByte()), GtsSmartPackets.buildSmsReplyResult52(true))
+        assertArrayEquals(byteArrayOf(0x52, 0xFF.toByte()), GtsSmartPackets.buildSmsReplyResult52(false))
+
+        val phone = "+905551112233".toByteArray(Charsets.US_ASCII)
+        val body = "Yoldayim".toByteArray(Charsets.UTF_8)
+        val rx52 = byteArrayOf(0x52, phone.size.toByte()) + phone + byteArrayOf(body.size.toByte()) + body
+        assertEquals("+905551112233" to "Yoldayim", GtsSmartPackets.parseWatchQuickSmsReply52(rx52))
     }
 }

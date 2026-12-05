@@ -102,6 +102,45 @@ class QcyStoreService {
     return dir;
   }
 
+  /// Strictly read-only firmware version query against official QCY backend (`public/getFirmwareVersion`).
+  /// Never downloads or flashes firmware (RealSil single-bank DFU remains permanently blocked).
+  Future<Map<String, dynamic>> checkLatestFirmwareVersion(String currentVersion) async {
+    final tokenRes = await _client
+        .get(Uri.parse('${authBase}user/touristMode'), headers: _headers(userAgent: 'okhttp/4.9.0'))
+        .timeout(const Duration(seconds: 10));
+    if (tokenRes.statusCode != 200) {
+      throw StateError('Guest auth HTTP ${tokenRes.statusCode}');
+    }
+    final tokenJson = jsonDecode(tokenRes.body) as Map<String, dynamic>;
+    final token = (tokenJson['data'] as String?) ?? '';
+    final uri = Uri.parse(
+      '${watchApiBase}public/getFirmwareVersion'
+      '?flagId=&modelId=$modelId&type=2&currentVersion=${Uri.encodeQueryComponent(currentVersion)}&versionName=QCY%20Watch%20GTS',
+    );
+    final res = await _client.get(uri, headers: _headers(token: token)).timeout(const Duration(seconds: 10));
+    if (res.statusCode != 200) {
+      throw StateError('Firmware check HTTP ${res.statusCode}');
+    }
+    final parsed = jsonDecode(res.body) as Map<String, dynamic>;
+    final data = parsed['data'];
+    if (data is Map<String, dynamic>) {
+      return {
+        'ok': true,
+        'currentVersion': currentVersion,
+        'latestVersion': data['version'] ?? data['firmwareVersion'] ?? currentVersion,
+        'hasUpdate': data['version'] != null && data['version'] != currentVersion,
+        'notes': data['updateContent'] ?? data['description'] ?? '',
+      };
+    }
+    return {
+      'ok': true,
+      'currentVersion': currentVersion,
+      'latestVersion': currentVersion,
+      'hasUpdate': false,
+      'notes': '',
+    };
+  }
+
   Future<String> _ensureGuestToken({bool forceRefresh = false}) async {
     if (_guestToken != null && !forceRefresh) return _guestToken!;
     final uri = Uri.parse('${authBase}user/touristMode');

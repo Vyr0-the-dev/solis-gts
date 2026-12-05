@@ -107,6 +107,7 @@ class _RemoteCameraViewState extends State<RemoteCameraView> {
       if (!outDir.existsSync()) outDir.createSync(recursive: true);
       final dstPath = p.join(outDir.path, 'SOLIS_${DateTime.now().millisecondsSinceEpoch}.jpg');
       await File(shot.path).copy(dstPath);
+      await widget.controller.saveCameraPhotoToGallery(dstPath);
       if (mounted) {
         setState(() {
           _shotCount++;

@@ -81,4 +81,12 @@ class NativeBleService {
   Future<void> cancelUpload() async {
     await _method.invokeMethod('cancelUpload');
   }
+
+  Future<Map<dynamic, dynamic>> runLabDiagnostic(String kind) async {
+    final res = await _method.invokeMethod<Map<dynamic, dynamic>>(
+      'runLabDiagnostic',
+      {'kind': kind},
+    );
+    return res ?? const {'ok': false, 'error': 'Empty diagnostic response'};
+  }
 }

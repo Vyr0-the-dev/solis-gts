@@ -2,12 +2,18 @@ package com.solis.solis_gts.smart
 
 import android.app.Notification
 import android.content.ComponentName
+import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -15,6 +21,7 @@ import android.util.Log
 import com.solis.solis_gts.ble.GtsForegroundService
 import com.solis.solis_gts.ble.GtsSmartPackets
 import com.solis.solis_gts.ble.GtsTextCleaner
+import java.io.File
 
 /**
  * Native Android NotificationListenerService + active MediaSession observer.
@@ -56,6 +63,7 @@ class SolisNotificationListener : NotificationListenerService() {
 
         fun loadSmartPrefs(context: Context): Map<String, Any> {
             val p = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val customPkgs = (p.getStringSet("enabled_custom_packages", emptySet()) ?: emptySet()).sorted()
             return mapOf(
                 "masterEnabled" to p.getBoolean("master_enabled", true),
                 "whatsapp" to p.getBoolean("app_whatsapp", true),
@@ -68,7 +76,10 @@ class SolisNotificationListener : NotificationListenerService() {
                 "trEmojiCleaner" to p.getBoolean("tr_emoji_cleaner", true),
                 "asciiFoldTurkish" to p.getBoolean("ascii_fold_turkish", true),
                 "mediaSyncEnabled" to p.getBoolean("media_sync_enabled", true),
+                "callAlertsEnabled" to p.getBoolean("call_alerts_enabled", true),
+                "quickSmsReplyEnabled" to p.getBoolean("quick_sms_reply_enabled", true),
                 "mutedKeywords" to (p.getString("muted_keywords", "") ?: ""),
+                "customPackages" to customPkgs,
             )
         }
 
@@ -85,8 +96,68 @@ class SolisNotificationListener : NotificationListenerService() {
             (values["trEmojiCleaner"] as? Boolean)?.let { ed.putBoolean("tr_emoji_cleaner", it) }
             (values["asciiFoldTurkish"] as? Boolean)?.let { ed.putBoolean("ascii_fold_turkish", it) }
             (values["mediaSyncEnabled"] as? Boolean)?.let { ed.putBoolean("media_sync_enabled", it) }
+            (values["callAlertsEnabled"] as? Boolean)?.let { ed.putBoolean("call_alerts_enabled", it) }
+            (values["quickSmsReplyEnabled"] as? Boolean)?.let { ed.putBoolean("quick_sms_reply_enabled", it) }
             (values["mutedKeywords"] as? String)?.let { ed.putString("muted_keywords", it) }
+            (values["customPackages"] as? List<*>)?.let { list ->
+                val set = list.mapNotNull { it?.toString()?.trim() }.filter { it.isNotEmpty() }.toSet()
+                ed.putStringSet("enabled_custom_packages", set)
+            }
             ed.apply()
+        }
+
+        fun listInstalledLauncherApps(context: Context): List<Map<String, String>> {
+            val pm = context.packageManager
+            val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.queryIntentActivities(intent, 0)
+            }
+            val seen = LinkedHashMap<String, String>()
+            for (ri in resolved) {
+                val pkg = ri.activityInfo?.packageName ?: continue
+                if (pkg == context.packageName) continue
+                if (!seen.containsKey(pkg)) {
+                    val label = runCatching { ri.loadLabel(pm).toString().trim() }.getOrDefault(pkg)
+                    seen[pkg] = label.ifEmpty { pkg }
+                }
+            }
+            return seen.entries
+                .sortedBy { it.value.lowercase() }
+                .map { mapOf("packageName" to it.key, "label" to it.value) }
+        }
+
+        fun savePhotoToGallery(context: Context, srcPath: String): Map<String, Any?> {
+            val src = File(srcPath)
+            if (!src.exists()) return mapOf("ok" to false, "error" to "Source photo missing")
+            val filename = src.name.ifBlank { "SOLIS_${System.currentTimeMillis()}.jpg" }
+            return try {
+                val resolver = context.contentResolver
+                val values = ContentValues().apply {
+                    put(MediaStore.Images.Media.DISPLAY_NAME, filename)
+                    put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/SOLIS")
+                        put(MediaStore.Images.Media.IS_PENDING, 1)
+                    }
+                }
+                val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                    ?: return mapOf("ok" to false, "error" to "MediaStore insert failed")
+                resolver.openOutputStream(uri)?.use { out ->
+                    src.inputStream().use { input -> input.copyTo(out) }
+                } ?: return mapOf("ok" to false, "error" to "MediaStore stream failed")
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    values.clear()
+                    values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                    resolver.update(uri, values, null, null)
+                }
+                mapOf("ok" to true, "uri" to uri.toString(), "displayName" to filename)
+            } catch (e: Exception) {
+                Log.w(TAG, "savePhotoToGallery failed: ${e.message}")
+                mapOf("ok" to false, "error" to (e.message ?: "Gallery save failed"))
+            }
         }
 
         fun currentMediaSnapshot(): Map<String, Any?> = mapOf(
@@ -187,19 +258,21 @@ class SolisNotificationListener : NotificationListenerService() {
     }
 
     private fun resolveEnabledMessageType(pkg: String, prefs: android.content.SharedPreferences): Int? {
+        val customSet = prefs.getStringSet("enabled_custom_packages", emptySet()) ?: emptySet()
+        val customAllowed = customSet.contains(pkg)
         return when (pkg) {
-            "com.whatsapp" -> if (prefs.getBoolean("app_whatsapp", true)) GtsSmartPackets.MSG_TYPE_WHATSAPP else null
-            "com.whatsapp.w4b" -> if (prefs.getBoolean("app_whatsapp", true)) GtsSmartPackets.MSG_TYPE_WHATSAPP_BUSINESS else null
-            "com.instagram.android" -> if (prefs.getBoolean("app_instagram", true)) GtsSmartPackets.MSG_TYPE_INSTAGRAM else null
+            "com.whatsapp" -> if (prefs.getBoolean("app_whatsapp", true) || customAllowed) GtsSmartPackets.MSG_TYPE_WHATSAPP else null
+            "com.whatsapp.w4b" -> if (prefs.getBoolean("app_whatsapp", true) || customAllowed) GtsSmartPackets.MSG_TYPE_WHATSAPP_BUSINESS else null
+            "com.instagram.android" -> if (prefs.getBoolean("app_instagram", true) || customAllowed) GtsSmartPackets.MSG_TYPE_INSTAGRAM else null
             "org.telegram.messenger", "org.telegram.messenger.web", "org.thunderdog.challegram" ->
-                if (prefs.getBoolean("app_telegram", true)) GtsSmartPackets.MSG_TYPE_TELEGRAM else null
+                if (prefs.getBoolean("app_telegram", true) || customAllowed) GtsSmartPackets.MSG_TYPE_TELEGRAM else null
             "com.samsung.android.messaging", "com.google.android.apps.messaging", "com.android.mms" ->
-                if (prefs.getBoolean("app_sms", true)) GtsSmartPackets.MSG_TYPE_SMS else null
-            "com.google.android.gm" -> if (prefs.getBoolean("app_gmail", true)) GtsSmartPackets.MSG_TYPE_GMAIL else null
-            "com.twitter.android", "com.x.android" -> if (prefs.getBoolean("app_twitter", false)) GtsSmartPackets.MSG_TYPE_TWITTER else null
-            "com.facebook.orca" -> if (prefs.getBoolean("app_other", false)) GtsSmartPackets.MSG_TYPE_MESSENGER else null
-            "com.facebook.katana" -> if (prefs.getBoolean("app_other", false)) GtsSmartPackets.MSG_TYPE_FACEBOOK else null
-            else -> if (prefs.getBoolean("app_other", false)) GtsSmartPackets.MSG_TYPE_OTHER else null
+                if (prefs.getBoolean("app_sms", true) || customAllowed) GtsSmartPackets.MSG_TYPE_SMS else null
+            "com.google.android.gm" -> if (prefs.getBoolean("app_gmail", true) || customAllowed) GtsSmartPackets.MSG_TYPE_GMAIL else null
+            "com.twitter.android", "com.x.android" -> if (prefs.getBoolean("app_twitter", false) || customAllowed) GtsSmartPackets.MSG_TYPE_TWITTER else null
+            "com.facebook.orca" -> if (prefs.getBoolean("app_other", false) || customAllowed) GtsSmartPackets.MSG_TYPE_MESSENGER else null
+            "com.facebook.katana" -> if (prefs.getBoolean("app_other", false) || customAllowed) GtsSmartPackets.MSG_TYPE_FACEBOOK else null
+            else -> if (prefs.getBoolean("app_other", false) || customAllowed) GtsSmartPackets.MSG_TYPE_OTHER else null
         }
     }
 

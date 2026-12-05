@@ -55,9 +55,146 @@ class _HealthHubViewState extends State<HealthHubView> {
         'sleep' => isTr ? 'Uyku ve REM çözümleniyor…' : 'Decoding sleep & REM…',
         'spo2' => isTr ? 'Kan oksijeni okunuyor…' : 'Syncing SpO2…',
         'stress' => isTr ? 'Stres verisi okunuyor…' : 'Syncing stress…',
+        'blood_pressure' => isTr ? 'Tansiyon kayıtları okunuyor…' : 'Syncing blood pressure…',
+        'breathe' => isTr ? 'Solunum verisi okunuyor…' : 'Syncing breathe rate…',
         'workouts' => isTr ? 'Antrenman geçmişi okunuyor…' : 'Syncing workouts…',
         _ => isTr ? 'Saatten eşitleniyor…' : 'Syncing from watch…',
       };
+
+  Future<void> _showAutoMeasureScheduleSheet(BuildContext context, {required bool isSpo2}) async {
+    final c = widget.controller;
+    final isTr = c.s.isTr;
+    final hp = c.healthPrefs;
+    var enabled = isSpo2 ? hp.autoSpo2Enabled : hp.autoStressEnabled;
+    var interval = isSpo2 ? hp.spo2IntervalMin : hp.stressIntervalMin;
+    var periodEnabled = isSpo2 ? hp.spo2PeriodEnabled : hp.stressPeriodEnabled;
+    var fromHour = isSpo2 ? hp.spo2FromHour : hp.stressFromHour;
+    var toHour = isSpo2 ? hp.spo2ToHour : hp.stressToHour;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => SolisGlassSheetFrame(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4.5,
+                  decoration: BoxDecoration(
+                    color: SolisColors.surfaceHighest,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                isSpo2
+                    ? (isTr ? 'SpO2 Otomatik Ölçüm Planı' : 'SpO2 Auto Schedule')
+                    : (isTr ? 'Stres Otomatik Ölçüm Planı' : 'Stress Auto Schedule'),
+                style: Theme.of(ctx).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      isTr ? 'Periyodik Ölçüm' : 'Periodic Measurement',
+                      style: const TextStyle(color: SolisColors.inkPrimary, fontSize: 14.5),
+                    ),
+                  ),
+                  CupertinoSwitch(
+                    value: enabled,
+                    activeTrackColor: SolisColors.vermilion,
+                    onChanged: (v) => setSheet(() => enabled = v),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                isTr ? 'Ölçüm Aralığı' : 'Interval',
+                style: const TextStyle(color: SolisColors.inkSecondary, fontSize: 12.5),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [10, 20, 30, 60].map((m) {
+                  return ChoiceChip(
+                    label: Text('$m ${isTr ? "dk" : "m"}'),
+                    selected: interval == m,
+                    onSelected: (_) => setSheet(() => interval = m),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      isTr ? 'Aktif Saat Penceresi (${isSpo2 ? "34 04" : "44 04"})' : 'Active Time Window',
+                      style: const TextStyle(color: SolisColors.inkPrimary, fontSize: 14),
+                    ),
+                  ),
+                  CupertinoSwitch(
+                    value: periodEnabled,
+                    activeTrackColor: SolisColors.vermilion,
+                    onChanged: (v) => setSheet(() => periodEnabled = v),
+                  ),
+                ],
+              ),
+              if (periodEnabled) ...[
+                const SizedBox(height: 8),
+                Text(
+                  '${fromHour.toString().padLeft(2, "0")}:00  →  ${toHour.toString().padLeft(2, "0")}:00',
+                  style: const TextStyle(color: SolisColors.inkPrimary, fontSize: 15, fontWeight: FontWeight.w600),
+                ),
+                RangeSlider(
+                  values: RangeValues(fromHour.toDouble(), toHour.toDouble().clamp(fromHour.toDouble() + 1, 23)),
+                  min: 0,
+                  max: 23,
+                  divisions: 23,
+                  activeColor: SolisColors.vermilion,
+                  onChanged: (r) => setSheet(() {
+                    fromHour = r.start.round();
+                    toHour = r.end.round().clamp(fromHour + 1, 23);
+                  }),
+                ),
+              ],
+              const SizedBox(height: 12),
+              SolisPrimaryButton(
+                label: isTr ? 'Saate Kaydet' : 'Save to Watch',
+                icon: CupertinoIcons.checkmark,
+                onPressed: () async {
+                  Navigator.pop(ctx);
+                  if (isSpo2) {
+                    await c.saveSpo2Schedule(
+                      enabled: enabled,
+                      intervalMinutes: interval,
+                      periodEnabled: periodEnabled,
+                      fromHour: fromHour,
+                      toHour: toHour,
+                    );
+                  } else {
+                    await c.saveStressSchedule(
+                      enabled: enabled,
+                      intervalMinutes: interval,
+                      periodEnabled: periodEnabled,
+                      fromHour: fromHour,
+                      toHour: toHour,
+                    );
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Future<void> _showHrAlertsSheet(BuildContext context) async {
     final c = widget.controller;
@@ -995,6 +1132,7 @@ class _HealthHubViewState extends State<HealthHubView> {
             Expanded(
               child: SolisGlassCard(
                 padding: const EdgeInsets.all(16),
+                onTap: c.isConnected ? () => _showAutoMeasureScheduleSheet(context, isSpo2: true) : null,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1049,7 +1187,7 @@ class _HealthHubViewState extends State<HealthHubView> {
                     Text(
                       c.isMeasuringLiveSpo2
                           ? (isTr ? 'Ölçülüyor…' : 'Measuring…')
-                          : (isTr ? '${c.spo2Samples.length} kayıt' : '${c.spo2Samples.length} logs'),
+                          : '${c.healthPrefs.spo2IntervalMin}dk · ${c.spo2Samples.length} ${isTr ? "kayıt" : "logs"}',
                       style: const TextStyle(fontSize: 11.5, color: SolisColors.inkMuted),
                     ),
                     const SizedBox(height: 10),
@@ -1082,16 +1220,45 @@ class _HealthHubViewState extends State<HealthHubView> {
             Expanded(
               child: SolisGlassCard(
                 padding: const EdgeInsets.all(16),
+                onTap: c.isConnected ? () => _showAutoMeasureScheduleSheet(context, isSpo2: false) : null,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      isTr ? 'Stres' : 'Stress',
-                      style: const TextStyle(
-                        color: SolisColors.appleGreen,
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    Row(
+                      children: [
+                        Text(
+                          isTr ? 'Stres' : 'Stress',
+                          style: const TextStyle(
+                            color: SolisColors.appleGreen,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const Spacer(),
+                        SolisBouncyTap(
+                          pressedScale: 0.94,
+                          onTap: c.isConnected ? c.toggleLiveStress : null,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: c.isMeasuringLiveStress
+                                  ? SolisColors.appleGreen
+                                  : SolisColors.surfaceElevated,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: c.isMeasuringLiveStress
+                                ? const SolisLoadingIndicator(radius: 5.5, color: Colors.white)
+                                : Text(
+                                    isTr ? 'Ölç' : 'Test',
+                                    style: const TextStyle(
+                                      color: SolisColors.inkPrimary,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 10),
                     Text(
@@ -1108,13 +1275,13 @@ class _HealthHubViewState extends State<HealthHubView> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      (latestStress != null && latestStress.fatigue >= 0)
-                          ? (isTr
-                              ? 'Yorgunluk: ${latestStress.fatigue}'
-                              : 'Fatigue: ${latestStress.fatigue}')
-                          : (isTr
-                              ? '${c.stressSamples.length} kayıt'
-                              : '${c.stressSamples.length} logs'),
+                      c.isMeasuringLiveStress
+                          ? (isTr ? 'Ölçülüyor…' : 'Measuring…')
+                          : ((latestStress != null && latestStress.fatigue >= 0)
+                              ? (isTr
+                                  ? 'Yorgunluk: ${latestStress.fatigue}'
+                                  : 'Fatigue: ${latestStress.fatigue}')
+                              : '${c.healthPrefs.stressIntervalMin}dk · ${c.stressSamples.length} ${isTr ? "kayıt" : "logs"}'),
                       style: const TextStyle(fontSize: 11.5, color: SolisColors.inkMuted),
                     ),
                     const SizedBox(height: 10),
@@ -1135,6 +1302,158 @@ class _HealthHubViewState extends State<HealthHubView> {
                             value: c.healthPrefs.autoStressEnabled,
                             activeTrackColor: SolisColors.vermilion,
                             onChanged: c.isConnected ? c.setAutoStress : null,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+
+        // 4b. Blood Pressure (C7/C8) & Breathe Rate (3B) 2-Column Bento Cards
+        Row(
+          children: [
+            Expanded(
+              child: SolisGlassCard(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          isTr ? 'Tansiyon' : 'BP',
+                          style: const TextStyle(
+                            color: SolisColors.appleRed,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const Spacer(),
+                        SolisBouncyTap(
+                          pressedScale: 0.94,
+                          onTap: c.isConnected ? c.toggleLiveBp : null,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: c.isMeasuringLiveBp
+                                  ? SolisColors.appleRed
+                                  : SolisColors.surfaceElevated,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: c.isMeasuringLiveBp
+                                ? const SolisLoadingIndicator(radius: 5.5, color: Colors.white)
+                                : Text(
+                                    isTr ? 'Ölç' : 'Test',
+                                    style: const TextStyle(
+                                      color: SolisColors.inkPrimary,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      c.latestBpSample != null
+                          ? '${c.latestBpSample!.systolic}/${c.latestBpSample!.diastolic}'
+                          : '—',
+                      style: const TextStyle(
+                        color: SolisColors.inkPrimary,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.6,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      c.isMeasuringLiveBp
+                          ? (isTr ? 'Ölçülüyor…' : 'Measuring…')
+                          : 'mmHg · ${c.bpSamples.length} ${isTr ? "kayıt" : "logs"}',
+                      style: const TextStyle(fontSize: 11.5, color: SolisColors.inkMuted),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: SolisGlassCard(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          isTr ? 'Solunum' : 'Breathe',
+                          style: const TextStyle(
+                            color: SolisColors.appleCyan,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const Spacer(),
+                        SolisBouncyTap(
+                          pressedScale: 0.94,
+                          onTap: c.isConnected ? c.toggleLiveBreathe : null,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: c.isMeasuringLiveBreathe
+                                  ? SolisColors.appleCyan
+                                  : SolisColors.surfaceElevated,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: c.isMeasuringLiveBreathe
+                                ? const SolisLoadingIndicator(radius: 5.5, color: Colors.white)
+                                : Text(
+                                    isTr ? 'Ölç' : 'Test',
+                                    style: const TextStyle(
+                                      color: SolisColors.inkPrimary,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      c.latestBreatheRate != null ? '${c.latestBreatheRate}' : '—',
+                      style: const TextStyle(
+                        color: SolisColors.inkPrimary,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.6,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Text(
+                          c.isMeasuringLiveBreathe
+                              ? (isTr ? 'Ölçülüyor…' : 'Measuring…')
+                              : (isTr ? 'nefes/dk' : 'br/min'),
+                          style: const TextStyle(fontSize: 11.5, color: SolisColors.inkMuted),
+                        ),
+                        const Spacer(),
+                        Transform.scale(
+                          scale: 0.72,
+                          alignment: Alignment.centerRight,
+                          child: CupertinoSwitch(
+                            value: c.healthPrefs.autoBreatheEnabled,
+                            activeTrackColor: SolisColors.vermilion,
+                            onChanged: c.isConnected ? c.setAutoBreathe : null,
                           ),
                         ),
                       ],
@@ -1270,6 +1589,28 @@ class _HealthHubViewState extends State<HealthHubView> {
                   ),
                 ],
               ),
+              if (c.healthConnectStatus.isAvailable && c.healthConnectStatus.hasPermissions) ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        isTr ? 'Eşitleme sonrası otomatik aktar' : 'Auto-push after watch sync',
+                        style: const TextStyle(fontSize: 12.5, color: SolisColors.inkSecondary),
+                      ),
+                    ),
+                    Transform.scale(
+                      scale: 0.8,
+                      alignment: Alignment.centerRight,
+                      child: CupertinoSwitch(
+                        value: c.healthPrefs.autoHealthConnectPush,
+                        activeTrackColor: SolisColors.vermilion,
+                        onChanged: c.setAutoHealthConnectPush,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -1522,6 +1863,27 @@ class _HealthHubViewState extends State<HealthHubView> {
                       ),
                     ),
                     SolisBouncyTap(
+                      onTap: c.togglePauseResumeWorkout,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: SolisColors.surfaceElevated,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          c.isWorkoutPaused
+                              ? (isTr ? 'Devam' : 'Resume')
+                              : (isTr ? 'Duraklat' : 'Pause'),
+                          style: const TextStyle(
+                            color: SolisColors.inkPrimary,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SolisBouncyTap(
                       onTap: c.stopWatchWorkout,
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
@@ -1594,6 +1956,32 @@ class _HealthHubViewState extends State<HealthHubView> {
                 ],
               ),
               const SizedBox(height: 12),
+              Row(
+                children: [
+                  SolisBouncyTap(
+                    pressedScale: 0.95,
+                    onTap: c.isConnected ? c.fetchWatchSupportedSports : null,
+                    child: Opacity(
+                      opacity: c.isConnected ? 1.0 : 0.45,
+                      child: Text(
+                        c.supportedSportIds.isNotEmpty
+                            ? (isTr
+                                ? 'Saat donanımında ${c.supportedSportIds.length} spor doğrulandı (FD 66)'
+                                : '${c.supportedSportIds.length} watch-supported sports verified')
+                            : (isTr
+                                ? 'Saatin desteklediği sporları sorgula (FD 66 AA)'
+                                : 'Query watch-supported sports (FD 66 AA)'),
+                        style: const TextStyle(
+                          color: SolisColors.inkSecondary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,

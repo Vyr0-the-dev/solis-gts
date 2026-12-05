@@ -112,7 +112,7 @@ class _NotificationsHubViewState extends State<NotificationsHubView>
                 ),
                 const SizedBox(height: 18),
 
-                // Android Notification Listener Access Status Row
+                // Android Notification Listener + Master Toggle + Call/Quick-SMS Bridge
                 IosGroupedList(
                   children: [
                     IosSettingsRow(
@@ -133,6 +133,51 @@ class _NotificationsHubViewState extends State<NotificationsHubView>
                               ? 'Ayarlardan SOLIS köprüsünü etkinleştir'
                               : 'Enable SOLIS Bridge in Android settings'),
                       onTap: c.openNotificationListenerSettings,
+                    ),
+                    IosSettingsRow(
+                      icon: CupertinoIcons.power,
+                      iconColor: SolisColors.vermilion,
+                      title: isTr ? 'Tüm Bildirim İletimi' : 'Master Alert Relay',
+                      showChevron: false,
+                      trailing: CupertinoSwitch(
+                        value: prefs.masterEnabled,
+                        activeTrackColor: SolisColors.vermilion,
+                        onChanged: (v) => c.updateSmartPrefs(prefs.copyWith(masterEnabled: v)),
+                      ),
+                    ),
+                    IosSettingsRow(
+                      icon: CupertinoIcons.phone_fill_arrow_down_left,
+                      iconColor: SolisColors.appleGreen,
+                      title: isTr ? 'Gelen Arama Bildirimi & Reddet' : 'Incoming Call & Reject',
+                      subtitle: isTr
+                          ? 'Arayan adı/numarası (45 FA/C5) ve saatten kapatma'
+                          : 'Caller ID (45 FA/C5) & reject from watch',
+                      showChevron: false,
+                      trailing: CupertinoSwitch(
+                        value: prefs.callAlertsEnabled,
+                        activeTrackColor: SolisColors.vermilion,
+                        onChanged: (v) async {
+                          if (v) await c.requestCallAndSmsPermissions();
+                          await c.updateSmartPrefs(prefs.copyWith(callAlertsEnabled: v));
+                        },
+                      ),
+                    ),
+                    IosSettingsRow(
+                      icon: CupertinoIcons.chat_bubble_fill,
+                      iconColor: SolisColors.appleBlue,
+                      title: isTr ? 'Saatten Hızlı SMS Gönder (0x52)' : 'Watch Quick SMS Reply (0x52)',
+                      subtitle: isTr
+                          ? 'Aramayı reddederken saatten seçilen SMS’i atar'
+                          : 'Sends selected quick reply SMS from watch',
+                      showChevron: false,
+                      trailing: CupertinoSwitch(
+                        value: prefs.quickSmsReplyEnabled,
+                        activeTrackColor: SolisColors.vermilion,
+                        onChanged: (v) async {
+                          if (v) await c.requestCallAndSmsPermissions();
+                          await c.updateSmartPrefs(prefs.copyWith(quickSmsReplyEnabled: v));
+                        },
+                      ),
                     ),
                   ],
                 ),
@@ -229,6 +274,13 @@ class _NotificationsHubViewState extends State<NotificationsHubView>
                         activeTrackColor: SolisColors.vermilion,
                         onChanged: (v) => c.updateSmartPrefs(prefs.copyWith(otherApps: v)),
                       ),
+                    ),
+                    IosSettingsRow(
+                      icon: CupertinoIcons.app_badge_fill,
+                      iconColor: SolisColors.appleOrange,
+                      title: isTr ? 'Özel Uygulama Seçici' : 'Custom App Picker',
+                      valueText: '${prefs.customPackages.length}',
+                      onTap: () => _openInstalledAppsPicker(context, c),
                     ),
                   ],
                 ),
@@ -440,6 +492,115 @@ class _NotificationsHubViewState extends State<NotificationsHubView>
           ),
         );
       },
+    );
+  }
+
+  Future<void> _openInstalledAppsPicker(
+    BuildContext context,
+    SolisWatchController controller,
+  ) async {
+    final isTr = controller.s.isTr;
+    final apps = await controller.loadInstalledApps();
+    if (!context.mounted) return;
+    final selected = Set<String>.from(controller.smartPrefs.customPackages);
+    var query = '';
+
+    await showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          final filtered = apps.where((a) {
+            if (query.isEmpty) return true;
+            final q = query.toLowerCase();
+            return a.label.toLowerCase().contains(q) || a.packageName.toLowerCase().contains(q);
+          }).toList();
+          return DraggableScrollableSheet(
+            expand: false,
+            initialChildSize: 0.78,
+            maxChildSize: 0.92,
+            builder: (ctx, scrollCtrl) => SolisGlassSheetFrame(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 38,
+                      height: 4.5,
+                      decoration: BoxDecoration(
+                        color: SolisColors.surfaceHighest,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    isTr ? 'Yüklü Uygulamalar (${selected.length})' : 'Installed Apps (${selected.length})',
+                    style: Theme.of(ctx).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    onChanged: (v) => setSheet(() => query = v.trim()),
+                    style: const TextStyle(color: SolisColors.inkPrimary, fontSize: 14),
+                    decoration: InputDecoration(
+                      hintText: isTr ? 'Uygulama ara…' : 'Search apps…',
+                      filled: true,
+                      fillColor: SolisColors.surfaceElevated,
+                      prefixIcon: const Icon(CupertinoIcons.search, size: 17),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Expanded(
+                    child: ListView.separated(
+                      controller: scrollCtrl,
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, _) => const Divider(height: 0.5, color: SolisColors.separator),
+                      itemBuilder: (ctx, i) {
+                        final app = filtered[i];
+                        final checked = selected.contains(app.packageName);
+                        return CheckboxListTile(
+                          value: checked,
+                          activeColor: SolisColors.vermilion,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(app.label, style: const TextStyle(color: SolisColors.inkPrimary, fontSize: 14)),
+                          subtitle: Text(app.packageName, style: const TextStyle(color: SolisColors.inkMuted, fontSize: 11)),
+                          onChanged: (v) {
+                            setSheet(() {
+                              if (v == true) {
+                                selected.add(app.packageName);
+                              } else {
+                                selected.remove(app.packageName);
+                              }
+                            });
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SolisPrimaryButton(
+                    label: isTr ? 'Kaydet (${selected.length})' : 'Save (${selected.length})',
+                    icon: CupertinoIcons.checkmark,
+                    onPressed: () async {
+                      Navigator.pop(ctx);
+                      await controller.updateSmartPrefs(
+                        controller.smartPrefs.copyWith(customPackages: selected.toList()..sort()),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 

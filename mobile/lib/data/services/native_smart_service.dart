@@ -1,5 +1,17 @@
 import 'package:flutter/services.dart';
 
+class InstalledAppEntry {
+  const InstalledAppEntry({required this.packageName, required this.label});
+
+  final String packageName;
+  final String label;
+
+  factory InstalledAppEntry.fromMap(Map<dynamic, dynamic> m) => InstalledAppEntry(
+        packageName: (m['packageName'] as String?) ?? '',
+        label: (m['label'] as String?) ?? '',
+      );
+}
+
 class SmartNotifPrefs {
   const SmartNotifPrefs({
     required this.masterEnabled,
@@ -14,6 +26,9 @@ class SmartNotifPrefs {
     required this.asciiFoldTurkish,
     required this.mediaSyncEnabled,
     required this.mutedKeywords,
+    this.callAlertsEnabled = true,
+    this.quickSmsReplyEnabled = true,
+    this.customPackages = const [],
   });
 
   final bool masterEnabled;
@@ -28,6 +43,9 @@ class SmartNotifPrefs {
   final bool asciiFoldTurkish;
   final bool mediaSyncEnabled;
   final String mutedKeywords;
+  final bool callAlertsEnabled;
+  final bool quickSmsReplyEnabled;
+  final List<String> customPackages;
 
   static const SmartNotifPrefs defaults = SmartNotifPrefs(
     masterEnabled: true,
@@ -42,6 +60,9 @@ class SmartNotifPrefs {
     asciiFoldTurkish: true,
     mediaSyncEnabled: true,
     mutedKeywords: '',
+    callAlertsEnabled: true,
+    quickSmsReplyEnabled: true,
+    customPackages: [],
   );
 
   SmartNotifPrefs copyWith({
@@ -57,6 +78,9 @@ class SmartNotifPrefs {
     bool? asciiFoldTurkish,
     bool? mediaSyncEnabled,
     String? mutedKeywords,
+    bool? callAlertsEnabled,
+    bool? quickSmsReplyEnabled,
+    List<String>? customPackages,
   }) {
     return SmartNotifPrefs(
       masterEnabled: masterEnabled ?? this.masterEnabled,
@@ -71,11 +95,15 @@ class SmartNotifPrefs {
       asciiFoldTurkish: asciiFoldTurkish ?? this.asciiFoldTurkish,
       mediaSyncEnabled: mediaSyncEnabled ?? this.mediaSyncEnabled,
       mutedKeywords: mutedKeywords ?? this.mutedKeywords,
+      callAlertsEnabled: callAlertsEnabled ?? this.callAlertsEnabled,
+      quickSmsReplyEnabled: quickSmsReplyEnabled ?? this.quickSmsReplyEnabled,
+      customPackages: customPackages ?? this.customPackages,
     );
   }
 
   factory SmartNotifPrefs.fromMap(Map<dynamic, dynamic>? m) {
     if (m == null) return defaults;
+    final rawPkgs = (m['customPackages'] as List?) ?? const [];
     return SmartNotifPrefs(
       masterEnabled: (m['masterEnabled'] as bool?) ?? true,
       whatsapp: (m['whatsapp'] as bool?) ?? true,
@@ -89,6 +117,9 @@ class SmartNotifPrefs {
       asciiFoldTurkish: (m['asciiFoldTurkish'] as bool?) ?? true,
       mediaSyncEnabled: (m['mediaSyncEnabled'] as bool?) ?? true,
       mutedKeywords: (m['mutedKeywords'] as String?) ?? '',
+      callAlertsEnabled: (m['callAlertsEnabled'] as bool?) ?? true,
+      quickSmsReplyEnabled: (m['quickSmsReplyEnabled'] as bool?) ?? true,
+      customPackages: rawPkgs.map((e) => e.toString()).toList(),
     );
   }
 
@@ -105,6 +136,9 @@ class SmartNotifPrefs {
         'asciiFoldTurkish': asciiFoldTurkish,
         'mediaSyncEnabled': mediaSyncEnabled,
         'mutedKeywords': mutedKeywords,
+        'callAlertsEnabled': callAlertsEnabled,
+        'quickSmsReplyEnabled': quickSmsReplyEnabled,
+        'customPackages': customPackages,
       };
 }
 
@@ -273,6 +307,29 @@ class NativeSmartService {
     final res = await _channel.invokeMethod<Map<dynamic, dynamic>>(
       'syncQuickSmsReplies',
       {'templates': templates},
+    );
+    return res ?? const {'ok': false};
+  }
+
+  Future<Map<dynamic, dynamic>> setEndCallReplySmsStatus(bool enabled) async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+      'setEndCallReplySmsStatus',
+      {'enabled': enabled},
+    );
+    return res ?? const {'ok': false};
+  }
+
+  Future<List<InstalledAppEntry>> getInstalledApps() async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>('getInstalledApps');
+    if (res == null || res['ok'] != true) return const [];
+    final list = (res['apps'] as List<dynamic>? ?? const []);
+    return list.whereType<Map<dynamic, dynamic>>().map(InstalledAppEntry.fromMap).toList();
+  }
+
+  Future<Map<dynamic, dynamic>> savePhotoToGallery(String path) async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+      'savePhotoToGallery',
+      {'path': path},
     );
     return res ?? const {'ok': false};
   }

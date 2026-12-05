@@ -18,7 +18,7 @@ class LocalDatabaseService {
     final dbPath = p.join(dbDir, 'solis_gts.db');
     _db = await openDatabase(
       dbPath,
-      version: 3,
+      version: 4,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE battery_samples (
@@ -47,6 +47,7 @@ class LocalDatabaseService {
         ''');
         await _createStudioTable(db);
         await _createHealthTables(db);
+        await _createV4HealthTables(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -54,6 +55,9 @@ class LocalDatabaseService {
         }
         if (oldVersion < 3) {
           await _createHealthTables(db);
+        }
+        if (oldVersion < 4) {
+          await _createV4HealthTables(db);
         }
       },
     );
@@ -128,6 +132,26 @@ class LocalDatabaseService {
     ''');
     await db.execute('''
       CREATE INDEX IF NOT EXISTS idx_workouts_start ON workouts(start_ms DESC)
+    ''');
+  }
+
+  Future<void> _createV4HealthTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS bp_samples (
+        date_key TEXT NOT NULL,
+        minute_of_day INTEGER NOT NULL,
+        systolic INTEGER NOT NULL,
+        diastolic INTEGER NOT NULL,
+        PRIMARY KEY (date_key, minute_of_day)
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS breathe_samples (
+        date_key TEXT NOT NULL,
+        minute_of_day INTEGER NOT NULL,
+        breaths_per_min INTEGER NOT NULL,
+        PRIMARY KEY (date_key, minute_of_day)
+      )
     ''');
   }
 
@@ -267,6 +291,8 @@ class LocalDatabaseService {
     required List<Spo2SampleRecord> spo2Samples,
     required List<StressSampleRecord> stressSamples,
     required List<WorkoutSessionRecord> workouts,
+    List<BpSampleRecord> bpSamples = const [],
+    List<BreatheSampleRecord> breatheSamples = const [],
   }) async {
     final db = await _open();
     await db.transaction((txn) async {
@@ -356,8 +382,73 @@ class LocalDatabaseService {
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
       }
+      for (final bp in bpSamples) {
+        batch.insert(
+          'bp_samples',
+          {
+            'date_key': bp.dateKey,
+            'minute_of_day': bp.minuteOfDay,
+            'systolic': bp.systolic,
+            'diastolic': bp.diastolic,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      for (final br in breatheSamples) {
+        batch.insert(
+          'breathe_samples',
+          {
+            'date_key': br.dateKey,
+            'minute_of_day': br.minuteOfDay,
+            'breaths_per_min': br.breathsPerMin,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
       await batch.commit(noResult: true);
     });
+  }
+
+  Future<void> upsertSingleStressSample(StressSampleRecord sample) async {
+    final db = await _open();
+    await db.insert(
+      'stress_samples',
+      {
+        'date_key': sample.dateKey,
+        'minute_of_day': sample.minuteOfDay,
+        'mood': sample.mood,
+        'stress': sample.stress,
+        'fatigue': sample.fatigue,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> upsertSingleBpSample(BpSampleRecord sample) async {
+    final db = await _open();
+    await db.insert(
+      'bp_samples',
+      {
+        'date_key': sample.dateKey,
+        'minute_of_day': sample.minuteOfDay,
+        'systolic': sample.systolic,
+        'diastolic': sample.diastolic,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> upsertSingleBreatheSample(BreatheSampleRecord sample) async {
+    final db = await _open();
+    await db.insert(
+      'breathe_samples',
+      {
+        'date_key': sample.dateKey,
+        'minute_of_day': sample.minuteOfDay,
+        'breaths_per_min': sample.breathsPerMin,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 
   Future<void> upsertSingleHrSample(HrSampleRecord sample) async {
@@ -444,5 +535,25 @@ class LocalDatabaseService {
       limit: limit,
     );
     return rows.map((r) => WorkoutSessionRecord.fromDbRow(r)).toList();
+  }
+
+  Future<List<BpSampleRecord>> loadBpSamples({int limit = 200}) async {
+    final db = await _open();
+    final rows = await db.query(
+      'bp_samples',
+      orderBy: 'date_key DESC, minute_of_day DESC',
+      limit: limit,
+    );
+    return rows.reversed.map((r) => BpSampleRecord.fromMap(r)).toList();
+  }
+
+  Future<List<BreatheSampleRecord>> loadBreatheSamples({int limit = 200}) async {
+    final db = await _open();
+    final rows = await db.query(
+      'breathe_samples',
+      orderBy: 'date_key DESC, minute_of_day DESC',
+      limit: limit,
+    );
+    return rows.reversed.map((r) => BreatheSampleRecord.fromMap(r)).toList();
   }
 }

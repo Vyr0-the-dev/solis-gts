@@ -229,6 +229,45 @@ class StressSampleRecord {
       );
 }
 
+class BpSampleRecord {
+  const BpSampleRecord({
+    required this.dateKey,
+    required this.minuteOfDay,
+    required this.systolic,
+    required this.diastolic,
+  });
+
+  final String dateKey;
+  final int minuteOfDay;
+  final int systolic;
+  final int diastolic;
+
+  factory BpSampleRecord.fromMap(Map<String, dynamic> map) => BpSampleRecord(
+        dateKey: map['dateKey'] as String? ?? map['date_key'] as String? ?? '',
+        minuteOfDay: (map['minuteOfDay'] as num? ?? map['minute_of_day'] as num?)?.toInt() ?? 0,
+        systolic: (map['systolic'] as num?)?.toInt() ?? 0,
+        diastolic: (map['diastolic'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class BreatheSampleRecord {
+  const BreatheSampleRecord({
+    required this.dateKey,
+    required this.minuteOfDay,
+    required this.breathsPerMin,
+  });
+
+  final String dateKey;
+  final int minuteOfDay;
+  final int breathsPerMin;
+
+  factory BreatheSampleRecord.fromMap(Map<String, dynamic> map) => BreatheSampleRecord(
+        dateKey: map['dateKey'] as String? ?? map['date_key'] as String? ?? '',
+        minuteOfDay: (map['minuteOfDay'] as num? ?? map['minute_of_day'] as num?)?.toInt() ?? 0,
+        breathsPerMin: (map['breathsPerMin'] as num? ?? map['breaths_per_min'] as num?)?.toInt() ?? 0,
+      );
+}
+
 class HrZoneDistribution {
   const HrZoneDistribution({
     required this.z1WarmupSec,
@@ -423,10 +462,24 @@ class HealthMonitorPrefs {
     this.hrMinBpm = 50,
     this.hrMaxBpm = 160,
     this.stepGoal = 8000,
+    this.calorieGoalKcal = 350,
+    this.distanceGoalMeters = 5000,
     this.autoSpo2Enabled = false,
+    this.spo2IntervalMin = 30,
+    this.spo2PeriodEnabled = false,
+    this.spo2FromHour = 0,
+    this.spo2ToHour = 21,
     this.autoStressEnabled = false,
+    this.stressIntervalMin = 30,
+    this.stressPeriodEnabled = false,
+    this.stressFromHour = 9,
+    this.stressToHour = 21,
+    this.autoBreatheEnabled = false,
+    this.autoHealthConnectPush = false,
     this.heightCm = 175,
     this.weightKg = 72.0,
+    this.age = 25,
+    this.isMale = true,
   });
 
   final bool hr24hEnabled;
@@ -434,10 +487,24 @@ class HealthMonitorPrefs {
   final int hrMinBpm;
   final int hrMaxBpm;
   final int stepGoal;
+  final int calorieGoalKcal;
+  final int distanceGoalMeters;
   final bool autoSpo2Enabled;
+  final int spo2IntervalMin;
+  final bool spo2PeriodEnabled;
+  final int spo2FromHour;
+  final int spo2ToHour;
   final bool autoStressEnabled;
+  final int stressIntervalMin;
+  final bool stressPeriodEnabled;
+  final int stressFromHour;
+  final int stressToHour;
+  final bool autoBreatheEnabled;
+  final bool autoHealthConnectPush;
   final int heightCm;
   final double weightKg;
+  final int age;
+  final bool isMale;
 
   HealthMonitorPrefs copyWith({
     bool? hr24hEnabled,
@@ -445,10 +512,24 @@ class HealthMonitorPrefs {
     int? hrMinBpm,
     int? hrMaxBpm,
     int? stepGoal,
+    int? calorieGoalKcal,
+    int? distanceGoalMeters,
     bool? autoSpo2Enabled,
+    int? spo2IntervalMin,
+    bool? spo2PeriodEnabled,
+    int? spo2FromHour,
+    int? spo2ToHour,
     bool? autoStressEnabled,
+    int? stressIntervalMin,
+    bool? stressPeriodEnabled,
+    int? stressFromHour,
+    int? stressToHour,
+    bool? autoBreatheEnabled,
+    bool? autoHealthConnectPush,
     int? heightCm,
     double? weightKg,
+    int? age,
+    bool? isMale,
   }) =>
       HealthMonitorPrefs(
         hr24hEnabled: hr24hEnabled ?? this.hr24hEnabled,
@@ -456,10 +537,24 @@ class HealthMonitorPrefs {
         hrMinBpm: hrMinBpm ?? this.hrMinBpm,
         hrMaxBpm: hrMaxBpm ?? this.hrMaxBpm,
         stepGoal: stepGoal ?? this.stepGoal,
+        calorieGoalKcal: calorieGoalKcal ?? this.calorieGoalKcal,
+        distanceGoalMeters: distanceGoalMeters ?? this.distanceGoalMeters,
         autoSpo2Enabled: autoSpo2Enabled ?? this.autoSpo2Enabled,
+        spo2IntervalMin: spo2IntervalMin ?? this.spo2IntervalMin,
+        spo2PeriodEnabled: spo2PeriodEnabled ?? this.spo2PeriodEnabled,
+        spo2FromHour: spo2FromHour ?? this.spo2FromHour,
+        spo2ToHour: spo2ToHour ?? this.spo2ToHour,
         autoStressEnabled: autoStressEnabled ?? this.autoStressEnabled,
+        stressIntervalMin: stressIntervalMin ?? this.stressIntervalMin,
+        stressPeriodEnabled: stressPeriodEnabled ?? this.stressPeriodEnabled,
+        stressFromHour: stressFromHour ?? this.stressFromHour,
+        stressToHour: stressToHour ?? this.stressToHour,
+        autoBreatheEnabled: autoBreatheEnabled ?? this.autoBreatheEnabled,
+        autoHealthConnectPush: autoHealthConnectPush ?? this.autoHealthConnectPush,
         heightCm: heightCm ?? this.heightCm,
         weightKg: weightKg ?? this.weightKg,
+        age: age ?? this.age,
+        isMale: isMale ?? this.isMale,
       );
 
   Map<String, dynamic> toJson() => {
@@ -468,10 +563,24 @@ class HealthMonitorPrefs {
         'hrMinBpm': hrMinBpm,
         'hrMaxBpm': hrMaxBpm,
         'stepGoal': stepGoal,
+        'calorieGoalKcal': calorieGoalKcal,
+        'distanceGoalMeters': distanceGoalMeters,
         'autoSpo2Enabled': autoSpo2Enabled,
+        'spo2IntervalMin': spo2IntervalMin,
+        'spo2PeriodEnabled': spo2PeriodEnabled,
+        'spo2FromHour': spo2FromHour,
+        'spo2ToHour': spo2ToHour,
         'autoStressEnabled': autoStressEnabled,
+        'stressIntervalMin': stressIntervalMin,
+        'stressPeriodEnabled': stressPeriodEnabled,
+        'stressFromHour': stressFromHour,
+        'stressToHour': stressToHour,
+        'autoBreatheEnabled': autoBreatheEnabled,
+        'autoHealthConnectPush': autoHealthConnectPush,
         'heightCm': heightCm,
         'weightKg': weightKg,
+        'age': age,
+        'isMale': isMale,
       };
 
   factory HealthMonitorPrefs.fromJson(Map<String, dynamic> map) => HealthMonitorPrefs(
@@ -480,9 +589,23 @@ class HealthMonitorPrefs {
         hrMinBpm: (map['hrMinBpm'] as num?)?.toInt() ?? 50,
         hrMaxBpm: (map['hrMaxBpm'] as num?)?.toInt() ?? 160,
         stepGoal: (map['stepGoal'] as num?)?.toInt() ?? 8000,
+        calorieGoalKcal: (map['calorieGoalKcal'] as num?)?.toInt() ?? 350,
+        distanceGoalMeters: (map['distanceGoalMeters'] as num?)?.toInt() ?? 5000,
         autoSpo2Enabled: map['autoSpo2Enabled'] == true,
+        spo2IntervalMin: (map['spo2IntervalMin'] as num?)?.toInt() ?? 30,
+        spo2PeriodEnabled: map['spo2PeriodEnabled'] == true,
+        spo2FromHour: (map['spo2FromHour'] as num?)?.toInt() ?? 0,
+        spo2ToHour: (map['spo2ToHour'] as num?)?.toInt() ?? 21,
         autoStressEnabled: map['autoStressEnabled'] == true,
+        stressIntervalMin: (map['stressIntervalMin'] as num?)?.toInt() ?? 30,
+        stressPeriodEnabled: map['stressPeriodEnabled'] == true,
+        stressFromHour: (map['stressFromHour'] as num?)?.toInt() ?? 9,
+        stressToHour: (map['stressToHour'] as num?)?.toInt() ?? 21,
+        autoBreatheEnabled: map['autoBreatheEnabled'] == true,
+        autoHealthConnectPush: map['autoHealthConnectPush'] == true,
         heightCm: (map['heightCm'] as num?)?.toInt() ?? 175,
         weightKg: (map['weightKg'] as num?)?.toDouble() ?? 72.0,
+        age: (map['age'] as num?)?.toInt() ?? 25,
+        isMale: map['isMale'] != false,
       );
 }

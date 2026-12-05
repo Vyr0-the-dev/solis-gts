@@ -378,10 +378,41 @@ class MainActivity : FlutterFragmentActivity() {
                 activityScope.launch {
                     try {
                         val svc = ensureService()
-                        replyOnMain(result, svc.bleManager.syncQuickSmsReplies(templates))
+                        val res = svc.bleManager.syncQuickSmsReplies(templates)
+                        if (res["ok"] == true) {
+                            svc.bleManager.sendHealthControlPacket(
+                                GtsSmartPackets.buildEndCallReplySmsStatus52(templates.isNotEmpty()),
+                                "Quick SMS Enable (0x52)",
+                            )
+                        }
+                        replyOnMain(result, res)
                     } catch (e: Exception) {
                         replyOnMain(result, mapOf("ok" to false, "error" to (e.message ?: "Sync quick SMS error")))
                     }
+                }
+            }
+            "setEndCallReplySmsStatus" -> {
+                val enabled = call.argument<Boolean>("enabled") ?: true
+                sendHealthPacket(
+                    GtsSmartPackets.buildEndCallReplySmsStatus52(enabled),
+                    "End-Call Quick SMS (0x52)",
+                    result,
+                )
+            }
+            "getInstalledApps" -> {
+                activityScope.launch {
+                    try {
+                        val apps = SolisNotificationListener.listInstalledLauncherApps(applicationContext)
+                        replyOnMain(result, mapOf("ok" to true, "apps" to apps))
+                    } catch (e: Exception) {
+                        replyOnMain(result, mapOf("ok" to false, "error" to (e.message ?: "Apps query failed")))
+                    }
+                }
+            }
+            "savePhotoToGallery" -> {
+                val path = call.argument<String>("path").orEmpty()
+                activityScope.launch {
+                    replyOnMain(result, SolisNotificationListener.savePhotoToGallery(applicationContext, path))
                 }
             }
             else -> result.notImplemented()
@@ -458,6 +489,7 @@ class MainActivity : FlutterFragmentActivity() {
                 activityScope.launch {
                     try {
                         val svc = ensureService()
+                        svc.markConnectingTarget(mac)
                         val res = svc.bleManager.connect(mac)
                         replyOnMain(result, res)
                     } catch (e: Exception) {
@@ -469,6 +501,7 @@ class MainActivity : FlutterFragmentActivity() {
                 activityScope.launch {
                     try {
                         val svc = bleService
+                        svc?.markManualDisconnect()
                         val res = svc?.bleManager?.disconnect() ?: mapOf("ok" to true)
                         replyOnMain(result, res)
                     } catch (e: Exception) {
@@ -519,6 +552,17 @@ class MainActivity : FlutterFragmentActivity() {
                 bleService?.bleManager?.cancelUpload()
                 result.success(mapOf("ok" to true))
             }
+            "runLabDiagnostic" -> {
+                val kind = call.argument<String>("kind").orEmpty()
+                activityScope.launch {
+                    try {
+                        val svc = ensureService()
+                        replyOnMain(result, svc.bleManager.runLabDiagnostic(kind))
+                    } catch (e: Exception) {
+                        replyOnMain(result, mapOf("ok" to false, "error" to (e.message ?: "Diagnostic failed")))
+                    }
+                }
+            }
             else -> result.notImplemented()
         }
     }
@@ -528,10 +572,11 @@ class MainActivity : FlutterFragmentActivity() {
             "syncAllHealth" -> {
                 val heightCm = (call.argument<Number>("heightCm"))?.toInt() ?: 172
                 val weightKg = (call.argument<Number>("weightKg"))?.toDouble() ?: 70.0
+                val sinceTimestamp = call.argument<String>("sinceTimestamp")
                 activityScope.launch {
                     try {
                         val svc = ensureService()
-                        val res = svc.bleManager.syncAllHealthData(heightCm, weightKg)
+                        val res = svc.bleManager.syncAllHealthData(heightCm, weightKg, sinceTimestamp)
                         replyOnMain(result, res)
                     } catch (e: Exception) {
                         replyOnMain(result, mapOf("ok" to false, "error" to (e.message ?: "Health sync error")))
@@ -549,8 +594,9 @@ class MainActivity : FlutterFragmentActivity() {
                 val minBpm = (call.argument<Number>("minBpm"))?.toInt() ?: 50
                 val maxBpm = (call.argument<Number>("maxBpm"))?.toInt() ?: 160
                 val stepGoal = (call.argument<Number>("stepGoal"))?.toInt()
+                val tempCelsius = call.argument<Boolean>("tempCelsius") ?: true
                 sendHealthPacket(
-                    GtsHealthPackets.buildHeartRateAlertsA9(enabled, minBpm, maxBpm, stepGoal),
+                    GtsHealthPackets.buildHeartRateAlertsA9(enabled, minBpm, maxBpm, stepGoal, tempCelsius),
                     "HR Alerts A9",
                     result,
                 )
@@ -562,10 +608,47 @@ class MainActivity : FlutterFragmentActivity() {
                 val intervalMin = (call.argument<Number>("intervalMinutes"))?.toInt() ?: 30
                 sendHealthPacket(GtsHealthPackets.buildAutoSpo2Command(enabled, intervalMin), "Auto SpO2", result)
             }
+            "setSpo2TimePeriod" -> {
+                sendHealthPacket(
+                    GtsHealthPackets.buildSpo2TimePeriod(
+                        enabled = call.argument<Boolean>("enabled") ?: true,
+                        startHour = (call.argument<Number>("startHour"))?.toInt() ?: 0,
+                        startMinute = (call.argument<Number>("startMinute"))?.toInt() ?: 0,
+                        endHour = (call.argument<Number>("endHour"))?.toInt() ?: 23,
+                        endMinute = (call.argument<Number>("endMinute"))?.toInt() ?: 59,
+                    ),
+                    "SpO2 Period (34 04)",
+                    result,
+                )
+            }
+            "startLiveStress" -> sendHealthPacket(GtsHealthPackets.buildLiveStressCommand(true), "Live Stress Start", result)
+            "stopLiveStress" -> sendHealthPacket(GtsHealthPackets.buildLiveStressCommand(false), "Live Stress Stop", result)
             "setAutoStress" -> {
                 val enabled = call.argument<Boolean>("enabled") ?: true
                 val intervalMin = (call.argument<Number>("intervalMinutes"))?.toInt() ?: 30
                 sendHealthPacket(GtsHealthPackets.buildAutoStressCommand(enabled, intervalMin), "Auto Stress", result)
+            }
+            "setStressTimePeriod" -> {
+                sendHealthPacket(
+                    GtsHealthPackets.buildStressTimePeriod(
+                        enabled = call.argument<Boolean>("enabled") ?: true,
+                        startHour = (call.argument<Number>("startHour"))?.toInt() ?: 8,
+                        startMinute = (call.argument<Number>("startMinute"))?.toInt() ?: 0,
+                        endHour = (call.argument<Number>("endHour"))?.toInt() ?: 22,
+                        endMinute = (call.argument<Number>("endMinute"))?.toInt() ?: 0,
+                    ),
+                    "Stress Period (44 04)",
+                    result,
+                )
+            }
+            "startLiveBp" -> sendHealthPacket(GtsHealthPackets.buildLiveBpCommand(true), "Live BP Start (C7 11)", result)
+            "stopLiveBp" -> sendHealthPacket(GtsHealthPackets.buildLiveBpCommand(false), "Live BP Stop (C7 00)", result)
+            "startLiveBreathe" -> sendHealthPacket(GtsHealthPackets.buildLiveBreatheCommand(true), "Live Breathe Start (3B 11)", result)
+            "stopLiveBreathe" -> sendHealthPacket(GtsHealthPackets.buildLiveBreatheCommand(false), "Live Breathe Stop (3B 00)", result)
+            "setAutoBreathe" -> {
+                val enabled = call.argument<Boolean>("enabled") ?: false
+                val intervalMin = (call.argument<Number>("intervalMinutes"))?.toInt() ?: 30
+                sendHealthPacket(GtsHealthPackets.buildAutoBreatheCommand(enabled, intervalMin), "Auto Breathe (3B 03)", result)
             }
             "startWatchWorkout" -> {
                 val sportId = (call.argument<Number>("sportId"))?.toInt() ?: 1
@@ -574,6 +657,38 @@ class MainActivity : FlutterFragmentActivity() {
             "stopWatchWorkout" -> {
                 val sportId = (call.argument<Number>("sportId"))?.toInt() ?: 1
                 sendHealthPacket(GtsHealthPackets.buildWorkoutControl(false, sportId), "Stop Workout #$sportId", result)
+            }
+            "pauseResumeWorkout" -> {
+                val pause = call.argument<Boolean>("pause") ?: true
+                val sportId = (call.argument<Number>("sportId"))?.toInt() ?: 1
+                val durationSec = (call.argument<Number>("durationSec"))?.toInt() ?: 0
+                sendHealthPacket(
+                    GtsHealthPackets.buildWorkoutPauseResume(pause, sportId, durationSec),
+                    if (pause) "Pause Workout (FD 22)" else "Resume Workout (FD 33)",
+                    result,
+                )
+            }
+            "pushWorkoutGps" -> {
+                val sportId = (call.argument<Number>("sportId"))?.toInt() ?: 1
+                val durationSec = (call.argument<Number>("durationSec"))?.toInt() ?: 0
+                val distanceMeters = (call.argument<Number>("distanceMeters"))?.toDouble() ?: 0.0
+                val calories = (call.argument<Number>("calories"))?.toInt() ?: 0
+                val paceSec = (call.argument<Number>("paceSec"))?.toInt() ?: 0
+                sendHealthPacket(
+                    GtsHealthPackets.buildWorkoutGpsLiveData(sportId, durationSec, distanceMeters, calories, paceSec),
+                    "Workout GPS (FD 44)",
+                    result,
+                )
+            }
+            "querySupportedSports" -> {
+                activityScope.launch {
+                    try {
+                        val svc = ensureService()
+                        replyOnMain(result, svc.bleManager.querySupportedSports())
+                    } catch (e: Exception) {
+                        replyOnMain(result, mapOf("ok" to false, "error" to (e.message ?: "Supported sports query failed")))
+                    }
+                }
             }
             "healthConnectStatus" -> {
                 activityScope.launch {
@@ -682,7 +797,7 @@ class MainActivity : FlutterFragmentActivity() {
                     toMinute = (call.argument<Number>("toMinute"))?.toInt() ?: 0,
                     noDisturbNoon = call.argument<Boolean>("noDisturbNoon") ?: true,
                 )
-                sendHealthPacket(pkt, "Sedentary (0xD5)", result)
+                sendHealthPacket(pkt, "Sedentary (0xD3)", result)
             }
             "setDrinkWater" -> {
                 val pkt = GtsSettingsPackets.buildDrinkWaterPacket(
@@ -702,8 +817,71 @@ class MainActivity : FlutterFragmentActivity() {
                     raiseToWake = call.argument<Boolean>("raiseToWake"),
                     antiLost = call.argument<Boolean>("antiLost"),
                     tempCelsius = call.argument<Boolean>("tempCelsius"),
+                    heightCm = (call.argument<Number>("heightCm"))?.toInt(),
+                    weightKg = (call.argument<Number>("weightKg"))?.toInt(),
+                    age = (call.argument<Number>("age"))?.toInt(),
+                    isMale = call.argument<Boolean>("isMale"),
                 )
                 sendHealthPacket(pkt, "Device Params (0xA9)", result)
+            }
+            "setTodayTargets" -> {
+                val steps = (call.argument<Number>("steps"))?.toInt() ?: 8000
+                val kcal = (call.argument<Number>("caloriesKcal"))?.toInt() ?: 350
+                val distMeters = (call.argument<Number>("distanceMeters"))?.toInt() ?: 5000
+                activityScope.launch {
+                    try {
+                        val svc = ensureService()
+                        val r1 = svc.bleManager.sendHealthControlPacket(GtsSettingsPackets.buildTodayTarget3F(4, steps, true), "Step Goal 3F 04")
+                        val r2 = svc.bleManager.sendHealthControlPacket(GtsSettingsPackets.buildTodayTarget3F(3, kcal, true), "Calorie Goal 3F 03")
+                        val r3 = svc.bleManager.sendHealthControlPacket(GtsSettingsPackets.buildTodayTarget3F(5, distMeters, true), "Distance Goal 3F 05")
+                        val ok = (r1["ok"] == true) && (r2["ok"] == true) && (r3["ok"] == true)
+                        replyOnMain(result, mapOf("ok" to ok, "error" to if (!ok) "Target sync failed" else null))
+                    } catch (e: Exception) {
+                        replyOnMain(result, mapOf("ok" to false, "error" to (e.message ?: "Targets failed")))
+                    }
+                }
+            }
+            "setMenstrualCycle" -> {
+                val pkt = GtsSettingsPackets.buildMenstrualCycle29(
+                    enabled = call.argument<Boolean>("enabled") ?: false,
+                    startDateYYYYMMDD = call.argument<String>("startDate") ?: "20261201",
+                    periodDays = (call.argument<Number>("periodDays"))?.toInt() ?: 5,
+                    cycleDays = (call.argument<Number>("cycleDays"))?.toInt() ?: 28,
+                )
+                sendHealthPacket(pkt, "Menstrual Cycle (0x29)", result)
+            }
+            "queryBt3State" -> {
+                activityScope.launch {
+                    try {
+                        val svc = ensureService()
+                        replyOnMain(result, svc.bleManager.queryBt3State())
+                    } catch (e: Exception) {
+                        replyOnMain(result, mapOf("ok" to false, "error" to (e.message ?: "BT 3.0 query failed")))
+                    }
+                }
+            }
+            "setBt3Enabled" -> {
+                val enabled = call.argument<Boolean>("enabled") ?: true
+                activityScope.launch {
+                    try {
+                        val svc = ensureService()
+                        replyOnMain(result, svc.bleManager.setBt3Enabled(enabled))
+                    } catch (e: Exception) {
+                        replyOnMain(result, mapOf("ok" to false, "error" to (e.message ?: "BT 3.0 toggle failed")))
+                    }
+                }
+            }
+            "setAutoReconnect" -> {
+                val enabled = call.argument<Boolean>("enabled") ?: true
+                activityScope.launch {
+                    try {
+                        val svc = ensureService()
+                        svc.setAutoReconnect(enabled)
+                        replyOnMain(result, mapOf("ok" to true, "enabled" to enabled))
+                    } catch (e: Exception) {
+                        replyOnMain(result, mapOf("ok" to false, "error" to (e.message ?: "Auto reconnect toggle failed")))
+                    }
+                }
             }
             "setUnitAndClock" -> {
                 val pkt = GtsSettingsPackets.buildUnitAndClockFormatA0(

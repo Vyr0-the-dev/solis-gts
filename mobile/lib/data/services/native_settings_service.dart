@@ -95,6 +95,10 @@ class NativeSettingsService {
     bool? raiseToWake,
     bool? antiLost,
     bool? tempCelsius,
+    int? heightCm,
+    int? weightKg,
+    int? age,
+    bool? isMale,
   }) async {
     final res = await _channel.invokeMethod<Map<dynamic, dynamic>>(
       'setDeviceParams',
@@ -103,11 +107,78 @@ class NativeSettingsService {
         'raiseToWake': ?raiseToWake,
         'antiLost': ?antiLost,
         'tempCelsius': ?tempCelsius,
+        'heightCm': ?heightCm,
+        'weightKg': ?weightKg,
+        'age': ?age,
+        'isMale': ?isMale,
       },
     );
     if (res == null || res['ok'] != true) {
       throw StateError((res?['error'] as String?) ?? 'Device parameters failed');
     }
+  }
+
+  Future<void> setTodayTargets({
+    required int steps,
+    required int caloriesKcal,
+    required int distanceMeters,
+  }) async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+      'setTodayTargets',
+      {
+        'steps': steps,
+        'caloriesKcal': caloriesKcal,
+        'distanceMeters': distanceMeters,
+      },
+    );
+    if (res == null || res['ok'] != true) {
+      throw StateError((res?['error'] as String?) ?? 'Daily targets sync failed');
+    }
+  }
+
+  Future<void> setMenstrualCycle({
+    required bool enabled,
+    required String startDate,
+    required int periodDays,
+    required int cycleDays,
+  }) async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+      'setMenstrualCycle',
+      {
+        'enabled': enabled,
+        'startDate': startDate,
+        'periodDays': periodDays,
+        'cycleDays': cycleDays,
+      },
+    );
+    if (res == null || res['ok'] != true) {
+      throw StateError((res?['error'] as String?) ?? 'Menstrual cycle sync failed');
+    }
+  }
+
+  Future<Map<String, dynamic>> queryBt3State() async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>('queryBt3State');
+    if (res == null || res['ok'] != true) {
+      throw StateError((res?['error'] as String?) ?? 'BT 3.0 state query failed');
+    }
+    return Map<String, dynamic>.from(res);
+  }
+
+  Future<void> setBt3Enabled(bool enabled) async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+      'setBt3Enabled',
+      {'enabled': enabled},
+    );
+    if (res == null || res['ok'] != true) {
+      throw StateError((res?['error'] as String?) ?? 'BT 3.0 toggle failed');
+    }
+  }
+
+  Future<void> setAutoReconnect(bool enabled) async {
+    await _channel.invokeMethod<Map<dynamic, dynamic>>(
+      'setAutoReconnect',
+      {'enabled': enabled},
+    );
   }
 
   Future<void> setUnitAndClock({

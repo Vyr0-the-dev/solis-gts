@@ -56,6 +56,13 @@ object GtsProtocolConstants {
     val CMD_PUSH_MSG_QUERY: ByteArray = byteArrayOf(0xDB.toByte(), 0xAA.toByte())
     val CMD_SPO2_STATUS: ByteArray = byteArrayOf(0x34, 0xAA.toByte())
     val CMD_SOS_COUNT: ByteArray = byteArrayOf(0x37, 0xAA.toByte())
+    val CMD_BT_MAC_QUERY: ByteArray = byteArrayOf(0xAE.toByte())
+    val CMD_LIVE_STEPS_QUERY: ByteArray = byteArrayOf(0xB1.toByte())
+    val CMD_GSENSOR_QUERY: ByteArray = byteArrayOf(0xE7.toByte())
+    val CMD_MOOD_ALGO_QUERY: ByteArray = byteArrayOf(0x44, 0x0F)
+    val CMD_MOOD_ACTIVE_QUERY: ByteArray = byteArrayOf(0x44, 0x0D)
+    val CMD_DEBUG_HARDFAULT: ByteArray = byteArrayOf(0xFE.toByte(), 0x06, 0x01)
+    val CMD_DEBUG_SLEEP_LOG: ByteArray = byteArrayOf(0xFE.toByte(), 0x07, 0x01)
 
     // Official watchface upload handshake packets
     val CMD_BIND_SESSION: ByteArray = byteArrayOf(0x33, 0x02, 0x01, 0x68, 0x75, 0x19)

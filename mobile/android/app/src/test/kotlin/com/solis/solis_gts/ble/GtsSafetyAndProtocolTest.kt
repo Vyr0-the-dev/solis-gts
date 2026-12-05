@@ -41,6 +41,19 @@ class GtsSafetyAndProtocolTest {
             // Expected
         }
 
+        for (dangerousOp in listOf(0xAD, 0xE8, 0xA8, 0xF2)) {
+            try {
+                GtsSafetyFirewall.assertCharacteristicWriteAllowed(
+                    GtsProtocolConstants.SERVICE_UTE_CTRL,
+                    GtsProtocolConstants.CHAR_UTE_CTRL_WRITE,
+                    byteArrayOf(dangerousOp.toByte(), 0x01),
+                )
+                fail("Expected dangerous opcode 0x${dangerousOp.toString(16)} to be blocked")
+            } catch (_: GtsSafetyViolationException) {
+                // Expected
+            }
+        }
+
         try {
             GtsSafetyFirewall.assertCharacteristicWriteAllowed(
                 GtsProtocolConstants.SERVICE_BATTERY,

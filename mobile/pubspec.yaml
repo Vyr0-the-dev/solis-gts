@@ -1,7 +1,7 @@
 name: solis_gts
 description: "SOLIS companion app for QCY Watch GTS (WA22GTSA)"
 publish_to: 'none'
-version: 2.5.0+19
+version: 2.6.0+20
 
 environment:
   sdk: ^3.12.2

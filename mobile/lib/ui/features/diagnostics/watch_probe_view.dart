@@ -91,6 +91,29 @@ class WatchProbeView extends StatelessWidget {
                             'Dil=${probe?.languageId ?? "-"} · SOS=${probe?.sosCount ?? "-"} · SpO2=0x${probe?.spo2Status?.toRadixString(16).toUpperCase() ?? "-"}',
                       ),
                     ],
+                    if (probe?.quickSwitchSupportedHex != null || probe?.quickSwitchStatusHex != null) ...[
+                      const Divider(height: 18),
+                      _ProbeRow(
+                        label: s.isTr ? 'Hızlı Anahtarlar (BE 01/02)' : 'Quick Switches (BE 01/02)',
+                        value: probe?.quickSwitchStatusHex ?? '—',
+                        sub: probe?.quickSwitchSupportedHex != null ? 'Sup: ${probe!.quickSwitchSupportedHex}' : null,
+                      ),
+                    ],
+                    if (probe?.pushMsgSettingsHex != null) ...[
+                      const Divider(height: 18),
+                      _ProbeRow(
+                        label: s.isTr ? 'Bildirim Maskesi (DB AA)' : 'Push Mask (DB AA)',
+                        value: probe!.pushMsgSettingsHex!,
+                      ),
+                    ],
+                    if (probe?.moodAlgoName != null || probe?.btMacHex != null) ...[
+                      const Divider(height: 18),
+                      _ProbeRow(
+                        label: s.isTr ? 'Stres Motoru & BT MAC' : 'Stress Algo & BT MAC',
+                        value: '${probe?.moodAlgoName ?? "-"} · ${probe?.moodActiveHex ?? "-"}',
+                        sub: probe?.btMacHex != null ? 'AE: ${probe!.btMacHex}' : null,
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -254,9 +277,11 @@ class WatchProbeView extends StatelessWidget {
                     const SizedBox(height: 12),
                     Text(
                       s.isTr
-                          ? 'Engelli: ${fw.blockedServices.join(" · ")}\n'
+                          ? 'Engelli Servis: ${fw.blockedServices.join(" · ")}\n'
+                              'Engelli Komut: ${fw.blockedOpcodes.join(" · ")}\n'
                               'İzinli: ${fw.allowedWriteChannels.join(", ")} · Engellenen deneme: ${fw.blockedAttempts}'
-                          : 'Blocked: ${fw.blockedServices.join(" · ")}\n'
+                          : 'Blocked Services: ${fw.blockedServices.join(" · ")}\n'
+                              'Blocked Opcodes: ${fw.blockedOpcodes.join(" · ")}\n'
                               'Allowlist: ${fw.allowedWriteChannels.join(", ")} · Blocked attempts: ${fw.blockedAttempts}',
                       style: SolisTheme.mono(
                         color: SolisColors.inkSecondary,
@@ -265,6 +290,76 @@ class WatchProbeView extends StatelessWidget {
                         height: 1.48,
                       ),
                     ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Read-Only Lab Diagnostics & Official OTA Version Check
+              Text(
+                s.isTr ? 'Salt-Okunur Lab Teşhis & OTA Kontrolü' : 'Read-Only Lab Diagnostics & OTA Check',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 10),
+              SolisGlassCard(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final item in [
+                          ('bt_mac', 'BT MAC (0xAE)'),
+                          ('live_steps', s.isTr ? 'Anlık Adım (0xB1)' : 'Live Steps (0xB1)'),
+                          ('gsensor', 'G-Sensör (0xE7)'),
+                          ('hardfault_log', 'HardFault (FE 06)'),
+                          ('sleep_log', s.isTr ? 'Uyku Log (FE 07)' : 'Sleep Log (FE 07)'),
+                        ])
+                          ActionChip(
+                            label: Text(item.$2, style: const TextStyle(fontSize: 12)),
+                            onPressed: controller.isConnected && !controller.isRunningLab
+                                ? () => controller.runLabDiagnostic(item.$1)
+                                : null,
+                          ),
+                        ActionChip(
+                          avatar: controller.isCheckingOta
+                              ? const SolisLoadingIndicator(radius: 6)
+                              : const Icon(Icons.cloud_done_rounded, size: 15),
+                          label: Text(
+                            s.isTr ? 'QCY OTA Sürüm Kontrolü' : 'QCY OTA Version Check',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          onPressed: !controller.isCheckingOta ? controller.checkQcyFirmwareVersion : null,
+                        ),
+                      ],
+                    ),
+                    if (controller.lastLabDiagnostic != null) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        '${controller.lastLabDiagnostic!['summary'] ?? controller.lastLabDiagnostic!['error'] ?? ''}',
+                        style: SolisTheme.mono(color: SolisColors.inkPrimary, size: 11.5, weight: FontWeight.w600),
+                      ),
+                      if ((controller.lastLabDiagnostic!['rawHex'] as String?)?.isNotEmpty == true)
+                        Text(
+                          '${controller.lastLabDiagnostic!['rawHex']}',
+                          style: SolisTheme.mono(color: SolisColors.inkMuted, size: 10.5),
+                        ),
+                    ],
+                    if (controller.lastOtaCheck != null) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        controller.lastOtaCheck!['hasUpdate'] == true
+                            ? (s.isTr
+                                ? 'Yeni sürüm var: ${controller.lastOtaCheck!['latestVersion']} (salt-okunur; DFU engelli)'
+                                : 'Update available: ${controller.lastOtaCheck!['latestVersion']} (read-only; DFU locked)')
+                            : (s.isTr
+                                ? 'Yazılım güncel: ${controller.lastOtaCheck!['latestVersion']}'
+                                : 'Firmware up to date: ${controller.lastOtaCheck!['latestVersion']}'),
+                        style: SolisTheme.mono(color: SolisColors.signalEmerald, size: 11.5, weight: FontWeight.w600),
+                      ),
+                    ],
                   ],
                 ),
               ),

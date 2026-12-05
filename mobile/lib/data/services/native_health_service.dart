@@ -11,6 +11,8 @@ class HealthSyncPayload {
     required this.spo2Samples,
     required this.stressSamples,
     required this.workouts,
+    this.bpSamples = const [],
+    this.breatheSamples = const [],
   });
 
   final List<StepHourlyRecord> stepsHourly;
@@ -18,6 +20,8 @@ class HealthSyncPayload {
   final List<SleepNightRecord> sleepNights;
   final List<Spo2SampleRecord> spo2Samples;
   final List<StressSampleRecord> stressSamples;
+  final List<BpSampleRecord> bpSamples;
+  final List<BreatheSampleRecord> breatheSamples;
   final List<WorkoutSessionRecord> workouts;
 }
 
@@ -29,10 +33,15 @@ class NativeHealthService {
   Future<HealthSyncPayload> syncAllFromWatch({
     required int heightCm,
     required double weightKg,
+    String? sinceTimestamp,
   }) async {
     final res = await _channel.invokeMethod<Map<dynamic, dynamic>>(
       'syncAllHealth',
-      {'heightCm': heightCm, 'weightKg': weightKg},
+      {
+        'heightCm': heightCm,
+        'weightKg': weightKg,
+        'sinceTimestamp': ?sinceTimestamp,
+      },
     );
     if (res == null || res['ok'] != true) {
       throw StateError((res?['error'] as String?) ?? 'Watch health sync failed');
@@ -49,6 +58,8 @@ class NativeHealthService {
       sleepNights: listOfMaps('sleepNights').map(SleepNightRecord.fromNativeMap).toList(),
       spo2Samples: listOfMaps('spo2Samples').map(Spo2SampleRecord.fromMap).toList(),
       stressSamples: listOfMaps('stressSamples').map(StressSampleRecord.fromMap).toList(),
+      bpSamples: listOfMaps('bpSamples').map(BpSampleRecord.fromMap).toList(),
+      breatheSamples: listOfMaps('breatheSamples').map(BreatheSampleRecord.fromMap).toList(),
       workouts: listOfMaps('workouts').map(WorkoutSessionRecord.fromNativeMap).toList(),
     );
   }
@@ -72,6 +83,7 @@ class NativeHealthService {
     required int minBpm,
     required int maxBpm,
     int? stepGoal,
+    bool tempCelsius = true,
   }) async {
     final res = await _channel.invokeMethod<Map<dynamic, dynamic>>(
       'setHrAlerts',
@@ -80,6 +92,7 @@ class NativeHealthService {
         'minBpm': minBpm,
         'maxBpm': maxBpm,
         'stepGoal': ?stepGoal,
+        'tempCelsius': tempCelsius,
       },
     );
     if (res == null || res['ok'] != true) {
@@ -104,6 +117,27 @@ class NativeHealthService {
     }
   }
 
+  Future<void> setSpo2TimePeriod({
+    required bool enabled,
+    required int startHour,
+    required int endHour,
+  }) async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+      'setSpo2TimePeriod',
+      {'enabled': enabled, 'startHour': startHour, 'startMinute': 0, 'endHour': endHour, 'endMinute': 0},
+    );
+    if (res == null || res['ok'] != true) {
+      throw StateError((res?['error'] as String?) ?? 'SpO2 time window command failed');
+    }
+  }
+
+  Future<void> setLiveStress(bool start) async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>(start ? 'startLiveStress' : 'stopLiveStress');
+    if (res == null || res['ok'] != true) {
+      throw StateError((res?['error'] as String?) ?? 'Live Stress command failed');
+    }
+  }
+
   Future<void> setAutoStress(bool enabled, {int intervalMinutes = 30}) async {
     final res = await _channel.invokeMethod<Map<dynamic, dynamic>>(
       'setAutoStress',
@@ -111,6 +145,44 @@ class NativeHealthService {
     );
     if (res == null || res['ok'] != true) {
       throw StateError((res?['error'] as String?) ?? 'Auto Stress command failed');
+    }
+  }
+
+  Future<void> setStressTimePeriod({
+    required bool enabled,
+    required int startHour,
+    required int endHour,
+  }) async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+      'setStressTimePeriod',
+      {'enabled': enabled, 'startHour': startHour, 'startMinute': 0, 'endHour': endHour, 'endMinute': 0},
+    );
+    if (res == null || res['ok'] != true) {
+      throw StateError((res?['error'] as String?) ?? 'Stress time window command failed');
+    }
+  }
+
+  Future<void> setLiveBp(bool start) async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>(start ? 'startLiveBp' : 'stopLiveBp');
+    if (res == null || res['ok'] != true) {
+      throw StateError((res?['error'] as String?) ?? 'Live BP command failed');
+    }
+  }
+
+  Future<void> setLiveBreathe(bool start) async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>(start ? 'startLiveBreathe' : 'stopLiveBreathe');
+    if (res == null || res['ok'] != true) {
+      throw StateError((res?['error'] as String?) ?? 'Live Breathe command failed');
+    }
+  }
+
+  Future<void> setAutoBreathe(bool enabled, {int intervalMinutes = 30}) async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+      'setAutoBreathe',
+      {'enabled': enabled, 'intervalMinutes': intervalMinutes},
+    );
+    if (res == null || res['ok'] != true) {
+      throw StateError((res?['error'] as String?) ?? 'Auto Breathe command failed');
     }
   }
 
@@ -126,6 +198,50 @@ class NativeHealthService {
     if (res == null || res['ok'] != true) {
       throw StateError((res?['error'] as String?) ?? 'Stop workout failed');
     }
+  }
+
+  Future<void> pauseResumeWorkout({
+    required bool pause,
+    required int sportId,
+    required int durationSec,
+  }) async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+      'pauseResumeWorkout',
+      {'pause': pause, 'sportId': sportId, 'durationSec': durationSec},
+    );
+    if (res == null || res['ok'] != true) {
+      throw StateError((res?['error'] as String?) ?? 'Pause/resume workout failed');
+    }
+  }
+
+  Future<void> pushWorkoutGps({
+    required int sportId,
+    required int durationSec,
+    required double distanceMeters,
+    required int calories,
+    required int paceSec,
+  }) async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+      'pushWorkoutGps',
+      {
+        'sportId': sportId,
+        'durationSec': durationSec,
+        'distanceMeters': distanceMeters,
+        'calories': calories,
+        'paceSec': paceSec,
+      },
+    );
+    if (res == null || res['ok'] != true) {
+      throw StateError((res?['error'] as String?) ?? 'Workout GPS push failed');
+    }
+  }
+
+  Future<List<int>> querySupportedSports() async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>('querySupportedSports');
+    if (res == null || res['ok'] != true) {
+      throw StateError((res?['error'] as String?) ?? 'Supported sports query failed');
+    }
+    return ((res['sportIds'] as List?) ?? const []).whereType<num>().map((e) => e.toInt()).toList();
   }
 
   Future<HealthConnectStatus> getHealthConnectStatus() async {

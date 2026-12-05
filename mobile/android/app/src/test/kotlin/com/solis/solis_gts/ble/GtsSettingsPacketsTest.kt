@@ -38,7 +38,23 @@ class GtsSettingsPacketsTest {
 
         val sed = GtsSettingsPackets.buildSedentaryPacket(true, 60, 9, 0, 18, 30, noDisturbNoon = true)
         assertEquals(12, sed.size)
-        assertEquals("d5013c020301000900121e01", sed.toHex())
+        assertEquals("d3013c020301000900121e01", sed.toHex())
+
+        val alarm = GtsSettingsPackets.buildClassicAlarmPacketAB(
+            GtsWatchAlarm(id = 1, enabled = true, hour = 7, minute = 30, daysMask = 0x3E, label = "Sabah"),
+        )
+        assertEquals("ab3e071e020a020001", alarm.toHex())
+        assertEquals("ab7f07000000000002", GtsSettingsPackets.buildClassicAlarmPacketAB(
+            GtsWatchAlarm(id = 2, enabled = false, hour = 7, minute = 0, daysMask = 0x7F, label = ""),
+        ).toHex())
+
+        assertEquals("3f0301012c", GtsSettingsPackets.buildTodayTarget3F(3, 300, true).toHex())
+        assertEquals("3f040100001f40", GtsSettingsPackets.buildTodayTarget3F(4, 8000, true).toHex())
+        assertEquals("3f050100001388", GtsSettingsPackets.buildTodayTarget3F(5, 5000, true).toHex())
+        assertEquals("290107ea0c01051c", GtsSettingsPackets.buildMenstrualCycle29(true, "20261201", 5, 28).toHex())
+        assertEquals("380102005d15755f", GtsSettingsPackets.buildQueryBt3State38().toHex())
+        assertEquals("380201", GtsSettingsPackets.buildSetBt3Enabled38(true).toHex())
+        assertEquals("380200", GtsSettingsPackets.buildSetBt3Enabled38(false).toHex())
 
         val water = GtsSettingsPackets.buildDrinkWaterPacket(true, 90, 8, 0, 21, 0, noDisturbNoon = false)
         assertEquals(12, water.size)

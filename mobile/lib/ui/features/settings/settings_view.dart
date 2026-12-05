@@ -817,6 +817,183 @@ class SettingsView extends StatelessWidget {
     );
   }
 
+  // ── Body Profile & Daily Goals Sheet (`0xA9` + `0x3F`) ───────────────────
+
+  Future<void> _showBodyProfileAndGoalsSheet(BuildContext context) async {
+    final isTr = controller.s.isTr;
+    final hp = controller.healthPrefs;
+    var height = hp.heightCm.toDouble();
+    var weight = hp.weightKg;
+    var age = hp.age.toDouble();
+    var isMale = hp.isMale;
+    var stepGoal = hp.stepGoal.toDouble();
+    var kcalGoal = hp.calorieGoalKcal.toDouble();
+    var distKm = (hp.distanceGoalMeters / 1000.0).clamp(1.0, 25.0);
+
+    await showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => SolisGlassSheetFrame(
+          maxHeightFactor: 0.86,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4.5,
+                    decoration: BoxDecoration(
+                      color: SolisColors.surfaceHighest,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  isTr ? 'Profil & Günlük Hedefler' : 'Profile & Daily Goals',
+                  style: Theme.of(ctx).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 14),
+                SolisSegmentedControl(
+                  selectedIndex: isMale ? 0 : 1,
+                  labels: [isTr ? 'Erkek' : 'Male', isTr ? 'Kadın' : 'Female'],
+                  onChanged: (idx) => setSheet(() => isMale = idx == 0),
+                ),
+                const SizedBox(height: 12),
+                Text('${isTr ? "Boy" : "Height"}: ${height.round()} cm', style: const TextStyle(color: SolisColors.inkSecondary, fontSize: 13)),
+                Slider(value: height.clamp(120, 220), min: 120, max: 220, divisions: 100, activeColor: SolisColors.vermilion, onChanged: (v) => setSheet(() => height = v)),
+                Text('${isTr ? "Kilo" : "Weight"}: ${weight.round()} kg', style: const TextStyle(color: SolisColors.inkSecondary, fontSize: 13)),
+                Slider(value: weight.clamp(35, 160), min: 35, max: 160, divisions: 125, activeColor: SolisColors.vermilion, onChanged: (v) => setSheet(() => weight = v)),
+                Text('${isTr ? "Yaş" : "Age"}: ${age.round()}', style: const TextStyle(color: SolisColors.inkSecondary, fontSize: 13)),
+                Slider(value: age.clamp(12, 90), min: 12, max: 90, divisions: 78, activeColor: SolisColors.vermilion, onChanged: (v) => setSheet(() => age = v)),
+                const Divider(height: 18, color: SolisColors.separator),
+                Text('${isTr ? "Adım Hedefi (3F 04)" : "Step Goal"}: ${stepGoal.round()}', style: const TextStyle(color: SolisColors.inkSecondary, fontSize: 13)),
+                Slider(value: stepGoal.clamp(2000, 20000), min: 2000, max: 20000, divisions: 18, activeColor: SolisColors.appleGreen, onChanged: (v) => setSheet(() => stepGoal = v)),
+                Text('${isTr ? "Kalori Hedefi (3F 03)" : "Calorie Goal"}: ${kcalGoal.round()} kcal', style: const TextStyle(color: SolisColors.inkSecondary, fontSize: 13)),
+                Slider(value: kcalGoal.clamp(100, 1500), min: 100, max: 1500, divisions: 28, activeColor: SolisColors.appleOrange, onChanged: (v) => setSheet(() => kcalGoal = v)),
+                Text('${isTr ? "Mesafe Hedefi (3F 05)" : "Distance Goal"}: ${distKm.toStringAsFixed(1)} km', style: const TextStyle(color: SolisColors.inkSecondary, fontSize: 13)),
+                Slider(value: distKm.clamp(1.0, 25.0), min: 1.0, max: 25.0, divisions: 48, activeColor: SolisColors.appleSky, onChanged: (v) => setSheet(() => distKm = v)),
+                const SizedBox(height: 12),
+                SolisPrimaryButton(
+                  label: isTr ? 'Kaydet & Saate Yaz' : 'Save & Sync',
+                  icon: CupertinoIcons.checkmark,
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    await controller.saveBodyProfileAndGoals(
+                      heightCm: height.round(),
+                      weightKg: weight,
+                      age: age.round(),
+                      isMale: isMale,
+                      stepGoal: stepGoal.round(),
+                      calorieGoalKcal: kcalGoal.round(),
+                      distanceGoalMeters: (distKm * 1000).round(),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ── Women's Health / Menstrual Cycle Sheet (`0x29`) ──────────────────────
+
+  Future<void> _showMenstrualCycleSheet(BuildContext context) async {
+    final isTr = controller.s.isTr;
+    final ws = controller.watchSettings;
+    var enabled = ws.menstrualEnabled;
+    var periodDays = ws.menstrualPeriodDays.toDouble();
+    var cycleDays = ws.menstrualCycleDays.toDouble();
+    var startDate = ws.menstrualStartDate;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => SolisGlassSheetFrame(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4.5,
+                  decoration: BoxDecoration(
+                    color: SolisColors.surfaceHighest,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                isTr ? 'Kadın Sağlığı · Döngü (0x29)' : 'Cycle Tracking (0x29)',
+                style: Theme.of(ctx).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 10),
+              _SheetSwitchRow(
+                label: isTr ? 'Saatte Döngü Takibi' : 'Watch Cycle Reminder',
+                value: enabled,
+                onChanged: (v) => setSheet(() => enabled = v),
+              ),
+              const SizedBox(height: 8),
+              _SheetTimeButton(
+                label: isTr ? 'Son Başlangıç Tarihi' : 'Last Start Date',
+                value: startDate.length == 8
+                    ? '${startDate.substring(6, 8)}.${startDate.substring(4, 6)}.${startDate.substring(0, 4)}'
+                    : startDate,
+                onTap: () async {
+                  final now = DateTime.now();
+                  final picked = await showDatePicker(
+                    context: ctx,
+                    initialDate: now,
+                    firstDate: DateTime(2024),
+                    lastDate: DateTime(2030),
+                  );
+                  if (picked != null) {
+                    setSheet(() {
+                      startDate = '${picked.year.toString().padLeft(4, '0')}'
+                          '${picked.month.toString().padLeft(2, '0')}'
+                          '${picked.day.toString().padLeft(2, '0')}';
+                    });
+                  }
+                },
+              ),
+              const SizedBox(height: 12),
+              Text('${isTr ? "Adet Süresi" : "Period Length"}: ${periodDays.round()} ${isTr ? "gün" : "days"}', style: const TextStyle(color: SolisColors.inkSecondary, fontSize: 13)),
+              Slider(value: periodDays.clamp(2, 12), min: 2, max: 12, divisions: 10, activeColor: const Color(0xFFE1306C), onChanged: (v) => setSheet(() => periodDays = v)),
+              Text('${isTr ? "Döngü Süresi" : "Cycle Length"}: ${cycleDays.round()} ${isTr ? "gün" : "days"}', style: const TextStyle(color: SolisColors.inkSecondary, fontSize: 13)),
+              Slider(value: cycleDays.clamp(20, 45), min: 20, max: 45, divisions: 25, activeColor: const Color(0xFFE1306C), onChanged: (v) => setSheet(() => cycleDays = v)),
+              const SizedBox(height: 10),
+              SolisPrimaryButton(
+                label: isTr ? 'Kaydet & Saate Yaz' : 'Save & Sync',
+                icon: CupertinoIcons.checkmark,
+                onPressed: () async {
+                  Navigator.pop(ctx);
+                  await controller.updateMenstrualCycle(
+                    enabled: enabled,
+                    startDate: startDate,
+                    periodDays: periodDays.round(),
+                    cycleDays: cycleDays.round(),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   // ── Clock Format & Units Sheet (`0xA0` / `0xA9`) ──────────────────────────
 
   Future<void> _showUnitsSheet(BuildContext context) async {
@@ -953,13 +1130,35 @@ class SettingsView extends StatelessWidget {
                         onTap: () => _showReminderSheet(context, isWater: false),
                       ),
                       IosSettingsRow(
-                        icon: CupertinoIcons.drop_fill,
-                        iconColor: SolisColors.appleSky,
-                        title: isTr ? 'Su İçme' : 'Drink Water',
-                        valueText: ws.waterEnabled
-                            ? '${ws.waterIntervalMin} ${isTr ? "dk" : "m"}'
+                        icon: CupertinoIcons.person_crop_circle_fill,
+                        iconColor: SolisColors.appleGreen,
+                        title: isTr ? 'Profil & Günlük Hedefler' : 'Profile & Daily Goals',
+                        valueText: '${controller.healthPrefs.stepGoal} · ${controller.healthPrefs.calorieGoalKcal} kcal',
+                        onTap: () => _showBodyProfileAndGoalsSheet(context),
+                      ),
+                      IosSettingsRow(
+                        icon: CupertinoIcons.phone_circle_fill,
+                        iconColor: SolisColors.appleBlue,
+                        title: isTr ? 'BT 3.0 Saatle Arama' : 'BT 3.0 Watch Calling',
+                        subtitle: controller.bt3State != null
+                            ? '${controller.bt3State!['mac'] ?? ''} · ${controller.bt3State!['bt3Paired'] == true ? (isTr ? "Eşli" : "Paired") : (isTr ? "Hazır" : "Ready")}'
+                            : null,
+                        showChevron: false,
+                        trailing: CupertinoSwitch(
+                          value: ws.bt3Enabled,
+                          activeTrackColor: SolisColors.vermilion,
+                          onChanged: (v) => controller.setBt3CallingEnabled(v),
+                        ),
+                        onTap: isConnected ? controller.refreshBt3State : null,
+                      ),
+                      IosSettingsRow(
+                        icon: CupertinoIcons.heart_fill,
+                        iconColor: const Color(0xFFE1306C),
+                        title: isTr ? 'Kadın Sağlığı · Döngü' : 'Cycle Tracking',
+                        valueText: ws.menstrualEnabled
+                            ? '${ws.menstrualPeriodDays}/${ws.menstrualCycleDays} ${isTr ? "g" : "d"}'
                             : (isTr ? 'Kapalı' : 'Off'),
-                        onTap: () => _showReminderSheet(context, isWater: true),
+                        onTap: () => _showMenstrualCycleSheet(context),
                       ),
                       IosSettingsRow(
                         icon: CupertinoIcons.hand_raised_fill,
@@ -979,17 +1178,6 @@ class SettingsView extends StatelessWidget {
                         title: isTr ? 'Ekran Süresi' : 'Screen Timeout',
                         valueText: '${ws.screenTimeoutSec} ${isTr ? "sn" : "s"}',
                         onTap: () => _showScreenTimeoutSheet(context),
-                      ),
-                      IosSettingsRow(
-                        icon: Icons.watch_rounded,
-                        iconColor: SolisColors.appleBlue,
-                        title: isTr ? 'Takılan Bilek' : 'Wearing Wrist',
-                        valueText: ws.isLeftHand
-                            ? (isTr ? 'Sol' : 'Left')
-                            : (isTr ? 'Sağ' : 'Right'),
-                        onTap: () => controller.updateDisplayAndWrist(
-                          isLeftHand: !ws.isLeftHand,
-                        ),
                       ),
                       IosSettingsRow(
                         icon: CupertinoIcons.globe,
@@ -1106,6 +1294,29 @@ class SettingsView extends StatelessWidget {
                       ),
                     ),
                     IosSettingsRow(
+                      icon: CupertinoIcons.arrow_2_circlepath,
+                      iconColor: SolisColors.appleGreen,
+                      title: isTr ? 'Otomatik Yeniden Bağlan' : 'Auto-Reconnect',
+                      showChevron: false,
+                      trailing: CupertinoSwitch(
+                        value: ws.autoReconnect,
+                        activeTrackColor: SolisColors.vermilion,
+                        onChanged: (v) => controller.setAutoReconnect(v),
+                      ),
+                    ),
+                    IosSettingsRow(
+                      icon: CupertinoIcons.cloud_sun_fill,
+                      iconColor: SolisColors.appleSky,
+                      title: isTr ? 'Otomatik Hava Durumu' : 'Auto Weather Sync',
+                      subtitle: isTr ? 'Bağlantıda ve saatte bir saate yazar' : 'Syncs on connect and hourly',
+                      showChevron: false,
+                      trailing: CupertinoSwitch(
+                        value: ws.autoWeatherSync,
+                        activeTrackColor: SolisColors.vermilion,
+                        onChanged: (v) => controller.setAutoWeatherSync(v),
+                      ),
+                    ),
+                    IosSettingsRow(
                       icon: CupertinoIcons.wrench_fill,
                       iconColor: const Color(0xFF636366),
                       title: s.watchProbeTitle,
@@ -1154,7 +1365,7 @@ class SettingsView extends StatelessWidget {
                       DfuFirewallBadge(label: s.dfuShieldActive, compact: true),
                       const SizedBox(height: 10),
                       Text(
-                        'SOLIS v2.1.0+15 · ${sys?.manufacturer ?? "Android"} ${sys?.model ?? ""} (API ${sys?.sdkInt ?? 33})',
+                        'SOLIS v2.6.0+20 · ${sys?.manufacturer ?? "Android"} ${sys?.model ?? ""} (API ${sys?.sdkInt ?? 33})',
                         style: SolisTheme.mono(
                           color: SolisColors.inkMuted,
                           size: 11,

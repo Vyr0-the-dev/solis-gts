@@ -97,6 +97,32 @@ data class GtsStressSample(
     )
 }
 
+data class GtsBpSample(
+    val dateKey: String,
+    val minuteOfDay: Int,
+    val systolic: Int,
+    val diastolic: Int,
+) {
+    fun toMap(): Map<String, Any?> = mapOf(
+        "dateKey" to dateKey,
+        "minuteOfDay" to minuteOfDay,
+        "systolic" to systolic,
+        "diastolic" to diastolic,
+    )
+}
+
+data class GtsBreatheSample(
+    val dateKey: String,
+    val minuteOfDay: Int,
+    val breathsPerMin: Int,
+) {
+    fun toMap(): Map<String, Any?> = mapOf(
+        "dateKey" to dateKey,
+        "minuteOfDay" to minuteOfDay,
+        "breathsPerMin" to breathsPerMin,
+    )
+}
+
 data class GtsWorkoutRecord(
     val id: String,
     val sportId: Int,
@@ -158,11 +184,60 @@ data class GtsLiveWorkoutSample(
 object GtsHealthPackets {
     // ── TX Commands (55FF / 33F1) ───────────────────────────────────────────────
 
-    /** B2 FA: sync hourly step records */
-    fun buildSyncSteps(): ByteArray = byteArrayOf(0xB2.toByte(), 0xFA.toByte())
+    /**
+     * Encodes optional 12-digit `yyyyMMddHHmm` timestamp into 6 bytes matching `CommandUtil.java`
+     * (`list4 & 0x2000 = ON` on WA22GTSA).
+     */
+    private fun encodeTimestamp6(
+        sinceTimestamp: String?,
+        zeroTime: Boolean = false,
+        sleepMinusOneDayAt18: Boolean = false,
+    ): ByteArray {
+        val raw = sinceTimestamp?.filter { it.isDigit() } ?: return ByteArray(0)
+        if (raw.length != 12) return ByteArray(0)
+        var y = raw.substring(0, 4).toIntOrNull() ?: return ByteArray(0)
+        var mo = raw.substring(4, 6).toIntOrNull() ?: return ByteArray(0)
+        var d = raw.substring(6, 8).toIntOrNull() ?: return ByteArray(0)
+        var h = raw.substring(8, 10).toIntOrNull() ?: return ByteArray(0)
+        var mi = raw.substring(10, 12).toIntOrNull() ?: return ByteArray(0)
+        if (y !in 2020..2099 || mo !in 1..12 || d !in 1..31 || h !in 0..23 || mi !in 0..59) {
+            return ByteArray(0)
+        }
+        if (sleepMinusOneDayAt18) {
+            val cal = Calendar.getInstance(TimeZone.getDefault())
+            cal.set(y, mo - 1, d, 18, 0, 0)
+            cal.add(Calendar.DAY_OF_MONTH, -1)
+            y = cal.get(Calendar.YEAR)
+            mo = cal.get(Calendar.MONTH) + 1
+            d = cal.get(Calendar.DAY_OF_MONTH)
+            h = 18
+            mi = 0
+        } else if (zeroTime) {
+            h = 0
+            mi = 0
+        }
+        return byteArrayOf(
+            ((y ushr 8) and 0xFF).toByte(),
+            (y and 0xFF).toByte(),
+            (mo and 0xFF).toByte(),
+            (d and 0xFF).toByte(),
+            (h and 0xFF).toByte(),
+            (mi and 0xFF).toByte(),
+        )
+    }
 
-    /** F7 FA: sync 24-hour continuous HR history (live GTS w2 & 0x4000 == true) */
-    fun buildSync24hHeartRate(): ByteArray = byteArrayOf(0xF7.toByte(), 0xFA.toByte())
+    private fun withOptionalTimestamp(prefix0: Byte, prefix1: Byte, ts: ByteArray): ByteArray {
+        if (ts.size != 6) return byteArrayOf(prefix0, prefix1)
+        return byteArrayOf(prefix0, prefix1, ts[0], ts[1], ts[2], ts[3], ts[4], ts[5])
+    }
+
+    /** B2 FA [6B ts]: sync hourly step records */
+    fun buildSyncSteps(sinceTimestamp: String? = null): ByteArray =
+        withOptionalTimestamp(0xB2.toByte(), 0xFA.toByte(), encodeTimestamp6(sinceTimestamp, zeroTime = true))
+
+    /** F7 FA [6B ts]: sync 24-hour continuous HR history (live GTS w2 & 0x4000 == true) */
+    fun buildSync24hHeartRate(sinceTimestamp: String? = null): ByteArray =
+        withOptionalTimestamp(0xF7.toByte(), 0xFA.toByte(), encodeTimestamp6(sinceTimestamp))
 
     /** F7 01 / F7 02: toggle 24-hour continuous HR monitoring */
     fun buildSet24hHeartRateEnabled(enabled: Boolean): ByteArray =
@@ -174,13 +249,15 @@ object GtsHealthPackets {
 
     /**
      * A9 00 <17 bytes>: DeviceParametersInfo packet (`WriteCommandToBLE.sendDeviceParametersInfoToBLE`).
-     * Unset fields are filled with `0xFF` so existing watch parameters remain untouched.
+     * Always writes explicit `out[17]` (1=°C / 2=°F) because RH303LDV002985 `cmd_0xA9` (`0x020B56BC`)
+     * leaves `r8` uninitialized when `out[17] == 0xFF`, corrupting the watch to Fahrenheit.
      */
     fun buildHeartRateAlertsA9(
         enabled: Boolean,
         minBpm: Int,
         maxBpm: Int,
         stepGoal: Int? = null,
+        tempCelsius: Boolean = true,
     ): ByteArray {
         val out = ByteArray(19) { 0xFF.toByte() }
         out[0] = 0xA9.toByte()
@@ -195,15 +272,18 @@ object GtsHealthPackets {
         val clampedMin = minBpm.coerceIn(40, 100)
         out[11] = if (enabled) clampedMax.toByte() else 0xFE.toByte()
         out[12] = 0x00
+        out[17] = if (tempCelsius) 0x01 else 0x02
         out[18] = if (enabled) clampedMin.toByte() else 0x00
         return out
     }
 
-    /** 31 01: sync REM sleep algorithm records (live GTS w4 & 0x40000 == true) */
-    fun buildSyncSleepRem(): ByteArray = byteArrayOf(0x31, 0x01)
+    /** 31 01 [6B ts]: sync REM sleep algorithm records (live GTS w4 & 0x40000 == true) */
+    fun buildSyncSleepRem(sinceTimestamp: String? = null): ByteArray =
+        withOptionalTimestamp(0x31, 0x01, encodeTimestamp6(sinceTimestamp, sleepMinusOneDayAt18 = true))
 
-    /** 34 FA: sync SpO2 blood oxygen history */
-    fun buildSyncSpo2(): ByteArray = byteArrayOf(0x34, 0xFA.toByte())
+    /** 34 FA [6B ts]: sync SpO2 blood oxygen history */
+    fun buildSyncSpo2(sinceTimestamp: String? = null): ByteArray =
+        withOptionalTimestamp(0x34, 0xFA.toByte(), encodeTimestamp6(sinceTimestamp))
 
     /** 34 11 / 34 00: start or stop live on-demand SpO2 test */
     fun buildLiveSpo2Command(start: Boolean): ByteArray =
@@ -221,8 +301,34 @@ object GtsHealthPackets {
         )
     }
 
-    /** 44 FA: sync Stress / Mood / Fatigue history */
-    fun buildSyncStressMood(): ByteArray = byteArrayOf(0x44, 0xFA.toByte())
+    /** 34 04 <en> <sh> <sm> <eh> <em >: SpO2 auto-test active window (`WriteCommandToBLE.syncOxygenTimePeriod`) */
+    fun buildSpo2TimePeriod(
+        enabled: Boolean,
+        startHour: Int,
+        startMinute: Int,
+        endHour: Int,
+        endMinute: Int,
+    ): ByteArray = byteArrayOf(
+        0x34,
+        0x04,
+        if (enabled) 0x01 else 0x00,
+        startHour.coerceIn(0, 23).toByte(),
+        startMinute.coerceIn(0, 59).toByte(),
+        endHour.coerceIn(0, 23).toByte(),
+        endMinute.coerceIn(0, 59).toByte(),
+    )
+
+    /** 44 FA [6B ts]: sync Stress / Mood / Fatigue history */
+    fun buildSyncStressMood(sinceTimestamp: String? = null): ByteArray =
+        withOptionalTimestamp(0x44, 0xFA.toByte(), encodeTimestamp6(sinceTimestamp))
+
+    /** 44 11 <mode> / 44 00 FF FF FF 00: live on-demand Stress/Mood/Fatigue test (`MoodCommandUtil`) */
+    fun buildLiveStressCommand(start: Boolean): ByteArray =
+        if (start) {
+            byteArrayOf(0x44, 0x11, 0x00)
+        } else {
+            byteArrayOf(0x44, 0x00, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00)
+        }
 
     /** 44 03 <0|1> <intervalHi> <intervalLo>: toggle periodic Stress monitoring */
     fun buildAutoStressCommand(enabled: Boolean, intervalMinutes: Int = 30): ByteArray {
@@ -236,8 +342,71 @@ object GtsHealthPackets {
         )
     }
 
-    /** FD FA: sync recorded Multi-Sport workout sessions */
-    fun buildSyncWorkouts(): ByteArray = byteArrayOf(0xFD.toByte(), 0xFA.toByte())
+    /** 44 04 <en> <sh> <sm> <eh> <em >: Stress auto-test active window (`MoodCommandUtil.getMoodComandTimePeriod`) */
+    fun buildStressTimePeriod(
+        enabled: Boolean,
+        startHour: Int,
+        startMinute: Int,
+        endHour: Int,
+        endMinute: Int,
+    ): ByteArray = byteArrayOf(
+        0x44,
+        0x04,
+        if (enabled) 0x01 else 0x00,
+        startHour.coerceIn(0, 23).toByte(),
+        startMinute.coerceIn(0, 59).toByte(),
+        endHour.coerceIn(0, 23).toByte(),
+        endMinute.coerceIn(0, 59).toByte(),
+    )
+
+    /** C7 11 / C7 00: start or stop live Blood Pressure measurement (`list1 & 0x100000 = ON`) */
+    fun buildLiveBpCommand(start: Boolean): ByteArray =
+        byteArrayOf(0xC7.toByte(), if (start) 0x11 else 0x00)
+
+    /** C8 FA [6B ts]: sync offline Blood Pressure history */
+    fun buildSyncBp(sinceTimestamp: String? = null): ByteArray =
+        withOptionalTimestamp(0xC8.toByte(), 0xFA.toByte(), encodeTimestamp6(sinceTimestamp))
+
+    /** 3B 11 / 3B 00: start or stop live Breathe Rate measurement (FW `0x020B6104` active) */
+    fun buildLiveBreatheCommand(start: Boolean): ByteArray =
+        byteArrayOf(0x3B, if (start) 0x11 else 0x00)
+
+    /** 3B 03 <en> <ivHi> <ivLo>: periodic Breathe Rate monitoring */
+    fun buildAutoBreatheCommand(enabled: Boolean, intervalMinutes: Int = 30): ByteArray {
+        val iv = intervalMinutes.coerceIn(10, 120)
+        return byteArrayOf(
+            0x3B,
+            0x03,
+            if (enabled) 0x01 else 0x00,
+            ((iv ushr 8) and 0xFF).toByte(),
+            (iv and 0xFF).toByte(),
+        )
+    }
+
+    /** 3B 04 <en> <sh> <sm> <eh> <em >: Breathe Rate auto-test active window */
+    fun buildBreatheTimePeriod(
+        enabled: Boolean,
+        startHour: Int,
+        startMinute: Int,
+        endHour: Int,
+        endMinute: Int,
+    ): ByteArray = byteArrayOf(
+        0x3B,
+        0x04,
+        if (enabled) 0x01 else 0x00,
+        startHour.coerceIn(0, 23).toByte(),
+        startMinute.coerceIn(0, 59).toByte(),
+        endHour.coerceIn(0, 23).toByte(),
+        endMinute.coerceIn(0, 59).toByte(),
+    )
+
+    /** 3B FA [6B ts]: sync offline Breathe Rate history */
+    fun buildSyncBreathe(sinceTimestamp: String? = null): ByteArray =
+        withOptionalTimestamp(0x3B, 0xFA.toByte(), encodeTimestamp6(sinceTimestamp))
+
+    /** FD FA [6B ts]: sync recorded Multi-Sport workout sessions */
+    fun buildSyncWorkouts(sinceTimestamp: String? = null): ByteArray =
+        withOptionalTimestamp(0xFD.toByte(), 0xFA.toByte(), encodeTimestamp6(sinceTimestamp, zeroTime = true))
 
     /** FD 11/00 <sportId> <intervalMin>: start or stop workout mode on watch */
     fun buildWorkoutControl(start: Boolean, sportId: Int, intervalMinutes: Int = 1): ByteArray =
@@ -248,9 +417,64 @@ object GtsHealthPackets {
             intervalMinutes.coerceIn(1, 255).toByte(),
         )
 
+    /** FD 22 (pause) / FD 33 (resume) active workout (`WriteCommandToBLE.controlMultipleSportsModes`) */
+    fun buildWorkoutPauseResume(
+        pause: Boolean,
+        sportId: Int,
+        durationSec: Int,
+        intervalMinutes: Int = 1,
+    ): ByteArray {
+        val dur = durationSec.coerceAtLeast(0)
+        return byteArrayOf(
+            0xFD.toByte(),
+            if (pause) 0x22 else 0x33,
+            (sportId and 0xFF).toByte(),
+            intervalMinutes.coerceIn(1, 255).toByte(),
+            ((dur / 3600) and 0xFF).toByte(),
+            (((dur % 3600) / 60) and 0xFF).toByte(),
+            ((dur % 60) and 0xFF).toByte(),
+        )
+    }
+
+    /** FD 44 (13B): push phone GPS distance, calories, duration & pace to watch during active workout */
+    fun buildWorkoutGpsLiveData(
+        sportId: Int,
+        durationSec: Int,
+        distanceMeters: Double,
+        calories: Int,
+        paceSecPerKm: Int,
+        intervalMinutes: Int = 1,
+    ): ByteArray {
+        val dur = durationSec.coerceAtLeast(0)
+        val distKm = (distanceMeters / 1000.0).coerceAtLeast(0.0)
+        val kmInt = distKm.toInt().coerceIn(0, 255)
+        val kmFrac = (((distKm - kmInt) * 100.0).toInt()).coerceIn(0, 99)
+        val cal = calories.coerceIn(0, 65535)
+        val paceClamped = paceSecPerKm.coerceIn(0, 5999)
+        return byteArrayOf(
+            0xFD.toByte(),
+            0x44,
+            (sportId and 0xFF).toByte(),
+            intervalMinutes.coerceIn(1, 255).toByte(),
+            ((dur / 3600) and 0xFF).toByte(),
+            (((dur % 3600) / 60) and 0xFF).toByte(),
+            ((dur % 60) and 0xFF).toByte(),
+            ((cal ushr 8) and 0xFF).toByte(),
+            (cal and 0xFF).toByte(),
+            (kmInt and 0xFF).toByte(),
+            (kmFrac and 0xFF).toByte(),
+            ((paceClamped / 60) and 0xFF).toByte(),
+            ((paceClamped % 60) and 0xFF).toByte(),
+        )
+    }
+
     /** FD 66 AA: query watch supported sports bitmask */
     fun buildQuerySupportedSports(): ByteArray =
         byteArrayOf(0xFD.toByte(), 0x66, 0xAA.toByte())
+
+    /** FD AA: query currently active sport mode */
+    fun buildQueryActiveSport(): ByteArray =
+        byteArrayOf(0xFD.toByte(), 0xAA.toByte())
 
     // ── RX Parsers ──────────────────────────────────────────────────────────────
 
@@ -470,6 +694,113 @@ object GtsHealthPackets {
             count = count,
             distanceKm = distKm,
         )
+    }
+
+    /** Parses live `44 11/00` Stress/Mood/Fatigue result -> `(mood, stress, fatigue, isFinal)` or `null`. */
+    fun parseLiveStress44(frame: ByteArray): Map<String, Any>? {
+        if (frame.size < 5 || u8(frame[0]) != 0x44) return null
+        val sub = u8(frame[1])
+        if (sub != 0x11 && sub != 0x00) return null
+        val mood = u8(frame[2])
+        val stress = u8(frame[3])
+        val fatigue = u8(frame[4])
+        if (mood == 0xFF && stress == 0xFF && fatigue == 0xFF) return null
+        return mapOf(
+            "mood" to (if (mood == 0xFF) -1 else mood),
+            "stress" to (if (stress == 0xFF) -1 else stress.coerceIn(0, 100)),
+            "fatigue" to (if (fatigue == 0xFF) -1 else fatigue.coerceIn(0, 100)),
+            "isFinal" to (sub == 0x00),
+        )
+    }
+
+    fun isBpSyncDone(frame: ByteArray): Boolean =
+        frame.size >= 2 && u8(frame[0]) == 0xC8 && u8(frame[1]) == 0xFD
+
+    /** Parses `C7` live BP (`DataProcessing.bloodPressureRealTimeDataOperate`): `(systolic, diastolic, isFinal)`. */
+    fun parseLiveBpC7(frame: ByteArray): Triple<Int, Int, Boolean>? {
+        if (frame.size < 5 || u8(frame[0]) != 0xC7) return null
+        if (u8(frame[2]) != 0x00) return null
+        val sys = u8(frame[3])
+        val dia = u8(frame[4])
+        if (sys !in 60..240 || dia !in 35..160) return null
+        return Triple(sys, dia, u8(frame[1]) == 0x00)
+    }
+
+    /** Parses `C8` offline BP (`DataProcessing.bloodPressureOffLineDataOperate`). */
+    fun parseBpOfflineC8(frame: ByteArray): GtsBpSample? {
+        if (frame.size < 9 || u8(frame[0]) != 0xC8 || u8(frame[1]) == 0xFD) return null
+        val year = u16(frame[1], frame[2])
+        val month = u8(frame[3])
+        val day = u8(frame[4])
+        val hour = u8(frame[5])
+        val min = u8(frame[6])
+        val sys = u8(frame[7])
+        val dia = u8(frame[8])
+        if (year !in 2020..2099 || month !in 1..12 || day !in 1..31 || hour !in 0..23 || min !in 0..59) return null
+        if (sys !in 60..240 || dia !in 35..160) return null
+        return GtsBpSample(
+            dateKey = formatDateKey(year, month, day),
+            minuteOfDay = hour * 60 + min,
+            systolic = sys,
+            diastolic = dia,
+        )
+    }
+
+    fun isBreatheSyncDone(frame: ByteArray): Boolean =
+        frame.size >= 3 && u8(frame[0]) == 0x3B && u8(frame[1]) == 0xFA && u8(frame[2]) == 0xFD
+
+    /** Parses `3B 11/00` live Breathe Rate (`breathsPerMin`, `isFinal`). */
+    fun parseLiveBreathe3B(frame: ByteArray): Pair<Int, Boolean>? {
+        if (frame.size < 4 || u8(frame[0]) != 0x3B) return null
+        val sub = u8(frame[1])
+        if (sub != 0x11 && sub != 0x00) return null
+        if (u8(frame[2]) != 0x00) return null
+        val bpm = u8(frame[3])
+        if (bpm !in 5..60) return null
+        return bpm to (sub == 0x00)
+    }
+
+    /** Parses `3B FA` offline Breathe Rate slots. */
+    fun parseBreatheOffline3B(frame: ByteArray): List<GtsBreatheSample> {
+        if (frame.size < 9 || u8(frame[0]) != 0x3B || u8(frame[1]) != 0xFA) return emptyList()
+        if (u8(frame[2]) == 0xFD) return emptyList()
+        val year = u16(frame[2], frame[3])
+        val month = u8(frame[4])
+        val day = u8(frame[5])
+        if (year !in 2020..2099 || month !in 1..12 || day !in 1..31) return emptyList()
+        var dateKey = formatDateKey(year, month, day)
+        var hour = u8(frame[6])
+        if (hour == 0) {
+            dateKey = previousDateKey(dateKey)
+            hour = 24
+        }
+        if (hour !in 1..24) return emptyList()
+        val baseMin = hour * 60
+        val out = ArrayList<GtsBreatheSample>()
+        for (i in 0 until (frame.size - 8)) {
+            val raw = u8(frame[i + 8])
+            if (raw !in 5..60) continue
+            val minuteOfDay = (baseMin - ((11 - i) * 10)).coerceIn(0, 1439)
+            out.add(GtsBreatheSample(dateKey = dateKey, minuteOfDay = minuteOfDay, breathsPerMin = raw))
+        }
+        return out
+    }
+
+    /** Parses `FD 66 ...` watch supported sports bitmask response into 1-based sport IDs. */
+    fun parseSupportedSportsFd66(frame: ByteArray): List<Int> {
+        if (frame.size < 4 || u8(frame[0]) != 0xFD || u8(frame[1]) != 0x66) return emptyList()
+        val out = ArrayList<Int>()
+        // Bitmask bytes start at index 2 (MSB-first or LSB-first per byte; decode bit indices)
+        val payloadBytes = frame.size - 2
+        for (byteIdx in 0 until payloadBytes) {
+            val b = u8(frame[frame.size - 1 - byteIdx])
+            for (bit in 0 until 8) {
+                if ((b and (1 shl bit)) != 0) {
+                    out.add(byteIdx * 8 + bit + 1)
+                }
+            }
+        }
+        return out
     }
 
     // ── Stateful Accumulators for Multi-Frame Health Streams ───────────────────

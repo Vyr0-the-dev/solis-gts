@@ -581,6 +581,38 @@ class GtsBleManager(
                 GtsProtocolConstants.CHAR_UTE_CTRL_NOTIFY,
                 predicate = { it.size >= 3 && it[0] == 0x37.toByte() && it[1] == 0xAA.toByte() },
             )?.toHex()
+
+            delay(GtsProtocolConstants.COMMAND_SPACING_MS)
+            val btMacFrame = sendControlExpectNotifyLocked(
+                activeGatt, ctrlWrite, GtsProtocolConstants.CMD_BT_MAC_QUERY,
+                GtsProtocolConstants.CHAR_UTE_CTRL_NOTIFY,
+                predicate = { it.size >= 7 && it[0] == 0xAE.toByte() },
+                timeoutMs = 2_000L,
+            )
+            result["btMacHex"] = btMacFrame?.toHex()
+
+            delay(GtsProtocolConstants.COMMAND_SPACING_MS)
+            val moodAlgoFrame = sendControlExpectNotifyLocked(
+                activeGatt, ctrlWrite, GtsProtocolConstants.CMD_MOOD_ALGO_QUERY,
+                GtsProtocolConstants.CHAR_UTE_CTRL_NOTIFY,
+                predicate = { it.size >= 3 && it[0] == 0x44.toByte() && it[1] == 0x0F.toByte() },
+                timeoutMs = 2_000L,
+            )
+            result["moodAlgoHex"] = moodAlgoFrame?.toHex()
+            result["moodAlgoName"] = moodAlgoFrame?.let { f ->
+                if (f.size >= 7) {
+                    val strBytes = f.copyOfRange(6, f.size)
+                    String(strBytes, Charsets.US_ASCII).trim('\u0000', ' ')
+                } else null
+            }
+
+            delay(GtsProtocolConstants.COMMAND_SPACING_MS)
+            result["moodActiveHex"] = sendControlExpectNotifyLocked(
+                activeGatt, ctrlWrite, GtsProtocolConstants.CMD_MOOD_ACTIVE_QUERY,
+                GtsProtocolConstants.CHAR_UTE_CTRL_NOTIFY,
+                predicate = { it.size >= 3 && it[0] == 0x44.toByte() && it[1] == 0x0D.toByte() },
+                timeoutMs = 2_000L,
+            )?.toHex()
         }
 
         emitState()
@@ -1226,20 +1258,222 @@ class GtsBleManager(
         mapOf("ok" to true, "count" to min(templates.size, 5))
     }
 
+    suspend fun pushIncomingCall(phoneNumber: String, displayName: String): Map<String, Any?> = gattMutex.withLock {
+        val activeGatt = gatt
+            ?: return@withLock mapOf("ok" to false, "error" to "Watch is not connected")
+        if (isUploading) return@withLock mapOf("ok" to false, "error" to "Upload active")
+        val ctrlWrite = findCharacteristic(activeGatt, GtsProtocolConstants.SERVICE_UTE_CTRL, GtsProtocolConstants.CHAR_UTE_CTRL_WRITE)
+            ?: return@withLock mapOf("ok" to false, "error" to "33F1 unavailable")
+        val dataWrite = findCharacteristic(activeGatt, GtsProtocolConstants.SERVICE_UTE_DATA, GtsProtocolConstants.CHAR_UTE_DATA_WRITE)
+
+        // 1. 45 FA <asciiPhone> on 34F1 (enables watch quick-SMS reply with exact caller number)
+        if (phoneNumber.isNotBlank() && dataWrite != null) {
+            val pkt45 = GtsSmartPackets.buildCallerPhoneNumberPacket45(phoneNumber)
+            writeCharacteristicLocked(activeGatt, dataWrite, pkt45, BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE)
+            delay(100L)
+        }
+        // 2. C5 caller name (MSG_TYPE_CALL = 0) on 33F1
+        val label = GtsTextCleaner.cleanForWatch(displayName.ifBlank { phoneNumber }, enableCleaner = true, asciiFoldTurkish = true, maxChars = 48)
+        if (label.isNotEmpty()) {
+            val chunks = GtsSmartPackets.buildNotificationPackets(label, GtsSmartPackets.MSG_TYPE_CALL)
+            for (pkt in chunks) {
+                writeCharacteristicLocked(activeGatt, ctrlWrite, pkt, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
+                delay(70L)
+            }
+        }
+        // 3. AB incoming call vibrate on 33F1
+        val vib = GtsSmartPackets.buildIncomingCallVibratePacketAB(5)
+        val st = writeCharacteristicLocked(activeGatt, ctrlWrite, vib, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
+        mapOf("ok" to (st == BluetoothGatt.GATT_SUCCESS))
+    }
+
+    suspend fun pushCallEnded(): Map<String, Any?> = gattMutex.withLock {
+        val activeGatt = gatt
+            ?: return@withLock mapOf("ok" to false, "error" to "Watch is not connected")
+        if (isUploading) return@withLock mapOf("ok" to false, "error" to "Upload active")
+        val ctrlWrite = findCharacteristic(activeGatt, GtsProtocolConstants.SERVICE_UTE_CTRL, GtsProtocolConstants.CHAR_UTE_CTRL_WRITE)
+            ?: return@withLock mapOf("ok" to false, "error" to "33F1 unavailable")
+        val st = writeCharacteristicLocked(activeGatt, ctrlWrite, GtsSmartPackets.buildOffHookCommandC1(), BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
+        mapOf("ok" to (st == BluetoothGatt.GATT_SUCCESS))
+    }
+
+    suspend fun pushSmsReplyResult(success: Boolean): Map<String, Any?> = gattMutex.withLock {
+        val activeGatt = gatt
+            ?: return@withLock mapOf("ok" to false, "error" to "Watch is not connected")
+        if (isUploading) return@withLock mapOf("ok" to false, "error" to "Upload active")
+        val ctrlWrite = findCharacteristic(activeGatt, GtsProtocolConstants.SERVICE_UTE_CTRL, GtsProtocolConstants.CHAR_UTE_CTRL_WRITE)
+            ?: return@withLock mapOf("ok" to false, "error" to "33F1 unavailable")
+        val st = writeCharacteristicLocked(activeGatt, ctrlWrite, GtsSmartPackets.buildSmsReplyResult52(success), BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
+        mapOf("ok" to (st == BluetoothGatt.GATT_SUCCESS))
+    }
+
+    suspend fun queryBt3State(): Map<String, Any?> = gattMutex.withLock {
+        val activeGatt = gatt
+            ?: return@withLock mapOf("ok" to false, "error" to "Watch is not connected")
+        if (isUploading) return@withLock mapOf("ok" to false, "error" to "Upload active")
+        val dataWrite = findCharacteristic(activeGatt, GtsProtocolConstants.SERVICE_UTE_DATA, GtsProtocolConstants.CHAR_UTE_DATA_WRITE)
+            ?: return@withLock mapOf("ok" to false, "error" to "34F1 unavailable")
+        val pkt = GtsSettingsPackets.buildQueryBt3State38()
+        val resp = sendDataExpectNotifyLocked(
+            activeGatt, dataWrite, pkt,
+            GtsProtocolConstants.CHAR_UTE_DATA_NOTIFY,
+            predicate = { it.size >= 3 && it[0] == 0x38.toByte() && it[1] == 0x01.toByte() },
+            timeoutMs = 3_500L,
+        )
+        if (resp == null) {
+            return@withLock mapOf("ok" to false, "error" to "BT 3.0 state query timed out (0x38)")
+        }
+        var btName = connectedName ?: "QCY Watch GTS"
+        var btMac = connectedMac ?: ""
+        var switchState = 0
+        var pairState = 0
+        if (resp.size >= 31) {
+            btName = String(resp, 2, 20, Charsets.US_ASCII).trim('\u0000', ' ')
+            btMac = (22..27).joinToString(":") { "%02X".format(resp[it].toInt() and 0xFF) }
+            switchState = resp[28].toInt() and 0xFF
+            pairState = resp[29].toInt() and 0xFF
+        }
+        mapOf(
+            "ok" to true,
+            "name" to btName,
+            "mac" to btMac,
+            "bt3Enabled" to (switchState == 1),
+            "bt3Paired" to (pairState == 1),
+            "rawHex" to resp.toHex(),
+        )
+    }
+
+    suspend fun setBt3Enabled(enabled: Boolean): Map<String, Any?> = gattMutex.withLock {
+        val activeGatt = gatt
+            ?: return@withLock mapOf("ok" to false, "error" to "Watch is not connected")
+        if (isUploading) return@withLock mapOf("ok" to false, "error" to "Upload active")
+        val dataWrite = findCharacteristic(activeGatt, GtsProtocolConstants.SERVICE_UTE_DATA, GtsProtocolConstants.CHAR_UTE_DATA_WRITE)
+            ?: return@withLock mapOf("ok" to false, "error" to "34F1 unavailable")
+        val st = writeCharacteristicLocked(activeGatt, dataWrite, GtsSettingsPackets.buildSetBt3Enabled38(enabled), BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE)
+        if (st == BluetoothGatt.GATT_SUCCESS) {
+            mapOf("ok" to true, "enabled" to enabled)
+        } else {
+            mapOf("ok" to false, "error" to "BT 3.0 toggle failed (status=$st)")
+        }
+    }
+
+    suspend fun querySupportedSports(): Map<String, Any?> = gattMutex.withLock {
+        val activeGatt = gatt
+            ?: return@withLock mapOf("ok" to false, "error" to "Watch is not connected")
+        if (isUploading) return@withLock mapOf("ok" to false, "error" to "Upload active")
+        val ctrlWrite = findCharacteristic(activeGatt, GtsProtocolConstants.SERVICE_UTE_CTRL, GtsProtocolConstants.CHAR_UTE_CTRL_WRITE)
+            ?: return@withLock mapOf("ok" to false, "error" to "33F1 unavailable")
+        val resp = sendControlExpectNotifyLocked(
+            activeGatt, ctrlWrite, GtsHealthPackets.buildQuerySupportedSports(),
+            GtsProtocolConstants.CHAR_UTE_CTRL_NOTIFY,
+            predicate = { it.size >= 4 && it[0] == 0xFD.toByte() && it[1] == 0x66.toByte() },
+            timeoutMs = 3_000L,
+        ) ?: return@withLock mapOf("ok" to false, "error" to "Supported sports query timed out (FD 66 AA)")
+        mapOf(
+            "ok" to true,
+            "sportIds" to GtsHealthPackets.parseSupportedSportsFd66(resp),
+            "rawHex" to resp.toHex(),
+        )
+    }
+
+    suspend fun runLabDiagnostic(kind: String): Map<String, Any?> = gattMutex.withLock {
+        val activeGatt = gatt
+            ?: return@withLock mapOf("ok" to false, "error" to "Watch is not connected")
+        if (isUploading) return@withLock mapOf("ok" to false, "error" to "Upload active")
+        val ctrlWrite = findCharacteristic(activeGatt, GtsProtocolConstants.SERVICE_UTE_CTRL, GtsProtocolConstants.CHAR_UTE_CTRL_WRITE)
+            ?: return@withLock mapOf("ok" to false, "error" to "33F1 unavailable")
+
+        when (kind) {
+            "bt_mac" -> {
+                val resp = sendControlExpectNotifyLocked(
+                    activeGatt, ctrlWrite, GtsProtocolConstants.CMD_BT_MAC_QUERY,
+                    GtsProtocolConstants.CHAR_UTE_CTRL_NOTIFY,
+                    predicate = { it.size >= 7 && it[0] == 0xAE.toByte() },
+                    timeoutMs = 3_000L,
+                ) ?: return@withLock mapOf("ok" to false, "error" to "0xAE timeout")
+                val mac = (1..6).joinToString(":") { "%02X".format(resp[it].toInt() and 0xFF) }
+                mapOf("ok" to true, "kind" to kind, "summary" to "BT MAC: $mac", "rawHex" to resp.toHex())
+            }
+            "live_steps" -> {
+                val resp = sendControlExpectNotifyLocked(
+                    activeGatt, ctrlWrite, GtsProtocolConstants.CMD_LIVE_STEPS_QUERY,
+                    GtsProtocolConstants.CHAR_UTE_CTRL_NOTIFY,
+                    predicate = { it.size >= 4 && it[0] == 0xB1.toByte() },
+                    timeoutMs = 3_000L,
+                ) ?: return@withLock mapOf("ok" to false, "error" to "0xB1 timeout")
+                val steps = if (resp.size >= 5) {
+                    ((resp[1].toInt() and 0xFF) shl 24) or ((resp[2].toInt() and 0xFF) shl 16) or
+                        ((resp[3].toInt() and 0xFF) shl 8) or (resp[4].toInt() and 0xFF)
+                } else 0
+                mapOf("ok" to true, "kind" to kind, "summary" to "Canlı adım (0xB1): $steps", "rawHex" to resp.toHex())
+            }
+            "gsensor" -> {
+                val resp = sendControlExpectNotifyLocked(
+                    activeGatt, ctrlWrite, GtsProtocolConstants.CMD_GSENSOR_QUERY,
+                    GtsProtocolConstants.CHAR_UTE_CTRL_NOTIFY,
+                    predicate = { it.size >= 2 && it[0] == 0xE7.toByte() },
+                    timeoutMs = 3_000L,
+                ) ?: return@withLock mapOf("ok" to false, "error" to "0xE7 G-sensor timeout")
+                val summary = if (resp.size >= 7) {
+                    val x = ((resp[1].toInt() shl 8) or (resp[2].toInt() and 0xFF)).toShort().toInt()
+                    val y = ((resp[3].toInt() shl 8) or (resp[4].toInt() and 0xFF)).toShort().toInt()
+                    val z = ((resp[5].toInt() shl 8) or (resp[6].toInt() and 0xFF)).toShort().toInt()
+                    "STK8321 X=$x Y=$y Z=$z"
+                } else {
+                    "G-Sensor HEX: ${resp.toHex()}"
+                }
+                mapOf("ok" to true, "kind" to kind, "summary" to summary, "rawHex" to resp.toHex())
+            }
+            "hardfault_log", "sleep_log" -> {
+                val cmd = if (kind == "hardfault_log") GtsProtocolConstants.CMD_DEBUG_HARDFAULT else GtsProtocolConstants.CMD_DEBUG_SLEEP_LOG
+                val frames = ArrayList<String>()
+                var lastRx = SystemClock.elapsedRealtime()
+                healthFrameTap = { frame ->
+                    if (frame.isNotEmpty() && (frame[0].toInt() and 0xFF) == 0xFE) {
+                        lastRx = SystemClock.elapsedRealtime()
+                        if (frames.size < 40) frames.add(frame.toHex())
+                    }
+                }
+                try {
+                    val st = writeCharacteristicLocked(activeGatt, ctrlWrite, cmd, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
+                    if (st != BluetoothGatt.GATT_SUCCESS) {
+                        return@withLock mapOf("ok" to false, "error" to "0xFE write failed ($st)")
+                    }
+                    val start = SystemClock.elapsedRealtime()
+                    while (SystemClock.elapsedRealtime() - start < 3_500L && SystemClock.elapsedRealtime() - lastRx < 1_000L) {
+                        delay(80L)
+                    }
+                } finally {
+                    healthFrameTap = null
+                }
+                mapOf(
+                    "ok" to true,
+                    "kind" to kind,
+                    "summary" to "${frames.size} paket alındı (${if (kind == "hardfault_log") "FE 06 01" else "FE 07 01"})",
+                    "rawHex" to frames.take(8).joinToString("\n"),
+                )
+            }
+            else -> mapOf("ok" to false, "error" to "Unknown diagnostic kind: $kind")
+        }
+    }
+
     // ── Phase 4: Health Biometrics & Multi-Sports Sync / Live Control ───────────
 
     /**
-     * Sequentially syncs real health telemetry from QCY Watch GTS over `55FF/33F1` -> `33F2`:
-     *   1. Hourly Steps (`B2 FA` -> `B2 FD`)
-     *   2. 24h Continuous Heart Rate (`F7 FA` -> `F7 FD`)
-     *   3. Sleep + REM (`31 01` -> `31 02`)
-     *   4. SpO2 Blood Oxygen (`34 FA` -> `34 FA FD`)
-     *   5. Stress / Mood / Fatigue (`44 FA` -> `44 FA FD`)
-     *   6. Multi-Sport Workout History (`FD FA` -> `FD FD`)
+     * Sequentially syncs real health telemetry from QCY Watch GTS over `55FF/33F1` -> `33F2` + `34F2`:
+     *   1. Hourly Steps (`B2 FA [ts]` -> `B2 FD`)
+     *   2. 24h Continuous Heart Rate (`F7 FA [ts]` -> `F7 FD`)
+     *   3. Sleep + REM (`31 01 [ts]` -> `32..` on `34F2` -> `31 02`)
+     *   4. SpO2 Blood Oxygen (`34 FA [ts]` -> `34 FA FD`)
+     *   5. Stress / Mood / Fatigue (`44 FA [ts]` -> `34F2` -> `44 FA FD`)
+     *   6. Blood Pressure (`C8 FA [ts]` -> `C8 FD`)
+     *   7. Breathe Rate (`3B FA [ts]` -> `3B FA FD`)
+     *   8. Multi-Sport Workout History (`FD FA [ts]` -> `FD FD`)
      */
     suspend fun syncAllHealthData(
         heightCm: Int = 172,
         weightKg: Double = 70.0,
+        sinceTimestamp: String? = null,
     ): Map<String, Any?> = gattMutex.withLock {
         val activeGatt = gatt
             ?: return@withLock mapOf("ok" to false, "error" to "Watch is not connected")
@@ -1257,6 +1491,8 @@ class GtsBleManager(
         val sleepAcc = GtsHealthPackets.SleepRemAccumulator()
         val spo2Out = LinkedHashMap<String, GtsSpo2Sample>()
         val stressOut = LinkedHashMap<String, GtsStressSample>()
+        val bpOut = LinkedHashMap<String, GtsBpSample>()
+        val breatheOut = LinkedHashMap<String, GtsBreatheSample>()
         val workoutAcc = GtsHealthPackets.WorkoutFdAccumulator()
 
         suspend fun collectStream(
@@ -1271,7 +1507,7 @@ class GtsBleManager(
                 "health_sync_progress",
                 mapOf(
                     "step" to stepKey,
-                    "percent" to ((stepIndex * 100) / 6).coerceIn(0, 99),
+                    "percent" to ((stepIndex * 100) / 8).coerceIn(0, 99),
                 )
             )
             var lastRxMs = SystemClock.elapsedRealtime()
@@ -1306,8 +1542,8 @@ class GtsBleManager(
             delay(120L)
         }
 
-        // 1. Steps (B2 FA)
-        collectStream(0, "steps", GtsHealthPackets.buildSyncSteps()) { frame ->
+        // 1. Steps (B2 FA [ts])
+        collectStream(0, "steps", GtsHealthPackets.buildSyncSteps(sinceTimestamp)) { frame ->
             if (GtsHealthPackets.isStepSyncDone(frame)) return@collectStream true
             GtsHealthPackets.parseStepHourly(frame, heightCm, weightKg)?.let { rec ->
                 stepsOut["${rec.dateKey}_${rec.hour}"] = rec
@@ -1315,8 +1551,8 @@ class GtsBleManager(
             false
         }
 
-        // 2. 24h Heart Rate (F7 FA)
-        collectStream(1, "heart_rate", GtsHealthPackets.buildSync24hHeartRate()) { frame ->
+        // 2. 24h Heart Rate (F7 FA [ts])
+        collectStream(1, "heart_rate", GtsHealthPackets.buildSync24hHeartRate(sinceTimestamp)) { frame ->
             if (GtsHealthPackets.isHr24hSyncDone(frame)) return@collectStream true
             for (sample in GtsHealthPackets.parseHr24hOffline(frame)) {
                 hrOut["${sample.dateKey}_${sample.minuteOfDay}"] = sample
@@ -1324,14 +1560,14 @@ class GtsBleManager(
             false
         }
 
-        // 3. Sleep + REM (31 01)
-        collectStream(2, "sleep", GtsHealthPackets.buildSyncSleepRem(), idleTimeoutMs = 2200L) { frame ->
+        // 3. Sleep + REM (31 01 [ts] -> 32.. on 34F2 -> 31 02)
+        collectStream(2, "sleep", GtsHealthPackets.buildSyncSleepRem(sinceTimestamp), idleTimeoutMs = 2200L) { frame ->
             sleepAcc.feed(frame)
             sleepAcc.isComplete
         }
 
-        // 4. SpO2 (34 FA)
-        collectStream(3, "spo2", GtsHealthPackets.buildSyncSpo2()) { frame ->
+        // 4. SpO2 (34 FA [ts])
+        collectStream(3, "spo2", GtsHealthPackets.buildSyncSpo2(sinceTimestamp)) { frame ->
             if (GtsHealthPackets.isSpo2SyncDone(frame)) return@collectStream true
             for (sample in GtsHealthPackets.parseSpo2Offline(frame)) {
                 spo2Out["${sample.dateKey}_${sample.minuteOfDay}"] = sample
@@ -1339,8 +1575,8 @@ class GtsBleManager(
             false
         }
 
-        // 5. Stress / Mood / Fatigue (44 FA)
-        collectStream(4, "stress", GtsHealthPackets.buildSyncStressMood()) { frame ->
+        // 5. Stress / Mood / Fatigue (44 FA [ts] -> 34F2)
+        collectStream(4, "stress", GtsHealthPackets.buildSyncStressMood(sinceTimestamp)) { frame ->
             if (GtsHealthPackets.isStressSyncDone(frame)) return@collectStream true
             for (sample in GtsHealthPackets.parseStressOffline(frame)) {
                 stressOut["${sample.dateKey}_${sample.minuteOfDay}"] = sample
@@ -1348,8 +1584,26 @@ class GtsBleManager(
             false
         }
 
-        // 6. Multi-Sport Workouts (FD FA)
-        collectStream(5, "workouts", GtsHealthPackets.buildSyncWorkouts(), idleTimeoutMs = 2200L, maxDurationMs = 12_000L) { frame ->
+        // 6. Blood Pressure (C8 FA [ts])
+        collectStream(5, "blood_pressure", GtsHealthPackets.buildSyncBp(sinceTimestamp), idleTimeoutMs = 1200L) { frame ->
+            if (GtsHealthPackets.isBpSyncDone(frame)) return@collectStream true
+            GtsHealthPackets.parseBpOfflineC8(frame)?.let { rec ->
+                bpOut["${rec.dateKey}_${rec.minuteOfDay}"] = rec
+            }
+            false
+        }
+
+        // 7. Breathe Rate (3B FA [ts])
+        collectStream(6, "breathe", GtsHealthPackets.buildSyncBreathe(sinceTimestamp), idleTimeoutMs = 1200L) { frame ->
+            if (GtsHealthPackets.isBreatheSyncDone(frame)) return@collectStream true
+            for (sample in GtsHealthPackets.parseBreatheOffline3B(frame)) {
+                breatheOut["${sample.dateKey}_${sample.minuteOfDay}"] = sample
+            }
+            false
+        }
+
+        // 8. Multi-Sport Workouts (FD FA [ts])
+        collectStream(7, "workouts", GtsHealthPackets.buildSyncWorkouts(sinceTimestamp), idleTimeoutMs = 2200L, maxDurationMs = 12_000L) { frame ->
             workoutAcc.feed(frame)
             workoutAcc.isAllDone()
         }
@@ -1360,7 +1614,7 @@ class GtsBleManager(
         val workouts = workoutAcc.results()
         Log.i(
             TAG,
-            "Health sync complete: steps=${stepsOut.size} hr=${hrOut.size} sleep=${sleepNights.size} spo2=${spo2Out.size} stress=${stressOut.size} workouts=${workouts.size}",
+            "Health sync complete: steps=${stepsOut.size} hr=${hrOut.size} sleep=${sleepNights.size} spo2=${spo2Out.size} stress=${stressOut.size} bp=${bpOut.size} breathe=${breatheOut.size} workouts=${workouts.size}",
         )
         mapOf(
             "ok" to true,
@@ -1369,6 +1623,8 @@ class GtsBleManager(
             "sleepNights" to sleepNights.map { it.toMap() },
             "spo2Samples" to spo2Out.values.map { it.toMap() },
             "stressSamples" to stressOut.values.map { it.toMap() },
+            "bpSamples" to bpOut.values.map { it.toMap() },
+            "breatheSamples" to breatheOut.values.map { it.toMap() },
             "workouts" to workouts.map { it.toMap() },
         )
     }
@@ -1390,26 +1646,43 @@ class GtsBleManager(
         }
     }
 
+    /**
+     * Syncs up to 5 alarms using verified RH303LDV002985 `0xAB` 9-byte alarm packets (`0x020B576E`) on `33F1`.
+     * Unused slots (up to 5) are explicitly disabled so deleted alarms clear on the watch.
+     */
     suspend fun syncLabelAlarms(alarms: List<GtsWatchAlarm>): Map<String, Any?> = gattMutex.withLock {
         val activeGatt = gatt
             ?: return@withLock mapOf("ok" to false, "error" to "Watch is not connected")
         if (isUploading) return@withLock mapOf("ok" to false, "error" to "Upload active")
-        val dataWrite = findCharacteristic(
+        val ctrlWrite = findCharacteristic(
             activeGatt,
-            GtsProtocolConstants.SERVICE_UTE_DATA,
-            GtsProtocolConstants.CHAR_UTE_DATA_WRITE,
-        ) ?: return@withLock mapOf("ok" to false, "error" to "34F1 unavailable")
+            GtsProtocolConstants.SERVICE_UTE_CTRL,
+            GtsProtocolConstants.CHAR_UTE_CTRL_WRITE,
+        ) ?: return@withLock mapOf("ok" to false, "error" to "33F1 unavailable")
 
-        val packets = GtsSettingsPackets.buildLabelAlarmPackets(alarms, maxCommLen = maxCommLen)
-        for (pkt in packets) {
+        val bySlot = LinkedHashMap<Int, GtsWatchAlarm>()
+        alarms.take(5).forEachIndexed { idx, a ->
+            val slot = (idx + 1).coerceIn(1, 5)
+            bySlot[slot] = a.copy(id = slot)
+        }
+        for (slot in 1..5) {
+            val item = bySlot[slot] ?: GtsWatchAlarm(
+                id = slot,
+                enabled = false,
+                hour = 7,
+                minute = 0,
+                daysMask = 0x7F,
+                label = "",
+            )
+            val pkt = GtsSettingsPackets.buildClassicAlarmPacketAB(item)
             val st = writeCharacteristicLocked(
                 activeGatt,
-                dataWrite,
+                ctrlWrite,
                 pkt,
-                BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE,
+                BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT,
             )
             if (st != BluetoothGatt.GATT_SUCCESS) {
-                return@withLock mapOf("ok" to false, "error" to "Alarm write failed (status=$st)")
+                return@withLock mapOf("ok" to false, "error" to "Alarm slot $slot write failed (status=$st)")
             }
             delay(140L)
         }
@@ -1680,7 +1953,10 @@ class GtsBleManager(
     }
 
     private fun handleCharacteristicNotification(charUuid: UUID, value: ByteArray) {
-        if (charUuid == GtsProtocolConstants.CHAR_UTE_CTRL_NOTIFY) {
+        // CRITICAL: Sleep blocks (`0x32..`) and Mood/Stress (`0x44 FA`) arrive on `34F2` (`CHAR_UTE_DATA_NOTIFY`)!
+        if (charUuid == GtsProtocolConstants.CHAR_UTE_CTRL_NOTIFY ||
+            charUuid == GtsProtocolConstants.CHAR_UTE_DATA_NOTIFY
+        ) {
             healthFrameTap?.invoke(value)
         }
         for (waiter in notificationWaiters) {
@@ -1725,6 +2001,24 @@ class GtsBleManager(
                     emitEvent("live_spo2", mapOf("spo2" to spo2, "isFinal" to isFinal))
                 }
             }
+            0x44 -> {
+                GtsHealthPackets.parseLiveStress44(frame)?.let { map ->
+                    val out = LinkedHashMap<String, Any?>()
+                    out["type"] = "live_stress"
+                    out.putAll(map)
+                    emitEvent("live_stress", out)
+                }
+            }
+            0xC7 -> {
+                GtsHealthPackets.parseLiveBpC7(frame)?.let { (sys, dia, isFinal) ->
+                    emitEvent("live_bp", mapOf("systolic" to sys, "diastolic" to dia, "isFinal" to isFinal))
+                }
+            }
+            0x3B -> {
+                GtsHealthPackets.parseLiveBreathe3B(frame)?.let { (bpm, isFinal) ->
+                    emitEvent("live_breathe", mapOf("breathsPerMin" to bpm, "isFinal" to isFinal))
+                }
+            }
             0xFD -> {
                 GtsHealthPackets.parseLiveWorkoutFd(frame)?.let { sample ->
                     emitEvent("live_workout", sample.toMap())
@@ -1735,13 +2029,19 @@ class GtsBleManager(
 
     /**
      * Decodes verified Watch -> Phone interactive button events from `33F2` / `34F2`
-     * (`BluetoothLeService.java` L1815..1965): Camera Shutter, Music Control, Find Phone.
+     * (`BluetoothLeService.java` L1815..1965 & L4574): Camera Shutter, Music Control, Find Phone,
+     * Call Reject/Mute, and Watch Quick SMS Reply (`0x52`).
      */
     private fun dispatchWatchInitiatedAction(frame: ByteArray) {
         if (frame.size < 2) return
         val op = frame[0].toInt() and 0xFF
         val sub = frame[1].toInt() and 0xFF
         when (op) {
+            0x52 -> {
+                GtsSmartPackets.parseWatchQuickSmsReply52(frame)?.let { (phone, msg) ->
+                    onWatchAction("quick_sms_reply", mapOf("phone" to phone, "message" to msg))
+                }
+            }
             0xC4 -> {
                 if (sub == 0x02) {
                     onWatchAction("camera_shutter", mapOf("trigger" to "shake"))
@@ -1762,6 +2062,11 @@ class GtsBleManager(
                 }
                 0x0D -> onWatchAction("media_volume_up", emptyMap())
                 0x0E -> onWatchAction("media_volume_down", emptyMap())
+                0x12 -> {
+                    if (frame.size >= 3 && (frame[2].toInt() and 0xFF) == 0x02) {
+                        onWatchAction("call_mute", emptyMap())
+                    }
+                }
             }
         }
     }

@@ -62,6 +62,13 @@ class FirewallStatus {
     required this.blockedCharacteristics,
     required this.allowedWriteChannels,
     required this.blockedAttempts,
+    this.blockedOpcodes = const [
+      '0x33 01 (Unbind)',
+      '0xAD (Reset)',
+      '0xE8 (PowerOff)',
+      '0xA8 (Flash)',
+      '0xF2 (Flash)',
+    ],
   });
 
   final bool active;
@@ -69,6 +76,7 @@ class FirewallStatus {
   final List<String> blockedCharacteristics;
   final List<String> allowedWriteChannels;
   final int blockedAttempts;
+  final List<String> blockedOpcodes;
 
   static const FirewallStatus defaultActive = FirewallStatus(
     active: true,
@@ -80,6 +88,7 @@ class FirewallStatus {
 
   factory FirewallStatus.fromMap(Map<dynamic, dynamic>? map) {
     if (map == null) return defaultActive;
+    final rawOps = (map['blockedOpcodes'] as List?)?.map((e) => e.toString()).toList();
     return FirewallStatus(
       active: (map['active'] as bool?) ?? true,
       blockedServices: ((map['blockedServices'] as List?) ?? const [])
@@ -92,6 +101,9 @@ class FirewallStatus {
           .map((e) => e.toString())
           .toList(),
       blockedAttempts: (map['blockedAttempts'] as num?)?.toInt() ?? 0,
+      blockedOpcodes: (rawOps != null && rawOps.isNotEmpty)
+          ? rawOps
+          : defaultActive.blockedOpcodes,
     );
   }
 }
@@ -150,6 +162,9 @@ class WatchProbeSnapshot {
     this.quickSwitchSupportedHex,
     this.quickSwitchStatusHex,
     this.pushMsgSettingsHex,
+    this.btMacHex,
+    this.moodAlgoName,
+    this.moodActiveHex,
   });
 
   final String? mac;
@@ -175,6 +190,9 @@ class WatchProbeSnapshot {
   final String? quickSwitchSupportedHex;
   final String? quickSwitchStatusHex;
   final String? pushMsgSettingsHex;
+  final String? btMacHex;
+  final String? moodAlgoName;
+  final String? moodActiveHex;
 
   factory WatchProbeSnapshot.fromMap(Map<dynamic, dynamic> map) {
     return WatchProbeSnapshot(
@@ -205,6 +223,9 @@ class WatchProbeSnapshot {
       quickSwitchSupportedHex: map['quickSwitchSupportedHex'] as String?,
       quickSwitchStatusHex: map['quickSwitchStatusHex'] as String?,
       pushMsgSettingsHex: map['pushMsgSettingsHex'] as String?,
+      btMacHex: map['btMacHex'] as String?,
+      moodAlgoName: map['moodAlgoName'] as String?,
+      moodActiveHex: map['moodActiveHex'] as String?,
     );
   }
 }

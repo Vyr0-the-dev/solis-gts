@@ -19,10 +19,13 @@ import androidx.core.app.NotificationCompat
 import com.solis.solis_gts.MainActivity
 import com.solis.solis_gts.R
 import com.solis.solis_gts.smart.FindPhoneAlarmController
+import com.solis.solis_gts.smart.SolisCallBridge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -56,6 +59,10 @@ class GtsForegroundService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val listeners = CopyOnWriteArrayList<(Map<String, Any?>) -> Unit>()
     @Volatile private var isForegroundActive: Boolean = false
+    @Volatile var autoReconnectEnabled: Boolean = true
+    @Volatile var userRequestedDisconnect: Boolean = false
+    @Volatile var lastConnectedMac: String? = null
+    private var reconnectJob: Job? = null
 
     lateinit var bleManager: GtsBleManager
         private set
@@ -63,15 +70,21 @@ class GtsForegroundService : Service() {
     lateinit var findPhoneController: FindPhoneAlarmController
         private set
 
+    lateinit var callBridge: SolisCallBridge
+        private set
+
     override fun onCreate() {
         super.onCreate()
         activeInstance = this
         setupQuietNotificationChannel()
+        val smartPrefs = getSharedPreferences("solis_smart_prefs", Context.MODE_PRIVATE)
+        autoReconnectEnabled = smartPrefs.getBoolean("auto_reconnect_enabled", true)
         findPhoneController = FindPhoneAlarmController(applicationContext)
         bleManager = GtsBleManager(
             context = applicationContext,
             onEvent = { event ->
                 handleForegroundLifecycleForEvent(event)
+                handleAutoReconnectForEvent(event)
                 broadcastEvent(event)
             },
             onNotificationTextChanged = { text ->
@@ -81,6 +94,22 @@ class GtsForegroundService : Service() {
             },
             onWatchAction = { action, payload -> handleWatchAction(action, payload) },
         )
+        callBridge = SolisCallBridge(
+            context = applicationContext,
+            onIncomingCall = { phone, displayName ->
+                serviceScope.launch {
+                    bleManager.pushIncomingCall(phone, displayName)
+                    broadcastEvent(mapOf("type" to "incoming_call", "phone" to phone, "name" to displayName))
+                }
+            },
+            onCallEnded = {
+                serviceScope.launch {
+                    bleManager.pushCallEnded()
+                    broadcastEvent(mapOf("type" to "call_ended"))
+                }
+            },
+        )
+        callBridge.start()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -98,11 +127,68 @@ class GtsForegroundService : Service() {
     }
 
     override fun onDestroy() {
+        reconnectJob?.cancel()
+        if (::callBridge.isInitialized) callBridge.stop()
         findPhoneController.stopRinging {}
         demoteFromForeground()
         activeInstance = null
         serviceScope.cancel()
         super.onDestroy()
+    }
+
+    fun setAutoReconnect(enabled: Boolean) {
+        autoReconnectEnabled = enabled
+        getSharedPreferences("solis_smart_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean("auto_reconnect_enabled", enabled)
+            .apply()
+        if (!enabled) {
+            reconnectJob?.cancel()
+            reconnectJob = null
+        }
+    }
+
+    fun markConnectingTarget(mac: String) {
+        userRequestedDisconnect = false
+        lastConnectedMac = mac
+        reconnectJob?.cancel()
+        reconnectJob = null
+    }
+
+    fun markManualDisconnect() {
+        userRequestedDisconnect = true
+        reconnectJob?.cancel()
+        reconnectJob = null
+    }
+
+    private fun handleAutoReconnectForEvent(event: Map<String, Any?>) {
+        if (event["type"] != "state") return
+        val state = event["state"] as? String ?: return
+        val mac = (event["mac"] as? String) ?: lastConnectedMac
+        if (state == "ready" && !mac.isNullOrBlank()) {
+            lastConnectedMac = mac
+            reconnectJob?.cancel()
+            reconnectJob = null
+            return
+        }
+        if (state == "disconnected" && autoReconnectEnabled && !userRequestedDisconnect && !mac.isNullOrBlank()) {
+            if (reconnectJob?.isActive == true) return
+            reconnectJob = serviceScope.launch {
+                val delays = longArrayOf(5_000L, 12_000L, 25_000L, 45_000L, 60_000L)
+                for (waitMs in delays) {
+                    delay(waitMs)
+                    if (!autoReconnectEnabled || userRequestedDisconnect) break
+                    val status = bleManager.currentStatus()["state"] as? String
+                    if (status == "ready" || status == "connecting" || status == "uploading") break
+                    Log.i(TAG, "Auto-reconnect attempt -> $mac")
+                    val res = bleManager.connect(mac)
+                    if (res["ok"] == true) {
+                        broadcastEvent(mapOf("type" to "auto_reconnected", "mac" to mac))
+                        break
+                    }
+                }
+            }
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder = binder
@@ -220,7 +306,24 @@ class GtsForegroundService : Service() {
                 out.putAll(payload)
                 broadcastEvent(out)
             }
-            "call_reject" -> broadcastEvent(mapOf("type" to "call_reject"))
+            "call_reject" -> {
+                val ended = callBridge.rejectIncomingCall()
+                broadcastEvent(mapOf("type" to "call_reject", "ended" to ended))
+            }
+            "call_mute" -> {
+                val silenced = callBridge.silenceRinger()
+                broadcastEvent(mapOf("type" to "call_mute", "silenced" to silenced))
+            }
+            "quick_sms_reply" -> {
+                val phone = payload["phone"] as? String ?: ""
+                val msg = payload["message"] as? String ?: ""
+                serviceScope.launch {
+                    val sent = callBridge.sendQuickReplySms(phone, msg)
+                    bleManager.pushSmsReplyResult(sent)
+                    callBridge.rejectIncomingCall()
+                    broadcastEvent(mapOf("type" to "quick_sms_sent", "phone" to phone, "message" to msg, "ok" to sent))
+                }
+            }
         }
     }
 

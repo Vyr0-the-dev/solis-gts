@@ -118,7 +118,35 @@ object GtsSettingsPackets {
     }
 
     /**
-     * `0xD5` Sedentary Reminder (`WriteCommandToBLE.sendSedentaryRemindCommand`, 12 bytes on `33F1`).
+     * `0xAB` Classic Watch Alarm packet (`WriteCommandToBLE.sendToSetAlarmCommand`, 9 bytes on `33F1`).
+     * Verified active in RH303LDV002985 firmware (`0x020B576E`).
+     */
+    fun buildClassicAlarmPacketAB(alarm: GtsWatchAlarm): ByteArray {
+        val rawMask = alarm.daysMask and 0x7F
+        val mask = if (rawMask == 0) 0x3E else rawMask
+        val slot = alarm.id.coerceIn(1, 5)
+        val out = ByteArray(9)
+        out[0] = 0xAB.toByte()
+        out[1] = mask.toByte()
+        out[2] = alarm.hour.coerceIn(0, 23).toByte()
+        out[3] = alarm.minute.coerceIn(0, 59).toByte()
+        if (alarm.enabled) {
+            out[4] = 0x02
+            out[5] = alarm.shakeCount.coerceIn(1, 20).toByte()
+            out[6] = 0x02
+        } else {
+            out[4] = 0x00
+            out[5] = 0x00
+            out[6] = 0x00
+        }
+        out[7] = 0x00
+        out[8] = slot.toByte()
+        return out
+    }
+
+    /**
+     * `0xD3` Sedentary Reminder (`WriteCommandToBLE.sendSedentaryRemindCommand`, 12 bytes on `33F1`).
+     * Verified in firmware (`0x020B5DFE`) and official QCY snoop (`D3 00 3C 02 03 01 00 09 00 15 00 01`).
      */
     fun buildSedentaryPacket(
         enabled: Boolean,
@@ -129,7 +157,7 @@ object GtsSettingsPackets {
         toMinute: Int,
         noDisturbNoon: Boolean,
     ): ByteArray = byteArrayOf(
-        0xD5.toByte(),
+        0xD3.toByte(),
         if (enabled) 0x01 else 0x00,
         intervalMinutes.coerceIn(30, 180).toByte(),
         0x02,
@@ -144,7 +172,92 @@ object GtsSettingsPackets {
     )
 
     /**
-     * `0xD4` Drink Water Reminder (`WriteCommandToBLE.sendDrinkWaterRemindCommand`, 12 bytes on `33F1`).
+     * `0x3F` Daily Activity Targets (`WriteCommandToBLE.sendTodayTargetCommand`, on `33F1`).
+     * `type`: 1=standing(u16), 2=exerciseMin(u16), 3=caloriesKcal(u16), 4=steps(u32), 5=distanceMeters(u32).
+     */
+    fun buildTodayTarget3F(type: Int, value: Int, enabled: Boolean = true): ByteArray {
+        val enByte: Byte = if (enabled) 0x01 else 0x00
+        val v = value.coerceAtLeast(0)
+        return when (type) {
+            4, 5 -> byteArrayOf(
+                0x3F,
+                type.toByte(),
+                enByte,
+                ((v ushr 24) and 0xFF).toByte(),
+                ((v ushr 16) and 0xFF).toByte(),
+                ((v ushr 8) and 0xFF).toByte(),
+                (v and 0xFF).toByte(),
+            )
+            else -> byteArrayOf(
+                0x3F,
+                type.coerceIn(1, 3).toByte(),
+                enByte,
+                ((v ushr 8) and 0xFF).toByte(),
+                (v and 0xFF).toByte(),
+            )
+        }
+    }
+
+    /**
+     * `0x29` Women's Health / Menstrual Cycle (`WriteCommandToBLE.setPhysiologicalPeriod`, 8 bytes on `33F1`).
+     * `startDateYYYYMMDD`: 8-digit string e.g. `"20261201"`.
+     */
+    fun buildMenstrualCycle29(
+        enabled: Boolean,
+        startDateYYYYMMDD: String,
+        periodDays: Int,
+        cycleDays: Int,
+    ): ByteArray {
+        val digits = startDateYYYYMMDD.filter { it.isDigit() }
+        val year = digits.take(4).toIntOrNull()?.coerceIn(2020, 2099) ?: 2026
+        val month = digits.drop(4).take(2).toIntOrNull()?.coerceIn(1, 12) ?: 1
+        val day = digits.drop(6).take(2).toIntOrNull()?.coerceIn(1, 31) ?: 1
+        return byteArrayOf(
+            0x29,
+            if (enabled) 0x01 else 0x00,
+            ((year ushr 8) and 0xFF).toByte(),
+            (year and 0xFF).toByte(),
+            month.toByte(),
+            day.toByte(),
+            periodDays.coerceIn(2, 15).toByte(),
+            cycleDays.coerceIn(15, 60).toByte(),
+        )
+    }
+
+    /**
+     * `0x38 01 02 00 <rand4>` Query BT 3.0 Dual-Mode Calling state & Classic BT MAC (`34F1`).
+     */
+    fun buildQueryBt3State38(random4: ByteArray = byteArrayOf(0x5D, 0x15, 0x75, 0x5F)): ByteArray {
+        val out = ByteArray(8)
+        out[0] = 0x38
+        out[1] = 0x01
+        out[2] = 0x02
+        out[3] = 0x00
+        for (i in 0 until min(4, random4.size)) {
+            out[4 + i] = random4[i]
+        }
+        return out
+    }
+
+    /**
+     * `0x38 02 <01|00>` Toggle BT 3.0 Dual-Mode Calling on watch (`34F1`).
+     */
+    fun buildSetBt3Enabled38(enabled: Boolean): ByteArray =
+        byteArrayOf(0x38, 0x02, if (enabled) 0x01 else 0x00)
+
+    /**
+     * `0xD2 <01=enable|02=disable> <mask>` Notification app-filter bitmask (`33F1`, FW `0x020B5DA8`).
+     */
+    fun buildNotifMaskD2(enable: Boolean, maskBytes: ByteArray): ByteArray {
+        val out = ByteArray(2 + maskBytes.size)
+        out[0] = 0xD2.toByte()
+        out[1] = if (enable) 0x01 else 0x02
+        System.arraycopy(maskBytes, 0, out, 2, maskBytes.size)
+        return out
+    }
+
+    /**
+     * `0xD4` Drink Water Reminder (note: stub `bx lr` in RH303LDV002985 FW `0x020B6B98`; kept for API compatibility).
      */
     fun buildDrinkWaterPacket(
         enabled: Boolean,

@@ -76,11 +76,23 @@ object GtsSafetyFirewall {
             blockedAttemptsCounter.incrementAndGet()
             throw GtsSafetyViolationException("BLOCKED: Refusing empty BLE write payload")
         }
-        // Guard against accidental unbind/clear-account (`33 01`) on 33F1
+        // Guard against destructive/dangerous UTE opcodes verified in RH303LDV002985 app_MP (0x02155B9C):
+        //  - 0x33 0x01 : account unbind/clear
+        //  - 0xAD      : factory reset / wipe + reboot / ship mode (0x020B5736)
+        //  - 0xE8      : watch power-off / shutdown (0x020B5F68)
+        //  - 0xA8      : NOR flash sector erase/write at 0x02400000 (0x020B5626)
+        //  - 0xF2      : raw NOR flash read/write/erase at 0x02401000 (0x020B6D64)
+        val op = payload[0].toInt() and 0xFF
+        if (op == 0xAD || op == 0xE8 || op == 0xA8 || op == 0xF2) {
+            blockedAttemptsCounter.incrementAndGet()
+            throw GtsSafetyViolationException(
+                "BLOCKED BY OPCODE FIREWALL: Refusing dangerous opcode 0x${op.toString(16).uppercase()}"
+            )
+        }
         if (characteristicUuid == GtsProtocolConstants.CHAR_UTE_CTRL_WRITE &&
             payload.size >= 2 &&
-            payload[0] == 0x33.toByte() &&
-            payload[1] == 0x01.toByte()
+            op == 0x33 &&
+            (payload[1].toInt() and 0xFF) == 0x01
         ) {
             blockedAttemptsCounter.incrementAndGet()
             throw GtsSafetyViolationException("BLOCKED: Refusing 33 01 account-unbind command")
@@ -117,6 +129,7 @@ object GtsSafetyFirewall {
         "active" to true,
         "blockedServices" to listOf("0000D0FF (RealSil DFU)", "00006287 (Silent DFU)", "000002FD (Vendor)"),
         "blockedCharacteristics" to listOf("FFD1", "6387", "6487"),
+        "blockedOpcodes" to listOf("0x33 01 (Unbind)", "0xAD (Reset)", "0xE8 (PowerOff)", "0xA8 (Flash)", "0xF2 (Flash)"),
         "allowedWriteChannels" to listOf("55FF/33F1", "56FF/34F1"),
         "blockedAttempts" to blockedAttemptsCounter.get(),
     )

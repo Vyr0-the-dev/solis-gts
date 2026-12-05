@@ -37,11 +37,42 @@ class GtsHealthPacketsTest {
         assertEquals(10000, ((enabled[6].toInt() and 0xFF) shl 24) or ((enabled[7].toInt() and 0xFF) shl 16) or ((enabled[8].toInt() and 0xFF) shl 8) or (enabled[9].toInt() and 0xFF))
         assertEquals(165, enabled[11].toInt() and 0xFF)
         assertEquals(0, enabled[12].toInt() and 0xFF)
+        assertEquals(1, enabled[17].toInt() and 0xFF) // NEVER 0xFF (firmware 0x020B56BC °F corruption guard)
         assertEquals(52, enabled[18].toInt() and 0xFF)
 
-        val disabled = GtsHealthPackets.buildHeartRateAlertsA9(false, minBpm = 52, maxBpm = 165)
+        val disabled = GtsHealthPackets.buildHeartRateAlertsA9(false, minBpm = 52, maxBpm = 165, tempCelsius = false)
         assertEquals(0xFE, disabled[11].toInt() and 0xFF)
+        assertEquals(2, disabled[17].toInt() and 0xFF) // Explicit °F when requested
         assertEquals(0x00, disabled[18].toInt() and 0xFF)
+    }
+
+    @Test
+    fun incrementalSyncBpBreatheStressAndSportControlPacketsMatchSDK() {
+        assertEquals("b2fa07ea0c050000", GtsHealthPackets.buildSyncSteps("202612051430").toHex())
+        assertEquals("f7fa07ea0c050e1e", GtsHealthPackets.buildSync24hHeartRate("202612051430").toHex())
+        assertEquals("310107ea0c041200", GtsHealthPackets.buildSyncSleepRem("202612051430").toHex())
+        assertEquals("34040100001500", GtsHealthPackets.buildSpo2TimePeriod(true, 0, 0, 21, 0).toHex())
+        assertEquals("44040109001500", GtsHealthPackets.buildStressTimePeriod(true, 9, 0, 21, 0).toHex())
+        assertEquals("441100", GtsHealthPackets.buildLiveStressCommand(true).toHex())
+        assertEquals("4400ffffff00", GtsHealthPackets.buildLiveStressCommand(false).toHex())
+        assertEquals("c711", GtsHealthPackets.buildLiveBpCommand(true).toHex())
+        assertEquals("c8fa07ea0c050e1e", GtsHealthPackets.buildSyncBp("202612051430").toHex())
+        assertEquals("3b11", GtsHealthPackets.buildLiveBreatheCommand(true).toHex())
+        assertEquals("3b0301001e", GtsHealthPackets.buildAutoBreatheCommand(true, 30).toHex())
+        assertEquals("fd22010100051e", GtsHealthPackets.buildWorkoutPauseResume(true, 1, 330).toHex())
+        assertEquals("fd33010100051e", GtsHealthPackets.buildWorkoutPauseResume(false, 1, 330).toHex())
+        assertEquals("fd440101000a0000780232051e", GtsHealthPackets.buildWorkoutGpsLiveData(1, 600, 2500.0, 120, 330).toHex())
+
+        val bpLive = GtsHealthPackets.parseLiveBpC7(byteArrayOf(0xC7.toByte(), 0x00, 0x00, 122, 78))
+        assertEquals(Triple(122, 78, true), bpLive)
+        val bpOff = GtsHealthPackets.parseBpOfflineC8(byteArrayOf(0xC8.toByte(), 0x07, 0xEA.toByte(), 12, 5, 9, 15, 118, 76))
+        assertNotNull(bpOff)
+        assertEquals(118, bpOff!!.systolic)
+        assertEquals(76, bpOff.diastolic)
+        val brLive = GtsHealthPackets.parseLiveBreathe3B(byteArrayOf(0x3B, 0x00, 0x00, 16))
+        assertEquals(16 to true, brLive)
+        val sports = GtsHealthPackets.parseSupportedSportsFd66(byteArrayOf(0xFD.toByte(), 0x66, 0x00, 0x05))
+        assertEquals(listOf(1, 3), sports)
     }
 
     @Test

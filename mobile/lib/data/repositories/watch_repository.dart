@@ -63,6 +63,7 @@ class SolisWatchController extends ChangeNotifier {
   static const String _prefHealthJson = 'solis_health_monitor_prefs';
   static const String _prefWatchSettingsJson = 'solis_watch_settings_prefs';
   static const String _prefHiddenBundledIds = 'solis_hidden_bundled_watchfaces';
+  static const String _prefLastHealthSyncTs = 'solis_last_health_sync_ts';
 
   final NativeBleService _ble;
   final LocalDatabaseService _db;
@@ -250,6 +251,12 @@ class SolisWatchController extends ChangeNotifier {
   List<WorkoutSessionRecord> _workouts = const [];
   List<WorkoutSessionRecord> get workouts => _workouts;
 
+  List<BpSampleRecord> _bpSamples = const [];
+  List<BpSampleRecord> get bpSamples => _bpSamples;
+
+  List<BreatheSampleRecord> _breatheSamples = const [];
+  List<BreatheSampleRecord> get breatheSamples => _breatheSamples;
+
   HealthMonitorPrefs _healthPrefs = const HealthMonitorPrefs();
   HealthMonitorPrefs get healthPrefs => _healthPrefs;
 
@@ -273,6 +280,8 @@ class SolisWatchController extends ChangeNotifier {
   DateTime? _lastHealthSyncAt;
   DateTime? get lastHealthSyncAt => _lastHealthSyncAt;
 
+  String? _lastHealthSyncTs;
+
   bool _isMeasuringLiveHr = false;
   bool get isMeasuringLiveHr => _isMeasuringLiveHr;
 
@@ -285,14 +294,58 @@ class SolisWatchController extends ChangeNotifier {
   int? _liveSpo2Percent;
   int? get liveSpo2Percent => _liveSpo2Percent;
 
+  bool _isMeasuringLiveStress = false;
+  bool get isMeasuringLiveStress => _isMeasuringLiveStress;
+
+  StressSampleRecord? _liveStressSample;
+  StressSampleRecord? get liveStressSample => _liveStressSample;
+
+  bool _isMeasuringLiveBp = false;
+  bool get isMeasuringLiveBp => _isMeasuringLiveBp;
+
+  BpSampleRecord? _liveBpSample;
+  BpSampleRecord? get liveBpSample => _liveBpSample;
+
+  bool _isMeasuringLiveBreathe = false;
+  bool get isMeasuringLiveBreathe => _isMeasuringLiveBreathe;
+
+  int? _liveBreatheRate;
+  int? get liveBreatheRate => _liveBreatheRate;
+
   int? _activeWorkoutSportId;
   int? get activeWorkoutSportId => _activeWorkoutSportId;
+
+  bool _isWorkoutPaused = false;
+  bool get isWorkoutPaused => _isWorkoutPaused;
+
+  DateTime? _activeWorkoutStartedAt;
+
+  List<int> _supportedSportIds = const [];
+  List<int> get supportedSportIds => _supportedSportIds;
 
   LiveWorkoutTelemetry? _liveWorkout;
   LiveWorkoutTelemetry? get liveWorkout => _liveWorkout;
 
   bool _isPushingHealthConnect = false;
   bool get isPushingHealthConnect => _isPushingHealthConnect;
+
+  Map<String, dynamic>? _bt3State;
+  Map<String, dynamic>? get bt3State => _bt3State;
+
+  Map<String, dynamic>? _lastOtaCheck;
+  Map<String, dynamic>? get lastOtaCheck => _lastOtaCheck;
+
+  bool _isCheckingOta = false;
+  bool get isCheckingOta => _isCheckingOta;
+
+  Map<String, dynamic>? _lastLabDiagnostic;
+  Map<String, dynamic>? get lastLabDiagnostic => _lastLabDiagnostic;
+
+  bool _isRunningLab = false;
+  bool get isRunningLab => _isRunningLab;
+
+  Timer? _autoWeatherTimer;
+  DateTime? _lastWeatherPushedAt;
 
   // --- Phase 5: Full Watch Settings (Alarms, DND, Reminders, Display, Language, Units) ---
   WatchSettingsPrefs _watchSettings = const WatchSettingsPrefs();
@@ -350,7 +403,9 @@ class SolisWatchController extends ChangeNotifier {
 
   int? get latestHeartRateBpm => _liveHrBpm ?? _hrSamples.lastOrNull?.bpm;
   int? get latestSpo2Percent => _liveSpo2Percent ?? _spo2Samples.lastOrNull?.spo2;
-  StressSampleRecord? get latestStressSample => _stressSamples.lastOrNull;
+  StressSampleRecord? get latestStressSample => _liveStressSample ?? _stressSamples.lastOrNull;
+  BpSampleRecord? get latestBpSample => _liveBpSample ?? _bpSamples.lastOrNull;
+  int? get latestBreatheRate => _liveBreatheRate ?? _breatheSamples.lastOrNull?.breathsPerMin;
   SleepNightRecord? get latestSleepNight => _sleepNights.firstOrNull;
 
   int? get liveBatteryA2 => _probe?.batteryA2 ?? _batteryHistory.lastOrNull?.batteryA2;
@@ -417,6 +472,8 @@ class SolisWatchController extends ChangeNotifier {
       }
     }
 
+    _lastHealthSyncTs = prefs.getString(_prefLastHealthSyncTs);
+
     final savedHiddenBundled = prefs.getStringList(_prefHiddenBundledIds);
     if (savedHiddenBundled != null) {
       _hiddenBundledIds
@@ -433,10 +490,18 @@ class SolisWatchController extends ChangeNotifier {
     await refreshSystemInfo();
     await refreshSmartState();
     await refreshHealthConnectStatus();
+    await _settings.setAutoReconnect(_watchSettings.autoReconnect).catchError((_) {});
 
     _eventSub = _ble.events.listen(_handleNativeEvent, onError: (Object err) {
       _lastError = err.toString();
       notifyListeners();
+    });
+
+    _autoWeatherTimer?.cancel();
+    _autoWeatherTimer = Timer.periodic(const Duration(minutes: 60), (_) {
+      if (isConnected && _watchSettings.autoWeatherSync && !_isSyncingWeather) {
+        refreshWeather(pushToWatchIfConnected: true);
+      }
     });
 
     final status = await _ble.getStatus();
@@ -453,6 +518,7 @@ class SolisWatchController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _autoWeatherTimer?.cancel();
     _eventSub?.cancel();
     _cameraShutterController.close();
     super.dispose();
@@ -625,6 +691,7 @@ class SolisWatchController extends ChangeNotifier {
         days: latest.days.map((d) => d.toBleMap()).toList(),
       );
       if (res['ok'] == true) {
+        _lastWeatherPushedAt = DateTime.now();
         _lastStatusMessage = s.isTr
             ? '7 günlük hava durumu saate işlendi (${latest.cityName})'
             : '7-day weather synced (${latest.cityName})';
@@ -831,6 +898,13 @@ class SolisWatchController extends ChangeNotifier {
     notifyListeners();
 
     await probeWatch(deep: false);
+    if (_watchSettings.autoWeatherSync) {
+      final stale = _lastWeatherPushedAt == null ||
+          DateTime.now().difference(_lastWeatherPushedAt!).inMinutes >= 55;
+      if (stale) {
+        unawaited(refreshWeather(pushToWatchIfConnected: true));
+      }
+    }
     return true;
   }
 
@@ -1389,6 +1463,71 @@ class SolisWatchController extends ChangeNotifier {
         _liveWorkout = LiveWorkoutTelemetry.fromMap(Map<String, dynamic>.from(event));
         notifyListeners();
         break;
+      case 'live_stress':
+        final stress = (event['stress'] as num?)?.toInt() ?? -1;
+        final fatigue = (event['fatigue'] as num?)?.toInt() ?? -1;
+        final mood = (event['mood'] as num?)?.toInt() ?? -1;
+        final isFinal = event['isFinal'] == true;
+        if (stress >= 0 || fatigue >= 0) {
+          final now = DateTime.now();
+          final rec = StressSampleRecord(
+            dateKey: todayDateKey(),
+            minuteOfDay: now.hour * 60 + now.minute,
+            mood: mood,
+            stress: stress,
+            fatigue: fatigue,
+          );
+          _liveStressSample = rec;
+          _db.upsertSingleStressSample(rec).then((_) => _reloadHealthFromDb());
+        }
+        if (isFinal) _isMeasuringLiveStress = false;
+        notifyListeners();
+        break;
+      case 'live_bp':
+        final sys = (event['systolic'] as num?)?.toInt();
+        final dia = (event['diastolic'] as num?)?.toInt();
+        final isFinal = event['isFinal'] == true;
+        if (sys != null && dia != null && sys >= 60 && dia >= 35) {
+          final now = DateTime.now();
+          final rec = BpSampleRecord(
+            dateKey: todayDateKey(),
+            minuteOfDay: now.hour * 60 + now.minute,
+            systolic: sys,
+            diastolic: dia,
+          );
+          _liveBpSample = rec;
+          _db.upsertSingleBpSample(rec).then((_) => _reloadHealthFromDb());
+        }
+        if (isFinal) _isMeasuringLiveBp = false;
+        notifyListeners();
+        break;
+      case 'live_breathe':
+        final bpm = (event['breathsPerMin'] as num?)?.toInt();
+        final isFinal = event['isFinal'] == true;
+        if (bpm != null && bpm >= 5) {
+          _liveBreatheRate = bpm;
+          final now = DateTime.now();
+          final rec = BreatheSampleRecord(
+            dateKey: todayDateKey(),
+            minuteOfDay: now.hour * 60 + now.minute,
+            breathsPerMin: bpm,
+          );
+          _db.upsertSingleBreatheSample(rec).then((_) => _reloadHealthFromDb());
+        }
+        if (isFinal) _isMeasuringLiveBreathe = false;
+        notifyListeners();
+        break;
+      case 'quick_sms_sent':
+        final ok = event['ok'] == true;
+        final phone = (event['phone'] as String?) ?? '';
+        _lastStatusMessage = ok
+            ? (s.isTr ? 'Hızlı SMS gönderildi ($phone)' : 'Quick SMS sent ($phone)')
+            : (s.isTr ? 'Hızlı SMS gönderilemedi (SMS izni kontrol et)' : 'Quick SMS failed (check SMS permission)');
+        notifyListeners();
+        break;
+      case 'auto_reconnected':
+        unawaited(probeWatch(deep: false));
+        break;
     }
   }
 
@@ -1400,6 +1539,8 @@ class SolisWatchController extends ChangeNotifier {
     _sleepNights = await _db.loadSleepNights();
     _spo2Samples = await _db.loadSpo2Samples();
     _stressSamples = await _db.loadStressSamples();
+    _bpSamples = await _db.loadBpSamples();
+    _breatheSamples = await _db.loadBreatheSamples();
     _workouts = await _db.loadWorkouts();
     notifyListeners();
   }
@@ -1411,7 +1552,15 @@ class SolisWatchController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> syncAllHealthFromWatch() async {
+  static String _formatSyncTimestamp(DateTime dt) {
+    return '${dt.year.toString().padLeft(4, '0')}'
+        '${dt.month.toString().padLeft(2, '0')}'
+        '${dt.day.toString().padLeft(2, '0')}'
+        '${dt.hour.toString().padLeft(2, '0')}'
+        '${dt.minute.toString().padLeft(2, '0')}';
+  }
+
+  Future<bool> syncAllHealthFromWatch({bool fullResync = false}) async {
     if (_isSyncingHealth) return false;
     _isSyncingHealth = true;
     _healthSyncStage = 'steps';
@@ -1423,6 +1572,7 @@ class SolisWatchController extends ChangeNotifier {
       final payload = await _health.syncAllFromWatch(
         heightCm: _healthPrefs.heightCm,
         weightKg: _healthPrefs.weightKg,
+        sinceTimestamp: fullResync ? null : _lastHealthSyncTs,
       );
       await _db.upsertHealthBatch(
         stepsHourly: payload.stepsHourly,
@@ -1430,20 +1580,32 @@ class SolisWatchController extends ChangeNotifier {
         sleepNights: payload.sleepNights,
         spo2Samples: payload.spo2Samples,
         stressSamples: payload.stressSamples,
+        bpSamples: payload.bpSamples,
+        breatheSamples: payload.breatheSamples,
         workouts: payload.workouts,
       );
       await _reloadHealthFromDb();
       _lastHealthSyncAt = DateTime.now();
+      _lastHealthSyncTs = _formatSyncTimestamp(_lastHealthSyncAt!);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefLastHealthSyncTs, _lastHealthSyncTs!);
       _healthSyncPercent = 100;
       final totalRecs = payload.stepsHourly.length +
           payload.hrSamples.length +
           payload.sleepNights.length +
           payload.spo2Samples.length +
           payload.stressSamples.length +
+          payload.bpSamples.length +
+          payload.breatheSamples.length +
           payload.workouts.length;
       _lastStatusMessage = s.isTr
           ? 'Sağlık verileri saatten eşitlendi ($totalRecs kayıt)'
           : 'Health telemetry synced from watch ($totalRecs records)';
+      if (_healthPrefs.autoHealthConnectPush &&
+          _healthConnectStatus.isAvailable &&
+          _healthConnectStatus.hasPermissions) {
+        unawaited(pushHealthConnectSync());
+      }
       return true;
     } catch (e) {
       _lastError = e.toString();
@@ -1495,6 +1657,7 @@ class SolisWatchController extends ChangeNotifier {
         minBpm: minBpm,
         maxBpm: maxBpm,
         stepGoal: stepGoal,
+        tempCelsius: _watchSettings.isCelsius,
       );
       await _saveHealthPrefs(
         _healthPrefs.copyWith(
@@ -1529,11 +1692,12 @@ class SolisWatchController extends ChangeNotifier {
     }
   }
 
-  Future<void> setAutoSpo2(bool enabled) async {
+  Future<void> setAutoSpo2(bool enabled, {int? intervalMinutes}) async {
     _lastError = null;
+    final iv = intervalMinutes ?? _healthPrefs.spo2IntervalMin;
     try {
-      await _health.setAutoSpo2(enabled);
-      await _saveHealthPrefs(_healthPrefs.copyWith(autoSpo2Enabled: enabled));
+      await _health.setAutoSpo2(enabled, intervalMinutes: iv);
+      await _saveHealthPrefs(_healthPrefs.copyWith(autoSpo2Enabled: enabled, spo2IntervalMin: iv));
       notifyListeners();
     } catch (e) {
       _lastError = e.toString();
@@ -1541,15 +1705,177 @@ class SolisWatchController extends ChangeNotifier {
     }
   }
 
-  Future<void> setAutoStress(bool enabled) async {
+  Future<void> saveSpo2Schedule({
+    required bool enabled,
+    required int intervalMinutes,
+    required bool periodEnabled,
+    required int fromHour,
+    required int toHour,
+  }) async {
     _lastError = null;
     try {
-      await _health.setAutoStress(enabled);
-      await _saveHealthPrefs(_healthPrefs.copyWith(autoStressEnabled: enabled));
+      await _health.setAutoSpo2(enabled, intervalMinutes: intervalMinutes);
+      await _health.setSpo2TimePeriod(enabled: periodEnabled, startHour: fromHour, endHour: toHour);
+      await _saveHealthPrefs(
+        _healthPrefs.copyWith(
+          autoSpo2Enabled: enabled,
+          spo2IntervalMin: intervalMinutes,
+          spo2PeriodEnabled: periodEnabled,
+          spo2FromHour: fromHour,
+          spo2ToHour: toHour,
+        ),
+      );
+      _lastStatusMessage = s.isTr ? 'SpO2 ölçüm planı saate yazıldı' : 'SpO2 schedule synced';
       notifyListeners();
     } catch (e) {
       _lastError = e.toString();
       notifyListeners();
+    }
+  }
+
+  Future<void> toggleLiveStress() async {
+    final next = !_isMeasuringLiveStress;
+    _lastError = null;
+    try {
+      await _health.setLiveStress(next);
+      _isMeasuringLiveStress = next;
+      notifyListeners();
+    } catch (e) {
+      _lastError = e.toString();
+      notifyListeners();
+    }
+  }
+
+  Future<void> setAutoStress(bool enabled, {int? intervalMinutes}) async {
+    _lastError = null;
+    final iv = intervalMinutes ?? _healthPrefs.stressIntervalMin;
+    try {
+      await _health.setAutoStress(enabled, intervalMinutes: iv);
+      await _saveHealthPrefs(_healthPrefs.copyWith(autoStressEnabled: enabled, stressIntervalMin: iv));
+      notifyListeners();
+    } catch (e) {
+      _lastError = e.toString();
+      notifyListeners();
+    }
+  }
+
+  Future<void> saveStressSchedule({
+    required bool enabled,
+    required int intervalMinutes,
+    required bool periodEnabled,
+    required int fromHour,
+    required int toHour,
+  }) async {
+    _lastError = null;
+    try {
+      await _health.setAutoStress(enabled, intervalMinutes: intervalMinutes);
+      await _health.setStressTimePeriod(enabled: periodEnabled, startHour: fromHour, endHour: toHour);
+      await _saveHealthPrefs(
+        _healthPrefs.copyWith(
+          autoStressEnabled: enabled,
+          stressIntervalMin: intervalMinutes,
+          stressPeriodEnabled: periodEnabled,
+          stressFromHour: fromHour,
+          stressToHour: toHour,
+        ),
+      );
+      _lastStatusMessage = s.isTr ? 'Stres ölçüm planı saate yazıldı' : 'Stress schedule synced';
+      notifyListeners();
+    } catch (e) {
+      _lastError = e.toString();
+      notifyListeners();
+    }
+  }
+
+  Future<void> toggleLiveBp() async {
+    final next = !_isMeasuringLiveBp;
+    _lastError = null;
+    try {
+      await _health.setLiveBp(next);
+      _isMeasuringLiveBp = next;
+      notifyListeners();
+    } catch (e) {
+      _lastError = e.toString();
+      notifyListeners();
+    }
+  }
+
+  Future<void> toggleLiveBreathe() async {
+    final next = !_isMeasuringLiveBreathe;
+    _lastError = null;
+    try {
+      await _health.setLiveBreathe(next);
+      _isMeasuringLiveBreathe = next;
+      notifyListeners();
+    } catch (e) {
+      _lastError = e.toString();
+      notifyListeners();
+    }
+  }
+
+  Future<void> setAutoBreathe(bool enabled) async {
+    _lastError = null;
+    try {
+      await _health.setAutoBreathe(enabled);
+      await _saveHealthPrefs(_healthPrefs.copyWith(autoBreatheEnabled: enabled));
+      notifyListeners();
+    } catch (e) {
+      _lastError = e.toString();
+      notifyListeners();
+    }
+  }
+
+  Future<void> setAutoHealthConnectPush(bool enabled) async {
+    await _saveHealthPrefs(_healthPrefs.copyWith(autoHealthConnectPush: enabled));
+  }
+
+  Future<bool> saveBodyProfileAndGoals({
+    required int heightCm,
+    required double weightKg,
+    required int age,
+    required bool isMale,
+    required int stepGoal,
+    required int calorieGoalKcal,
+    required int distanceGoalMeters,
+  }) async {
+    _lastError = null;
+    await _saveHealthPrefs(
+      _healthPrefs.copyWith(
+        heightCm: heightCm,
+        weightKg: weightKg,
+        age: age,
+        isMale: isMale,
+        stepGoal: stepGoal,
+        calorieGoalKcal: calorieGoalKcal,
+        distanceGoalMeters: distanceGoalMeters,
+      ),
+    );
+    if (!isConnected) return true;
+    try {
+      await _settings.setDeviceParams(
+        screenTimeoutSec: _watchSettings.screenTimeoutSec,
+        raiseToWake: _watchSettings.raiseToWake,
+        antiLost: _watchSettings.antiLostEnabled,
+        tempCelsius: _watchSettings.isCelsius,
+        heightCm: heightCm,
+        weightKg: weightKg.round(),
+        age: age,
+        isMale: isMale,
+      );
+      await _settings.setTodayTargets(
+        steps: stepGoal,
+        caloriesKcal: calorieGoalKcal,
+        distanceMeters: distanceGoalMeters,
+      );
+      _lastStatusMessage = s.isTr
+          ? 'Vücut profili ve günlük hedefler (0xA9 / 0x3F) saate yazıldı'
+          : 'Body profile & daily goals synced';
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _lastError = e.toString();
+      notifyListeners();
+      return false;
     }
   }
 
@@ -1558,6 +1884,8 @@ class SolisWatchController extends ChangeNotifier {
     try {
       await _health.startWatchWorkout(sportId);
       _activeWorkoutSportId = sportId;
+      _isWorkoutPaused = false;
+      _activeWorkoutStartedAt = DateTime.now();
       _liveWorkout = LiveWorkoutTelemetry(
         sportId: sportId,
         hr: _liveHrBpm ?? 0,
@@ -1574,16 +1902,183 @@ class SolisWatchController extends ChangeNotifier {
     }
   }
 
+  Future<void> togglePauseResumeWorkout() async {
+    final sportId = _activeWorkoutSportId;
+    if (sportId == null) return;
+    final nextPause = !_isWorkoutPaused;
+    final durSec = _activeWorkoutStartedAt != null
+        ? DateTime.now().difference(_activeWorkoutStartedAt!).inSeconds
+        : 0;
+    _lastError = null;
+    try {
+      await _health.pauseResumeWorkout(pause: nextPause, sportId: sportId, durationSec: durSec);
+      _isWorkoutPaused = nextPause;
+      notifyListeners();
+    } catch (e) {
+      _lastError = e.toString();
+      notifyListeners();
+    }
+  }
+
   Future<void> stopWatchWorkout() async {
     final sportId = _activeWorkoutSportId ?? 1;
     _lastError = null;
     try {
       await _health.stopWatchWorkout(sportId);
       _activeWorkoutSportId = null;
+      _isWorkoutPaused = false;
+      _activeWorkoutStartedAt = null;
       _liveWorkout = null;
       notifyListeners();
     } catch (e) {
       _lastError = e.toString();
+      notifyListeners();
+    }
+  }
+
+  Future<List<int>> fetchWatchSupportedSports() async {
+    if (!isConnected) return _supportedSportIds;
+    _lastError = null;
+    try {
+      _supportedSportIds = await _health.querySupportedSports();
+      _lastStatusMessage = s.isTr
+          ? 'Saat ${_supportedSportIds.length} spor modunu destekliyor (FD 66 AA)'
+          : 'Watch reports ${_supportedSportIds.length} supported sports';
+      notifyListeners();
+      return _supportedSportIds;
+    } catch (e) {
+      _lastError = e.toString();
+      notifyListeners();
+      return _supportedSportIds;
+    }
+  }
+
+  Future<void> refreshBt3State() async {
+    if (!isConnected) return;
+    _lastError = null;
+    try {
+      _bt3State = await _settings.queryBt3State();
+      final en = _bt3State?['bt3Enabled'] == true;
+      await _saveWatchSettings(_watchSettings.copyWith(bt3Enabled: en));
+      notifyListeners();
+    } catch (e) {
+      _lastError = e.toString();
+      notifyListeners();
+    }
+  }
+
+  Future<void> setBt3CallingEnabled(bool enabled) async {
+    await _saveWatchSettings(_watchSettings.copyWith(bt3Enabled: enabled));
+    if (!isConnected) return;
+    _lastError = null;
+    try {
+      await _settings.setBt3Enabled(enabled);
+      _lastStatusMessage = s.isTr
+          ? (enabled ? 'BT 3.0 arama açıldı (0x38)' : 'BT 3.0 arama kapatıldı (0x38)')
+          : (enabled ? 'BT 3.0 calling enabled' : 'BT 3.0 calling disabled');
+      notifyListeners();
+    } catch (e) {
+      _lastError = e.toString();
+      notifyListeners();
+    }
+  }
+
+  Future<void> updateMenstrualCycle({
+    required bool enabled,
+    required String startDate,
+    required int periodDays,
+    required int cycleDays,
+  }) async {
+    await _saveWatchSettings(
+      _watchSettings.copyWith(
+        menstrualEnabled: enabled,
+        menstrualStartDate: startDate,
+        menstrualPeriodDays: periodDays,
+        menstrualCycleDays: cycleDays,
+      ),
+    );
+    if (!isConnected) return;
+    _lastError = null;
+    try {
+      await _settings.setMenstrualCycle(
+        enabled: enabled,
+        startDate: startDate,
+        periodDays: periodDays,
+        cycleDays: cycleDays,
+      );
+      _lastStatusMessage = s.isTr ? 'Kadın sağlığı döngüsü saate yazıldı (0x29)' : 'Cycle settings synced (0x29)';
+      notifyListeners();
+    } catch (e) {
+      _lastError = e.toString();
+      notifyListeners();
+    }
+  }
+
+  Future<void> setAutoReconnect(bool enabled) async {
+    await _saveWatchSettings(_watchSettings.copyWith(autoReconnect: enabled));
+    await _settings.setAutoReconnect(enabled);
+  }
+
+  Future<void> setAutoWeatherSync(bool enabled) async {
+    await _saveWatchSettings(_watchSettings.copyWith(autoWeatherSync: enabled));
+  }
+
+  Future<bool> requestCallAndSmsPermissions() async {
+    final statuses = await [
+      Permission.phone,
+      Permission.sms,
+      Permission.contacts,
+    ].request();
+    final phoneOk = statuses[Permission.phone]?.isGranted ?? false;
+    final smsOk = statuses[Permission.sms]?.isGranted ?? false;
+    if (isConnected) {
+      await _smart.setEndCallReplySmsStatus(smsOk && _smartPrefs.quickSmsReplyEnabled);
+    }
+    return phoneOk;
+  }
+
+  Future<List<InstalledAppEntry>> loadInstalledApps() => _smart.getInstalledApps();
+
+  Future<void> saveCameraPhotoToGallery(String path) async {
+    await _smart.savePhotoToGallery(path);
+  }
+
+  Future<Map<String, dynamic>?> runLabDiagnostic(String kind) async {
+    if (!isConnected || _isRunningLab) return null;
+    _isRunningLab = true;
+    _lastError = null;
+    notifyListeners();
+    try {
+      final res = await _ble.runLabDiagnostic(kind);
+      final map = Map<String, dynamic>.from(res);
+      _lastLabDiagnostic = map;
+      if (map['ok'] != true) {
+        _lastError = (map['error'] as String?) ?? 'Diagnostic failed';
+      }
+      return map;
+    } catch (e) {
+      _lastError = e.toString();
+      return null;
+    } finally {
+      _isRunningLab = false;
+      notifyListeners();
+    }
+  }
+
+  Future<Map<String, dynamic>?> checkQcyFirmwareVersion() async {
+    if (_isCheckingOta) return null;
+    _isCheckingOta = true;
+    _lastError = null;
+    notifyListeners();
+    try {
+      final cur = _probe?.firmwareVersion ?? 'RH303LDV002985';
+      _lastOtaCheck = await _store.checkLatestFirmwareVersion(cur);
+      return _lastOtaCheck;
+    } catch (e) {
+      _lastError = e.toString();
+      return null;
+    } finally {
+      _isCheckingOta = false;
       notifyListeners();
     }
   }

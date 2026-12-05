@@ -141,6 +141,13 @@ class WatchSettingsPrefs {
     this.is24Hour = true,
     this.isMetric = true,
     this.isCelsius = true,
+    this.bt3Enabled = true,
+    this.autoReconnect = true,
+    this.autoWeatherSync = true,
+    this.menstrualEnabled = false,
+    this.menstrualStartDate = '20261201',
+    this.menstrualPeriodDays = 5,
+    this.menstrualCycleDays = 28,
   });
 
   final List<WatchAlarmItem> alarms;
@@ -172,6 +179,13 @@ class WatchSettingsPrefs {
   final bool is24Hour;
   final bool isMetric;
   final bool isCelsius;
+  final bool bt3Enabled;
+  final bool autoReconnect;
+  final bool autoWeatherSync;
+  final bool menstrualEnabled;
+  final String menstrualStartDate;
+  final int menstrualPeriodDays;
+  final int menstrualCycleDays;
 
   WatchSettingsPrefs copyWith({
     List<WatchAlarmItem>? alarms,
@@ -200,6 +214,13 @@ class WatchSettingsPrefs {
     bool? is24Hour,
     bool? isMetric,
     bool? isCelsius,
+    bool? bt3Enabled,
+    bool? autoReconnect,
+    bool? autoWeatherSync,
+    bool? menstrualEnabled,
+    String? menstrualStartDate,
+    int? menstrualPeriodDays,
+    int? menstrualCycleDays,
   }) =>
       WatchSettingsPrefs(
         alarms: alarms ?? this.alarms,
@@ -228,6 +249,13 @@ class WatchSettingsPrefs {
         is24Hour: is24Hour ?? this.is24Hour,
         isMetric: isMetric ?? this.isMetric,
         isCelsius: isCelsius ?? this.isCelsius,
+        bt3Enabled: bt3Enabled ?? this.bt3Enabled,
+        autoReconnect: autoReconnect ?? this.autoReconnect,
+        autoWeatherSync: autoWeatherSync ?? this.autoWeatherSync,
+        menstrualEnabled: menstrualEnabled ?? this.menstrualEnabled,
+        menstrualStartDate: menstrualStartDate ?? this.menstrualStartDate,
+        menstrualPeriodDays: menstrualPeriodDays ?? this.menstrualPeriodDays,
+        menstrualCycleDays: menstrualCycleDays ?? this.menstrualCycleDays,
       );
 
   Map<String, dynamic> toJson() => {
@@ -257,6 +285,13 @@ class WatchSettingsPrefs {
         'is24Hour': is24Hour,
         'isMetric': isMetric,
         'isCelsius': isCelsius,
+        'bt3Enabled': bt3Enabled,
+        'autoReconnect': autoReconnect,
+        'autoWeatherSync': autoWeatherSync,
+        'menstrualEnabled': menstrualEnabled,
+        'menstrualStartDate': menstrualStartDate,
+        'menstrualPeriodDays': menstrualPeriodDays,
+        'menstrualCycleDays': menstrualCycleDays,
       };
 
   factory WatchSettingsPrefs.fromJson(Map<String, dynamic> map) {
@@ -291,6 +326,13 @@ class WatchSettingsPrefs {
       is24Hour: map['is24Hour'] != false,
       isMetric: map['isMetric'] != false,
       isCelsius: map['isCelsius'] != false,
+      bt3Enabled: map['bt3Enabled'] != false,
+      autoReconnect: map['autoReconnect'] != false,
+      autoWeatherSync: map['autoWeatherSync'] != false,
+      menstrualEnabled: map['menstrualEnabled'] == true,
+      menstrualStartDate: (map['menstrualStartDate'] as String?) ?? '20261201',
+      menstrualPeriodDays: (map['menstrualPeriodDays'] as num?)?.toInt() ?? 5,
+      menstrualCycleDays: (map['menstrualCycleDays'] as num?)?.toInt() ?? 28,
     );
   }
 }

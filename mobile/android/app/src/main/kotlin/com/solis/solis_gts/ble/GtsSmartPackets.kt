@@ -222,6 +222,66 @@ object GtsSmartPackets {
         byteArrayOf(0xD1.toByte(), 0x0A, if (enabled) 0x01 else 0x00)
 
     /**
+     * `45 FA <len> <asciiPhone>` sent on `34F1` when a phone call rings (verified in QCY snoop `btsnoop_full.txt`).
+     */
+    fun buildCallerPhoneNumberPacket45(phoneNumber: String): ByteArray {
+        val clean = phoneNumber.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }.take(32)
+        val ascii = clean.toByteArray(Charsets.US_ASCII)
+        val out = ByteArray(3 + ascii.size)
+        out[0] = 0x45
+        out[1] = 0xFA.toByte()
+        out[2] = (ascii.size and 0xFF).toByte()
+        System.arraycopy(ascii, 0, out, 3, ascii.size)
+        return out
+    }
+
+    /**
+     * `AB 00 00 00 01 <shakeCount> 02 01` incoming call alert (`WriteCommandToBLE.sendIncallCommand`).
+     */
+    fun buildIncomingCallVibratePacketAB(shakeCount: Int = 5): ByteArray =
+        byteArrayOf(0xAB.toByte(), 0x00, 0x00, 0x00, 0x01, shakeCount.coerceIn(1, 20).toByte(), 0x02, 0x01)
+
+    /**
+     * `C1 04` call off-hook / hangup (`WriteCommandToBLE.sendOffHookCommand`, verified in QCY snoop).
+     */
+    fun buildOffHookCommandC1(): ByteArray = byteArrayOf(0xC1.toByte(), 0x04)
+
+    /**
+     * `D1 12 <02=mute|01=unmute>` call mute state (`WriteCommandToBLE.setMuteCallMode`).
+     */
+    fun buildMuteCallModeD1(muted: Boolean): ByteArray =
+        byteArrayOf(0xD1.toByte(), 0x12, if (muted) 0x02 else 0x01)
+
+    /**
+     * `52 <01|00>` enable/disable end-call quick SMS reply on watch (`WriteCommandToBLE.sendEndCallReplySmsStatus`).
+     */
+    fun buildEndCallReplySmsStatus52(enabled: Boolean): ByteArray =
+        byteArrayOf(0x52, if (enabled) 0x01 else 0x00)
+
+    /**
+     * `52 <FE=ok|FF=fail>` report quick SMS send outcome back to watch (`WriteCommandToBLE.sendSmsWhetherSuccessfully`).
+     */
+    fun buildSmsReplyResult52(success: Boolean): ByteArray =
+        byteArrayOf(0x52, if (success) 0xFE.toByte() else 0xFF.toByte())
+
+    /**
+     * Parses watch-initiated Quick SMS Reply trigger (`0x52 <phoneLen> <asciiPhone> <msgLen> <utf8Msg>`)
+     * matching `BluetoothLeService.java:4574`. Returns `(phoneNumber, smsContent)` or `null`.
+     */
+    fun parseWatchQuickSmsReply52(frame: ByteArray): Pair<String, String>? {
+        if (frame.size < 4 || (frame[0].toInt() and 0xFF) != 0x52) return null
+        if ((frame[2].toInt() and 0xFF) == 0xFD) return null
+        val phoneLen = frame[1].toInt() and 0xFF
+        if (phoneLen <= 0 || phoneLen + 3 > frame.size) return null
+        val msgLen = frame[phoneLen + 2].toInt() and 0xFF
+        if (msgLen <= 0 || phoneLen + 3 + msgLen > frame.size) return null
+        val phone = String(frame, 2, phoneLen, Charsets.US_ASCII).trim()
+        val msg = String(frame, phoneLen + 3, msgLen, Charsets.UTF_8).trim()
+        if (phone.isEmpty() || msg.isEmpty()) return null
+        return phone to msg
+    }
+
+    /**
      * Builds the verified 99-contact phonebook sync sequence (`37 FA` start -> `37 FB` batches -> `37 FC FD` end).
      */
     fun buildContactsPackets(
