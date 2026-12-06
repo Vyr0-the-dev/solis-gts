@@ -10,6 +10,7 @@ import '../../core/solis_widgets.dart';
 import '../../core/watchface_preview_image.dart';
 import 'qcy_store_tab.dart';
 import 'turbo_upload_sheet.dart';
+import 'watchface_schedule_sheet.dart';
 
 /// Watchfaces Gallery (`Kadranlar`) — Machined Obsidian Showcase:
 /// - Segment 0: `Özel` (18 bundled RLE watchfaces including 5 live `2 Hz` animated dials + `.bin` imports)
@@ -228,19 +229,66 @@ class _WatchfacesViewState extends State<WatchfacesView> {
                           }),
                         ),
 
-                        // Remote Active Watchface Slot Switcher (0x26 06)
-                        if (widget.controller.isConnected) ...[
-                          const SizedBox(height: 10),
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            physics: const BouncingScrollPhysics(),
-                            child: Row(
-                              children: [
+                        // Remote Active Watchface Slot Switcher (0x26 06) + Auto Scheduler
+                        const SizedBox(height: 10),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(),
+                          child: Row(
+                            children: [
+                              SolisBouncyTap(
+                                pressedScale: 0.94,
+                                onTap: () => showWatchfaceScheduleSheet(context, widget.controller),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                  margin: const EdgeInsets.only(right: 8),
+                                  decoration: BoxDecoration(
+                                    color: widget.controller.watchfaceSchedule.enabled
+                                        ? SolisColors.selectionSurface
+                                        : SolisColors.surfaceShell,
+                                    borderRadius: BorderRadius.circular(9),
+                                    border: Border.all(
+                                      color: widget.controller.watchfaceSchedule.enabled
+                                          ? SolisColors.vermilion
+                                          : SolisColors.borderStrong,
+                                      width: 0.9,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        CupertinoIcons.clock_fill,
+                                        size: 12,
+                                        color: widget.controller.watchfaceSchedule.enabled
+                                            ? SolisColors.vermilionBright
+                                            : SolisColors.inkSecondary,
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        widget.controller.watchfaceSchedule.enabled
+                                            ? (isTr
+                                                ? 'Zamanla (${widget.controller.watchfaceSchedule.rules.where((r) => r.enabled).length})'
+                                                : 'Auto (${widget.controller.watchfaceSchedule.rules.where((r) => r.enabled).length})')
+                                            : (isTr ? 'Otomatik Zamanla' : 'Auto Schedule'),
+                                        style: SolisTheme.mono(
+                                          size: 11,
+                                          weight: FontWeight.w700,
+                                          color: widget.controller.watchfaceSchedule.enabled
+                                              ? SolisColors.vermilionBright
+                                              : SolisColors.inkPrimary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              if (widget.controller.isConnected) ...[
                                 Text(
-                                  isTr ? 'SAAT SLOTU:' : 'WATCH SLOT:',
+                                  isTr ? 'SLOT:' : 'SLOT:',
                                   style: SolisTheme.mono(size: 10, color: SolisColors.inkMuted, letterSpacing: 0.7),
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: 6),
                                 for (var slot = 1; slot <= 6; slot++)
                                   Padding(
                                     padding: const EdgeInsets.only(right: 6),
@@ -271,9 +319,9 @@ class _WatchfacesViewState extends State<WatchfacesView> {
                                     ),
                                   ),
                               ],
-                            ),
+                            ],
                           ),
-                        ],
+                        ),
 
                         // Tactical Category Filter Pills for Custom RLE Collection
                         if (_selectedSegment == 0 && animatedCount > 0) ...[

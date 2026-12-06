@@ -298,6 +298,9 @@ class SolisWatchController extends ChangeNotifier {
   final Set<String> _hiddenHomeCards = <String>{};
   Set<String> get hiddenHomeCards => Set.unmodifiable(_hiddenHomeCards);
 
+  WatchfaceScheduleState _watchfaceSchedule = WatchfaceScheduleState.defaults;
+  WatchfaceScheduleState get watchfaceSchedule => _watchfaceSchedule;
+
   int get todayStandingHours {
     final key = todayDateKey();
     final hours = <int>{};
@@ -568,6 +571,7 @@ class SolisWatchController extends ChangeNotifier {
     await refreshSystemInfo();
     await refreshSmartState();
     await refreshHealthConnectStatus();
+    await loadWatchfaceSchedule();
     await _settings.setAutoReconnect(_watchSettings.autoReconnect).catchError((_) {});
 
     _eventSub = _ble.events.listen(_handleNativeEvent, onError: (Object err) {
@@ -1625,6 +1629,14 @@ class SolisWatchController extends ChangeNotifier {
         }
         notifyListeners();
         break;
+      case 'watchface_schedule_applied':
+        final slot = (event['slotIndex'] as num?)?.toInt() ?? 1;
+        final label = (event['label'] as String?) ?? '';
+        _lastStatusMessage = s.isTr
+            ? 'Otomatik kadran geçti: Slot #$slot${label.isNotEmpty ? " ($label)" : ""}'
+            : 'Scheduled watchface applied: Slot #$slot${label.isNotEmpty ? " ($label)" : ""}';
+        notifyListeners();
+        break;
     }
   }
 
@@ -2138,6 +2150,49 @@ class SolisWatchController extends ChangeNotifier {
       _lastError = e.toString();
       notifyListeners();
       return false;
+    }
+  }
+
+  Future<void> loadWatchfaceSchedule() async {
+    try {
+      _watchfaceSchedule = await _settings.getWatchfaceSchedule();
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<void> saveWatchfaceSchedule({
+    required bool enabled,
+    required List<WatchfaceScheduleRuleItem> rules,
+  }) async {
+    _watchfaceSchedule = WatchfaceScheduleState(enabled: enabled, rules: List<WatchfaceScheduleRuleItem>.from(rules));
+    notifyListeners();
+    try {
+      await _settings.saveWatchfaceSchedule(enabled: enabled, rules: rules);
+      _lastStatusMessage = s.isTr
+          ? (enabled ? 'Kadran zamanlayıcı aktif (${rules.where((r) => r.enabled).length} kural)' : 'Kadran zamanlayıcı kapatıldı')
+          : (enabled ? 'Watchface scheduler enabled (${rules.where((r) => r.enabled).length} rules)' : 'Watchface scheduler disabled');
+      notifyListeners();
+    } catch (e) {
+      _lastError = e.toString();
+      notifyListeners();
+    }
+  }
+
+  Future<void> applyWatchfaceScheduleNow() async {
+    if (!isConnected) return;
+    _lastError = null;
+    try {
+      final res = await _settings.applyWatchfaceScheduleNow();
+      if (res['ok'] == true && res['applied'] == true) {
+        final slot = (res['slotIndex'] as num?)?.toInt() ?? 1;
+        _lastStatusMessage = s.isTr ? 'Aktif kural uygulandı: Slot #$slot (0x26 06)' : 'Active rule applied: Slot #$slot';
+      } else if (res['reason'] == 'no_rule') {
+        _lastStatusMessage = s.isTr ? 'Şu saat için etkin kural bulunamadı' : 'No active rule for current time';
+      }
+      notifyListeners();
+    } catch (e) {
+      _lastError = e.toString();
+      notifyListeners();
     }
   }
 

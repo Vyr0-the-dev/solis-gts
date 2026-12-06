@@ -24,9 +24,11 @@ import com.solis.solis_gts.ble.GtsTextCleaner
 import com.solis.solis_gts.ble.GtsWatchAlarm
 import com.solis.solis_gts.ble.GtsWeatherDay
 import com.solis.solis_gts.health.HealthConnectBridge
+import com.solis.solis_gts.smart.GtsWatchfaceScheduler
 import com.solis.solis_gts.smart.NativeContactsHelper
 import com.solis.solis_gts.smart.NativeLocationHelper
 import com.solis.solis_gts.smart.SolisNotificationListener
+import com.solis.solis_gts.smart.WatchfaceScheduleRule
 import com.solis.solis_gts.studio.SubjectSegmenterBridge
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -1019,6 +1021,45 @@ class MainActivity : FlutterFragmentActivity() {
                         replyOnMain(result, svc.bleManager.setActiveWatchFace(slotIndex))
                     } catch (e: Exception) {
                         replyOnMain(result, mapOf("ok" to false, "error" to (e.message ?: "Switch watchface failed")))
+                    }
+                }
+            }
+            "getWatchfaceSchedule" -> {
+                val cfg = GtsWatchfaceScheduler.load(applicationContext)
+                result.success(
+                    mapOf(
+                        "ok" to true,
+                        "enabled" to cfg.enabled,
+                        "rules" to cfg.rules.map { it.toMap() },
+                    )
+                )
+            }
+            "saveWatchfaceSchedule" -> {
+                val enabled = call.argument<Boolean>("enabled") ?: false
+                @Suppress("UNCHECKED_CAST")
+                val rawRules = call.argument<List<Map<String, Any?>>>("rules") ?: emptyList()
+                val rules = rawRules.map { WatchfaceScheduleRule.fromMap(it) }
+                GtsWatchfaceScheduler.save(applicationContext, enabled, rules)
+                bleService?.resetWatchfaceScheduleDedupe()
+                activityScope.launch {
+                    try {
+                        if (enabled) {
+                            val svc = ensureService()
+                            svc.evaluateWatchfaceScheduleNow(forceApply = false)
+                        }
+                        replyOnMain(result, mapOf("ok" to true, "enabled" to enabled, "count" to rules.size))
+                    } catch (e: Exception) {
+                        replyOnMain(result, mapOf("ok" to true, "enabled" to enabled, "count" to rules.size))
+                    }
+                }
+            }
+            "applyWatchfaceScheduleNow" -> {
+                activityScope.launch {
+                    try {
+                        val svc = ensureService()
+                        replyOnMain(result, svc.evaluateWatchfaceScheduleNow(forceApply = true))
+                    } catch (e: Exception) {
+                        replyOnMain(result, mapOf("ok" to false, "error" to (e.message ?: "Schedule apply failed")))
                     }
                 }
             }

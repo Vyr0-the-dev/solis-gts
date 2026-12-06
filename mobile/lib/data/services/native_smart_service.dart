@@ -29,6 +29,14 @@ class SmartNotifPrefs {
     this.callAlertsEnabled = true,
     this.quickSmsReplyEnabled = true,
     this.customPackages = const [],
+    this.cooldownSec = 0,
+    this.muteGroupChats = false,
+    this.vipOnlyMode = false,
+    this.vipSenders = '',
+    this.quietHoursEnabled = false,
+    this.quietFromHour = 23,
+    this.quietToHour = 7,
+    this.suppressedCount = 0,
   });
 
   final bool masterEnabled;
@@ -46,6 +54,14 @@ class SmartNotifPrefs {
   final bool callAlertsEnabled;
   final bool quickSmsReplyEnabled;
   final List<String> customPackages;
+  final int cooldownSec;
+  final bool muteGroupChats;
+  final bool vipOnlyMode;
+  final String vipSenders;
+  final bool quietHoursEnabled;
+  final int quietFromHour;
+  final int quietToHour;
+  final int suppressedCount;
 
   static const SmartNotifPrefs defaults = SmartNotifPrefs(
     masterEnabled: true,
@@ -63,6 +79,14 @@ class SmartNotifPrefs {
     callAlertsEnabled: true,
     quickSmsReplyEnabled: true,
     customPackages: [],
+    cooldownSec: 0,
+    muteGroupChats: false,
+    vipOnlyMode: false,
+    vipSenders: '',
+    quietHoursEnabled: false,
+    quietFromHour: 23,
+    quietToHour: 7,
+    suppressedCount: 0,
   );
 
   SmartNotifPrefs copyWith({
@@ -81,6 +105,14 @@ class SmartNotifPrefs {
     bool? callAlertsEnabled,
     bool? quickSmsReplyEnabled,
     List<String>? customPackages,
+    int? cooldownSec,
+    bool? muteGroupChats,
+    bool? vipOnlyMode,
+    String? vipSenders,
+    bool? quietHoursEnabled,
+    int? quietFromHour,
+    int? quietToHour,
+    int? suppressedCount,
   }) {
     return SmartNotifPrefs(
       masterEnabled: masterEnabled ?? this.masterEnabled,
@@ -98,6 +130,14 @@ class SmartNotifPrefs {
       callAlertsEnabled: callAlertsEnabled ?? this.callAlertsEnabled,
       quickSmsReplyEnabled: quickSmsReplyEnabled ?? this.quickSmsReplyEnabled,
       customPackages: customPackages ?? this.customPackages,
+      cooldownSec: cooldownSec ?? this.cooldownSec,
+      muteGroupChats: muteGroupChats ?? this.muteGroupChats,
+      vipOnlyMode: vipOnlyMode ?? this.vipOnlyMode,
+      vipSenders: vipSenders ?? this.vipSenders,
+      quietHoursEnabled: quietHoursEnabled ?? this.quietHoursEnabled,
+      quietFromHour: quietFromHour ?? this.quietFromHour,
+      quietToHour: quietToHour ?? this.quietToHour,
+      suppressedCount: suppressedCount ?? this.suppressedCount,
     );
   }
 
@@ -120,6 +160,14 @@ class SmartNotifPrefs {
       callAlertsEnabled: (m['callAlertsEnabled'] as bool?) ?? true,
       quickSmsReplyEnabled: (m['quickSmsReplyEnabled'] as bool?) ?? true,
       customPackages: rawPkgs.map((e) => e.toString()).toList(),
+      cooldownSec: (m['cooldownSec'] as num?)?.toInt() ?? 0,
+      muteGroupChats: (m['muteGroupChats'] as bool?) ?? false,
+      vipOnlyMode: (m['vipOnlyMode'] as bool?) ?? false,
+      vipSenders: (m['vipSenders'] as String?) ?? '',
+      quietHoursEnabled: (m['quietHoursEnabled'] as bool?) ?? false,
+      quietFromHour: (m['quietFromHour'] as num?)?.toInt() ?? 23,
+      quietToHour: (m['quietToHour'] as num?)?.toInt() ?? 7,
+      suppressedCount: (m['suppressedCount'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -139,6 +187,13 @@ class SmartNotifPrefs {
         'callAlertsEnabled': callAlertsEnabled,
         'quickSmsReplyEnabled': quickSmsReplyEnabled,
         'customPackages': customPackages,
+        'cooldownSec': cooldownSec,
+        'muteGroupChats': muteGroupChats,
+        'vipOnlyMode': vipOnlyMode,
+        'vipSenders': vipSenders,
+        'quietHoursEnabled': quietHoursEnabled,
+        'quietFromHour': quietFromHour,
+        'quietToHour': quietToHour,
       };
 }
 

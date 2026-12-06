@@ -223,4 +223,105 @@ class NativeSettingsService {
       throw StateError((res?['error'] as String?) ?? 'Switch watchface failed');
     }
   }
+
+  Future<WatchfaceScheduleState> getWatchfaceSchedule() async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>('getWatchfaceSchedule');
+    if (res == null || res['ok'] != true) return WatchfaceScheduleState.defaults;
+    final raw = (res['rules'] as List?) ?? const [];
+    return WatchfaceScheduleState(
+      enabled: res['enabled'] == true,
+      rules: raw.whereType<Map>().map((e) => WatchfaceScheduleRuleItem.fromMap(Map<String, dynamic>.from(e))).toList(),
+    );
+  }
+
+  Future<void> saveWatchfaceSchedule({
+    required bool enabled,
+    required List<WatchfaceScheduleRuleItem> rules,
+  }) async {
+    await _channel.invokeMethod<Map<dynamic, dynamic>>(
+      'saveWatchfaceSchedule',
+      {'enabled': enabled, 'rules': rules.map((r) => r.toMap()).toList()},
+    );
+  }
+
+  Future<Map<String, dynamic>> applyWatchfaceScheduleNow() async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>('applyWatchfaceScheduleNow');
+    return Map<String, dynamic>.from(res ?? const {'ok': false});
+  }
+}
+
+class WatchfaceScheduleRuleItem {
+  const WatchfaceScheduleRuleItem({
+    required this.id,
+    required this.enabled,
+    required this.hour,
+    required this.minute,
+    required this.slotIndex,
+    this.daysMask = 0x7F,
+    this.label = '',
+  });
+
+  final String id;
+  final bool enabled;
+  final int hour;
+  final int minute;
+  final int slotIndex;
+  final int daysMask;
+  final String label;
+
+  String get timeText => '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+
+  WatchfaceScheduleRuleItem copyWith({
+    bool? enabled,
+    int? hour,
+    int? minute,
+    int? slotIndex,
+    int? daysMask,
+    String? label,
+  }) =>
+      WatchfaceScheduleRuleItem(
+        id: id,
+        enabled: enabled ?? this.enabled,
+        hour: hour ?? this.hour,
+        minute: minute ?? this.minute,
+        slotIndex: slotIndex ?? this.slotIndex,
+        daysMask: daysMask ?? this.daysMask,
+        label: label ?? this.label,
+      );
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'enabled': enabled,
+        'hour': hour,
+        'minute': minute,
+        'slotIndex': slotIndex,
+        'daysMask': daysMask,
+        'label': label,
+      };
+
+  factory WatchfaceScheduleRuleItem.fromMap(Map<String, dynamic> m) => WatchfaceScheduleRuleItem(
+        id: (m['id'] as String?) ?? 'rule_${DateTime.now().millisecondsSinceEpoch}',
+        enabled: m['enabled'] != false,
+        hour: ((m['hour'] as num?)?.toInt() ?? 8).clamp(0, 23),
+        minute: ((m['minute'] as num?)?.toInt() ?? 0).clamp(0, 59),
+        slotIndex: ((m['slotIndex'] as num?)?.toInt() ?? 1).clamp(1, 6),
+        daysMask: ((m['daysMask'] as num?)?.toInt() ?? 0x7F) & 0x7F,
+        label: (m['label'] as String?) ?? '',
+      );
+}
+
+class WatchfaceScheduleState {
+  const WatchfaceScheduleState({required this.enabled, required this.rules});
+
+  final bool enabled;
+  final List<WatchfaceScheduleRuleItem> rules;
+
+  static const WatchfaceScheduleState defaults = WatchfaceScheduleState(
+    enabled: false,
+    rules: [
+      WatchfaceScheduleRuleItem(id: 'morning', enabled: true, hour: 8, minute: 0, slotIndex: 1, label: 'Sabah'),
+      WatchfaceScheduleRuleItem(id: 'evening', enabled: true, hour: 19, minute: 0, slotIndex: 6, label: 'Akşam Özel'),
+      WatchfaceScheduleRuleItem(id: 'night', enabled: true, hour: 23, minute: 0, slotIndex: 2, label: 'Gece'),
+    ],
+  );
 }

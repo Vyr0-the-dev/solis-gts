@@ -22,7 +22,9 @@ class NotificationsHubView extends StatefulWidget {
 class _NotificationsHubViewState extends State<NotificationsHubView>
     with WidgetsBindingObserver {
   final TextEditingController _mutedCtrl = TextEditingController();
+  final TextEditingController _vipCtrl = TextEditingController();
   bool _syncedMutedInitial = false;
+  bool _syncedVipInitial = false;
 
   @override
   void initState() {
@@ -35,6 +37,7 @@ class _NotificationsHubViewState extends State<NotificationsHubView>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _mutedCtrl.dispose();
+    _vipCtrl.dispose();
     super.dispose();
   }
 
@@ -56,6 +59,10 @@ class _NotificationsHubViewState extends State<NotificationsHubView>
         if (!_syncedMutedInitial && prefs.mutedKeywords.isNotEmpty) {
           _mutedCtrl.text = prefs.mutedKeywords;
           _syncedMutedInitial = true;
+        }
+        if (!_syncedVipInitial && prefs.vipSenders.isNotEmpty) {
+          _vipCtrl.text = prefs.vipSenders;
+          _syncedVipInitial = true;
         }
 
         return Scaffold(
@@ -283,6 +290,262 @@ class _NotificationsHubViewState extends State<NotificationsHubView>
                       onTap: () => _openInstalledAppsPicker(context, c),
                     ),
                   ],
+                ),
+                const SizedBox(height: 20),
+
+                // Anti-Spam & Smart Priority Notification Rules Engine
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                  child: Row(
+                    children: [
+                      Text(
+                        isTr ? 'Anti-Spam Akıllı Kurallar' : 'Anti-Spam Smart Rules',
+                        style: const TextStyle(
+                          color: SolisColors.inkSecondary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.1,
+                        ),
+                      ),
+                      const Spacer(),
+                      if (prefs.suppressedCount > 0)
+                        Text(
+                          isTr
+                              ? '${prefs.suppressedCount} spam engellendi'
+                              : '${prefs.suppressedCount} filtered',
+                          style: SolisTheme.mono(size: 10.5, color: SolisColors.signalEmerald),
+                        ),
+                    ],
+                  ),
+                ),
+                SolisGlassCard(
+                  padding: const EdgeInsets.all(16),
+                  borderRadius: 18,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isTr
+                            ? 'Sohbet Başı Bekleme Süresi (Cooldown)'
+                            : 'Per-Sender Cooldown',
+                        style: const TextStyle(
+                          color: SolisColors.inkPrimary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        isTr
+                            ? 'Aynı sohbetten peş peşe mesaj gelirse saati tekrar titretmez'
+                            : 'Prevents repeated watch buzzes from the same chat burst',
+                        style: const TextStyle(color: SolisColors.inkMuted, fontSize: 11.5),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [0, 10, 20, 30, 60, 120].map((sec) {
+                          final sel = prefs.cooldownSec == sec;
+                          final label = sec == 0
+                              ? (isTr ? 'Kapalı' : 'Off')
+                              : (sec >= 60 ? '${sec ~/ 60} ${isTr ? "dk" : "m"}' : '$sec ${isTr ? "sn" : "s"}');
+                          return SolisBouncyTap(
+                            pressedScale: 0.94,
+                            onTap: () => c.updateSmartPrefs(prefs.copyWith(cooldownSec: sec)),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: sel ? SolisColors.selectionSurface : SolisColors.surfaceElevated,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: sel ? SolisColors.vermilion : SolisColors.border,
+                                ),
+                              ),
+                              child: Text(
+                                label,
+                                style: SolisTheme.mono(
+                                  size: 11.5,
+                                  weight: FontWeight.w700,
+                                  color: sel ? SolisColors.vermilionBright : SolisColors.inkSecondary,
+                                ),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: Divider(height: 0.5, thickness: 0.5, color: SolisColors.separator),
+                      ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  isTr ? 'Grup Sohbetlerini Sustur' : 'Mute Group Chats',
+                                  style: const TextStyle(
+                                    color: SolisColors.inkPrimary,
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  isTr
+                                      ? 'WhatsApp/Telegram grup gürültüsünü engeller (VIP hariç)'
+                                      : 'Silences group chat noise (VIP contacts bypass)',
+                                  style: const TextStyle(color: SolisColors.inkSecondary, fontSize: 11.5),
+                                ),
+                              ],
+                            ),
+                          ),
+                          CupertinoSwitch(
+                            value: prefs.muteGroupChats,
+                            activeTrackColor: SolisColors.vermilion,
+                            onChanged: (v) => c.updateSmartPrefs(prefs.copyWith(muteGroupChats: v)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  isTr ? 'Yalnızca VIP Kişiler (Odak Modu)' : 'VIP Only Mode (Focus)',
+                                  style: const TextStyle(
+                                    color: SolisColors.inkPrimary,
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  isTr
+                                      ? 'Sadece aşağıdaki öncelikli kişilerin mesajları saate gider'
+                                      : 'Only senders listed below reach your watch',
+                                  style: const TextStyle(color: SolisColors.inkSecondary, fontSize: 11.5),
+                                ),
+                              ],
+                            ),
+                          ),
+                          CupertinoSwitch(
+                            value: prefs.vipOnlyMode,
+                            activeTrackColor: SolisColors.vermilion,
+                            onChanged: (v) => c.updateSmartPrefs(prefs.copyWith(vipOnlyMode: v)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _vipCtrl,
+                        onSubmitted: (val) => c.updateSmartPrefs(prefs.copyWith(vipSenders: val.trim())),
+                        onEditingComplete: () => c.updateSmartPrefs(prefs.copyWith(vipSenders: _vipCtrl.text.trim())),
+                        style: const TextStyle(color: SolisColors.inkPrimary, fontSize: 13.5),
+                        decoration: InputDecoration(
+                          hintText: isTr
+                              ? 'VIP kişiler (ör. Annem, Ahmet — cooldown & sessizi aşar)'
+                              : 'VIP senders (comma separated — bypasses rules)',
+                          hintStyle: const TextStyle(color: SolisColors.inkMuted, fontSize: 12.5),
+                          filled: true,
+                          fillColor: SolisColors.surfaceElevated,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                          suffixIcon: IconButton(
+                            icon: const Icon(CupertinoIcons.checkmark_circle_fill, size: 18, color: SolisColors.signalEmerald),
+                            onPressed: () => c.updateSmartPrefs(prefs.copyWith(vipSenders: _vipCtrl.text.trim())),
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: Divider(height: 0.5, thickness: 0.5, color: SolisColors.separator),
+                      ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  isTr ? 'Bildirim Sessiz Saatleri' : 'Notification Quiet Hours',
+                                  style: const TextStyle(
+                                    color: SolisColors.inkPrimary,
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${prefs.quietFromHour.toString().padLeft(2, '0')}:00 → ${prefs.quietToHour.toString().padLeft(2, '0')}:00 (${isTr ? "VIP hariç" : "VIP bypasses"})',
+                                  style: SolisTheme.mono(size: 11.5, color: SolisColors.inkSecondary),
+                                ),
+                              ],
+                            ),
+                          ),
+                          CupertinoSwitch(
+                            value: prefs.quietHoursEnabled,
+                            activeTrackColor: SolisColors.vermilion,
+                            onChanged: (v) => c.updateSmartPrefs(prefs.copyWith(quietHoursEnabled: v)),
+                          ),
+                        ],
+                      ),
+                      if (prefs.quietHoursEnabled) ...[
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${isTr ? "Başlangıç" : "From"}: ${prefs.quietFromHour.toString().padLeft(2, '0')}:00',
+                                    style: SolisTheme.mono(size: 11, color: SolisColors.inkMuted),
+                                  ),
+                                  Slider(
+                                    value: prefs.quietFromHour.toDouble(),
+                                    min: 0,
+                                    max: 23,
+                                    divisions: 23,
+                                    activeColor: SolisColors.vermilion,
+                                    onChanged: (v) => c.updateSmartPrefs(prefs.copyWith(quietFromHour: v.round())),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${isTr ? "Bitiş" : "To"}: ${prefs.quietToHour.toString().padLeft(2, '0')}:00',
+                                    style: SolisTheme.mono(size: 11, color: SolisColors.inkMuted),
+                                  ),
+                                  Slider(
+                                    value: prefs.quietToHour.toDouble(),
+                                    min: 0,
+                                    max: 23,
+                                    divisions: 23,
+                                    activeColor: SolisColors.vermilion,
+                                    onChanged: (v) => c.updateSmartPrefs(prefs.copyWith(quietToHour: v.round())),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 20),
 

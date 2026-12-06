@@ -19,8 +19,10 @@ import androidx.core.app.NotificationCompat
 import com.solis.solis_gts.MainActivity
 import com.solis.solis_gts.R
 import com.solis.solis_gts.smart.FindPhoneAlarmController
+import com.solis.solis_gts.smart.GtsWatchfaceScheduler
 import com.solis.solis_gts.smart.SolisCallBridge
 import com.solis.solis_gts.smart.SolisGpsTracker
+import java.util.Calendar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -65,6 +67,8 @@ class GtsForegroundService : Service() {
     @Volatile var lastConnectedMac: String? = null
     private var reconnectJob: Job? = null
     private var gpsTickJob: Job? = null
+    private var watchfaceScheduleJob: Job? = null
+    @Volatile private var lastAppliedScheduleKey: String? = null
 
     lateinit var bleManager: GtsBleManager
         private set
@@ -123,6 +127,7 @@ class GtsForegroundService : Service() {
             },
         )
         callBridge.start()
+        startWatchfaceScheduleLoop()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -142,6 +147,7 @@ class GtsForegroundService : Service() {
     override fun onDestroy() {
         reconnectJob?.cancel()
         gpsTickJob?.cancel()
+        watchfaceScheduleJob?.cancel()
         if (::gpsTracker.isInitialized && gpsTracker.isActive) gpsTracker.stop()
         if (::callBridge.isInitialized) callBridge.stop()
         findPhoneController.stopRinging {}
@@ -184,6 +190,10 @@ class GtsForegroundService : Service() {
             lastConnectedMac = mac
             reconnectJob?.cancel()
             reconnectJob = null
+            serviceScope.launch {
+                delay(2_200L)
+                evaluateWatchfaceScheduleNow(forceApply = false)
+            }
             return
         }
         if (state == "disconnected" && autoReconnectEnabled && !userRequestedDisconnect && !mac.isNullOrBlank()) {
@@ -275,6 +285,63 @@ class GtsForegroundService : Service() {
                 syncCurrentVolumeToWatchAsync(audio)
             }
         }
+    }
+
+    private fun startWatchfaceScheduleLoop() {
+        watchfaceScheduleJob?.cancel()
+        watchfaceScheduleJob = serviceScope.launch {
+            while (true) {
+                delay(60_000L)
+                evaluateWatchfaceScheduleNow(forceApply = false)
+            }
+        }
+    }
+
+    suspend fun evaluateWatchfaceScheduleNow(forceApply: Boolean = false): Map<String, Any?> {
+        val cfg = GtsWatchfaceScheduler.load(applicationContext)
+        if (!cfg.enabled && !forceApply) {
+            return mapOf("ok" to true, "applied" to false, "reason" to "disabled")
+        }
+        val status = bleManager.currentStatus()["state"] as? String
+        if (status != "ready") {
+            return mapOf("ok" to false, "applied" to false, "error" to "Watch is not connected")
+        }
+        val cal = Calendar.getInstance()
+        val dow = GtsWatchfaceScheduler.calendarToMon1Sun7(cal)
+        val rule = GtsWatchfaceScheduler.resolveActiveRule(
+            rules = cfg.rules,
+            dayOfWeekMon1ToSun7 = dow,
+            hour = cal.get(Calendar.HOUR_OF_DAY),
+            minute = cal.get(Calendar.MINUTE),
+        ) ?: return mapOf("ok" to true, "applied" to false, "reason" to "no_rule")
+
+        val dayStamp = "%04d%02d%02d".format(
+            cal.get(Calendar.YEAR),
+            cal.get(Calendar.MONTH) + 1,
+            cal.get(Calendar.DAY_OF_MONTH),
+        )
+        val key = "${dayStamp}_${rule.id}_${rule.slotIndex}"
+        if (!forceApply && key == lastAppliedScheduleKey) {
+            return mapOf("ok" to true, "applied" to false, "reason" to "already_applied", "slotIndex" to rule.slotIndex)
+        }
+        val res = bleManager.setActiveWatchFace(rule.slotIndex)
+        if (res["ok"] == true) {
+            lastAppliedScheduleKey = key
+            broadcastEvent(
+                mapOf(
+                    "type" to "watchface_schedule_applied",
+                    "ruleId" to rule.id,
+                    "label" to rule.label,
+                    "slotIndex" to rule.slotIndex,
+                )
+            )
+            return mapOf("ok" to true, "applied" to true, "slotIndex" to rule.slotIndex, "label" to rule.label)
+        }
+        return res
+    }
+
+    fun resetWatchfaceScheduleDedupe() {
+        lastAppliedScheduleKey = null
     }
 
     private fun syncCurrentVolumeToWatchAsync(audio: AudioManager) {

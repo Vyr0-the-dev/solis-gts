@@ -22,6 +22,9 @@ import com.solis.solis_gts.ble.GtsForegroundService
 import com.solis.solis_gts.ble.GtsSmartPackets
 import com.solis.solis_gts.ble.GtsTextCleaner
 import java.io.File
+import java.util.Calendar
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Native Android NotificationListenerService + active MediaSession observer.
@@ -53,6 +56,8 @@ class SolisNotificationListener : NotificationListenerService() {
         var currentIsPlaying: Boolean = false
             private set
 
+        val suppressedSpamCount = AtomicInteger(0)
+
         fun isEnabled(context: Context): Boolean {
             val flat = Settings.Secure.getString(
                 context.contentResolver,
@@ -80,6 +85,14 @@ class SolisNotificationListener : NotificationListenerService() {
                 "quickSmsReplyEnabled" to p.getBoolean("quick_sms_reply_enabled", true),
                 "mutedKeywords" to (p.getString("muted_keywords", "") ?: ""),
                 "customPackages" to customPkgs,
+                "cooldownSec" to p.getInt("anti_spam_cooldown_sec", 0),
+                "muteGroupChats" to p.getBoolean("anti_spam_mute_groups", false),
+                "vipOnlyMode" to p.getBoolean("anti_spam_vip_only", false),
+                "vipSenders" to (p.getString("anti_spam_vip_senders", "") ?: ""),
+                "quietHoursEnabled" to p.getBoolean("anti_spam_quiet_enabled", false),
+                "quietFromHour" to p.getInt("anti_spam_quiet_from", 23),
+                "quietToHour" to p.getInt("anti_spam_quiet_to", 7),
+                "suppressedCount" to suppressedSpamCount.get(),
             )
         }
 
@@ -103,6 +116,13 @@ class SolisNotificationListener : NotificationListenerService() {
                 val set = list.mapNotNull { it?.toString()?.trim() }.filter { it.isNotEmpty() }.toSet()
                 ed.putStringSet("enabled_custom_packages", set)
             }
+            (values["cooldownSec"] as? Number)?.let { ed.putInt("anti_spam_cooldown_sec", it.toInt().coerceIn(0, 600)) }
+            (values["muteGroupChats"] as? Boolean)?.let { ed.putBoolean("anti_spam_mute_groups", it) }
+            (values["vipOnlyMode"] as? Boolean)?.let { ed.putBoolean("anti_spam_vip_only", it) }
+            (values["vipSenders"] as? String)?.let { ed.putString("anti_spam_vip_senders", it) }
+            (values["quietHoursEnabled"] as? Boolean)?.let { ed.putBoolean("anti_spam_quiet_enabled", it) }
+            (values["quietFromHour"] as? Number)?.let { ed.putInt("anti_spam_quiet_from", it.toInt().coerceIn(0, 23)) }
+            (values["quietToHour"] as? Number)?.let { ed.putInt("anti_spam_quiet_to", it.toInt().coerceIn(0, 23)) }
             ed.apply()
         }
 
@@ -172,6 +192,7 @@ class SolisNotificationListener : NotificationListenerService() {
     private var activeController: MediaController? = null
     private var lastNotifSignature: String = ""
     private var lastNotifTimeMs: Long = 0L
+    private val lastRelayBySender = ConcurrentHashMap<String, Long>()
 
     private val mediaCallback = object : MediaController.Callback() {
         override fun onMetadataChanged(metadata: MediaMetadata?) {
@@ -225,20 +246,43 @@ class SolisNotificationListener : NotificationListenerService() {
         val combined = listOf(title, body).filter { it.isNotEmpty() }.joinToString(": ")
         if (combined.isEmpty()) return
 
-        // Keyword filter
-        val mutedRaw = prefs.getString("muted_keywords", "").orEmpty()
-        if (mutedRaw.isNotBlank()) {
-            val lowerCombined = combined.lowercase()
-            val keywords = mutedRaw.split(',', ';', '\n').map { it.trim().lowercase() }.filter { it.isNotEmpty() }
-            if (keywords.any { lowerCombined.contains(it) }) return
-        }
-
         // Deduplicate burst updates within 2.5s
         val sig = "${sbn.packageName}|$combined"
         val now = System.currentTimeMillis()
         if (sig == lastNotifSignature && (now - lastNotifTimeMs) < 2_500L) return
         lastNotifSignature = sig
         lastNotifTimeMs = now
+
+        // Anti-Spam & Priority Rules Engine (Cooldown, Group Mute, VIP Bypass/Only, Quiet Hours, Keywords)
+        val isGroupChat = extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION, false) ||
+            !extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE).isNullOrBlank() ||
+            (title.contains(":") && (sbn.packageName.contains("whatsapp") || sbn.packageName.contains("telegram")))
+        val ruleConfig = NotificationRuleConfig(
+            cooldownSec = prefs.getInt("anti_spam_cooldown_sec", 0),
+            muteGroupChats = prefs.getBoolean("anti_spam_mute_groups", false),
+            vipOnlyMode = prefs.getBoolean("anti_spam_vip_only", false),
+            vipSendersRaw = prefs.getString("anti_spam_vip_senders", "").orEmpty(),
+            quietHoursEnabled = prefs.getBoolean("anti_spam_quiet_enabled", false),
+            quietFromHour = prefs.getInt("anti_spam_quiet_from", 23),
+            quietToHour = prefs.getInt("anti_spam_quiet_to", 7),
+            mutedKeywordsRaw = prefs.getString("muted_keywords", "").orEmpty(),
+        )
+        val senderKey = "${sbn.packageName}|${title.ifEmpty { "default" }.lowercase()}"
+        val decision = GtsNotificationFilter.evaluate(
+            config = ruleConfig,
+            senderKey = senderKey,
+            title = title,
+            combinedText = combined,
+            isGroupChat = isGroupChat,
+            nowMs = now,
+            hourOfDay = Calendar.getInstance().get(Calendar.HOUR_OF_DAY),
+            lastRelayBySender = lastRelayBySender,
+        )
+        if (!decision.allowed) {
+            val count = suppressedSpamCount.incrementAndGet()
+            Log.d(TAG, "Anti-spam suppressed (${decision.reason}, total=$count): $senderKey")
+            return
+        }
 
         val enableCleaner = prefs.getBoolean("tr_emoji_cleaner", true)
         val asciiFold = prefs.getBoolean("ascii_fold_turkish", true)
