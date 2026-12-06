@@ -228,6 +228,53 @@ class _WatchfacesViewState extends State<WatchfacesView> {
                           }),
                         ),
 
+                        // Remote Active Watchface Slot Switcher (0x26 06)
+                        if (widget.controller.isConnected) ...[
+                          const SizedBox(height: 10),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            physics: const BouncingScrollPhysics(),
+                            child: Row(
+                              children: [
+                                Text(
+                                  isTr ? 'SAAT SLOTU:' : 'WATCH SLOT:',
+                                  style: SolisTheme.mono(size: 10, color: SolisColors.inkMuted, letterSpacing: 0.7),
+                                ),
+                                const SizedBox(width: 8),
+                                for (var slot = 1; slot <= 6; slot++)
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 6),
+                                    child: SolisBouncyTap(
+                                      pressedScale: 0.94,
+                                      onTap: () => widget.controller.switchActiveWatchFaceSlot(slot),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                        decoration: BoxDecoration(
+                                          color: slot == 6 ? SolisColors.selectionSurface : SolisColors.surfaceShell,
+                                          borderRadius: BorderRadius.circular(9),
+                                          border: Border.all(
+                                            color: slot == 6 ? SolisColors.vermilion : SolisColors.borderStrong,
+                                            width: 0.85,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          slot == 6
+                                              ? (isTr ? 'Özel (#6)' : 'Custom (#6)')
+                                              : '#$slot',
+                                          style: SolisTheme.mono(
+                                            size: 11,
+                                            weight: FontWeight.w700,
+                                            color: slot == 6 ? SolisColors.vermilionBright : SolisColors.inkPrimary,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+
                         // Tactical Category Filter Pills for Custom RLE Collection
                         if (_selectedSegment == 0 && animatedCount > 0) ...[
                           const SizedBox(height: 12),

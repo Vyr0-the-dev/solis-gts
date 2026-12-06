@@ -1365,7 +1365,7 @@ class SettingsView extends StatelessWidget {
                       DfuFirewallBadge(label: s.dfuShieldActive, compact: true),
                       const SizedBox(height: 10),
                       Text(
-                        'SOLIS v2.6.0+20 · ${sys?.manufacturer ?? "Android"} ${sys?.model ?? ""} (API ${sys?.sdkInt ?? 33})',
+                        'SOLIS v2.7.0+21 · ${sys?.manufacturer ?? "Android"} ${sys?.model ?? ""} (API ${sys?.sdkInt ?? 33})',
                         style: SolisTheme.mono(
                           color: SolisColors.inkMuted,
                           size: 11,

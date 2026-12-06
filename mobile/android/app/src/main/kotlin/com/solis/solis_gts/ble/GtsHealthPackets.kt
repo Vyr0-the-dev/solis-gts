@@ -123,6 +123,18 @@ data class GtsBreatheSample(
     )
 }
 
+data class GtsStandingSample(
+    val dateKey: String,
+    val startMinute: Int,
+    val durationMin: Int,
+) {
+    fun toMap(): Map<String, Any?> = mapOf(
+        "dateKey" to dateKey,
+        "startMinute" to startMinute,
+        "durationMin" to durationMin,
+    )
+}
+
 data class GtsWorkoutRecord(
     val id: String,
     val sportId: Int,
@@ -476,6 +488,65 @@ object GtsHealthPackets {
     fun buildQueryActiveSport(): ByteArray =
         byteArrayOf(0xFD.toByte(), 0xAA.toByte())
 
+    /** FD 77 AA: query watch's currently displayed sports list (`WriteCommandToBLE.queryBandCurrentDisplaySports`) */
+    fun buildQueryDisplaySportsFd77(): ByteArray =
+        byteArrayOf(0xFD.toByte(), 0x77, 0xAA.toByte())
+
+    /**
+     * FD 55 <seq> ...: write watch's displayed sports list in 15-sport chunks
+     * (`WriteCommandToBLE.controlBandDisplaySportsListSection`).
+     */
+    fun buildDisplaySportsWritePacketsFd55(sportIds: List<Int>): List<ByteArray> {
+        val clean = sportIds.distinct().filter { it in 1..254 }
+        if (clean.isEmpty()) return emptyList()
+        val size = clean.size
+        val sizeHi = ((size ushr 8) and 0xFF).toByte()
+        val sizeLo = (size and 0xFF).toByte()
+        val fullChunks = size / 15
+        val rem = size % 15
+        val out = ArrayList<ByteArray>()
+        if (fullChunks == 0) {
+            val pkt = ByteArray(rem + 5)
+            pkt[0] = 0xFD.toByte()
+            pkt[1] = 0x55
+            pkt[2] = 0x00
+            pkt[3] = sizeHi
+            pkt[4] = sizeLo
+            for (i in 0 until rem) pkt[i + 5] = (clean[i] and 0xFF).toByte()
+            out.add(pkt)
+            return out
+        }
+        for (c in 0 until fullChunks) {
+            val pkt = ByteArray(20)
+            pkt[0] = 0xFD.toByte()
+            pkt[1] = 0x55
+            pkt[2] = (c and 0xFF).toByte()
+            pkt[3] = sizeHi
+            pkt[4] = sizeLo
+            val base = c * 15
+            for (i in 0 until 15) pkt[i + 5] = (clean[base + i] and 0xFF).toByte()
+            out.add(pkt)
+        }
+        if (rem > 0) {
+            val pkt = ByteArray(rem + 3)
+            pkt[0] = 0xFD.toByte()
+            pkt[1] = 0x55
+            pkt[2] = (fullChunks and 0xFF).toByte()
+            val base = fullChunks * 15
+            for (i in 0 until rem) pkt[i + 3] = (clean[base + i] and 0xFF).toByte()
+            out.add(pkt)
+        }
+        return out
+    }
+
+    /** 3F 01 02: sync standing hours history (`WriteCommandToBLE.syncStandingTimeData`) */
+    fun buildSyncStandingTime3F(): ByteArray =
+        byteArrayOf(0x3F, 0x01, 0x02)
+
+    /** 44 0C: clear mood/stress/fatigue history stored on watch (`MoodCommandUtil.getMoodComandDeleteData`, on `34F1`) */
+    fun buildDeleteMoodStressData44(): ByteArray =
+        byteArrayOf(0x44, 0x0C)
+
     // ── RX Parsers ──────────────────────────────────────────────────────────────
 
     fun isStepSyncDone(frame: ByteArray): Boolean =
@@ -799,6 +870,58 @@ object GtsHealthPackets {
                     out.add(byteIdx * 8 + bit + 1)
                 }
             }
+        }
+        return out
+    }
+
+    /** Parses `FD AA <state> <sportId>` currently active sport response. Returns `(isActive, sportId)`. */
+    fun parseCurrentSportFdAA(frame: ByteArray): Pair<Boolean, Int>? {
+        if (frame.size < 3 || u8(frame[0]) != 0xFD || u8(frame[1]) != 0xAA) return null
+        val state = u8(frame[2])
+        val sportId = if (frame.size >= 4) u8(frame[3]) else 0
+        return (state == 0x11 || state == 0x22) to sportId
+    }
+
+    /** Parses a single `FD 77 <seq> ...` frame into `(isDone, sportIds)` (`MultipleSportsModesUtils.getCurrentDisplaySports`). */
+    fun parseDisplaySportsFd77Frame(frame: ByteArray): Pair<Boolean, List<Int>> {
+        if (frame.size < 3 || u8(frame[0]) != 0xFD || u8(frame[1]) != 0x77) return false to emptyList()
+        val seq = u8(frame[2])
+        if (seq == 0xFD) return true to emptyList()
+        val startIdx = if (seq == 0) 5 else 3
+        val out = ArrayList<Int>()
+        for (i in startIdx until frame.size) {
+            val id = u8(frame[i])
+            if (id in 1..254) out.add(id)
+        }
+        return false to out
+    }
+
+    fun isStandingSyncDone3F(frame: ByteArray): Boolean =
+        frame.size >= 3 && u8(frame[0]) == 0x3F && u8(frame[1]) == 0x01 && u8(frame[2]) == 0xFA
+
+    /**
+     * Parses `3F 01 <sub!=FA> <yrHi> <yrLo> <mo> <day> [<hr> <min> <durHi> <durLo>]...`
+     * matching `BluetoothLeService.java` + `StandingTimeUtils.java`.
+     */
+    fun parseStandingOffline3F(frame: ByteArray): List<GtsStandingSample> {
+        if (frame.size < 11 || u8(frame[0]) != 0x3F || u8(frame[1]) != 0x01 || u8(frame[2]) == 0xFA) {
+            return emptyList()
+        }
+        val year = u16(frame[3], frame[4])
+        val month = u8(frame[5])
+        val day = u8(frame[6])
+        if (year !in 2020..2099 || month !in 1..12 || day !in 1..31) return emptyList()
+        val dateKey = formatDateKey(year, month, day)
+        val out = ArrayList<GtsStandingSample>()
+        var offset = 7
+        while (offset + 3 < frame.size) {
+            val hour = u8(frame[offset])
+            val min = u8(frame[offset + 1])
+            val dur = u16(frame[offset + 2], frame[offset + 3])
+            if (hour in 0..23 && min in 0..59 && dur in 1..720) {
+                out.add(GtsStandingSample(dateKey = dateKey, startMinute = hour * 60 + min, durationMin = dur))
+            }
+            offset += 4
         }
         return out
     }

@@ -82,6 +82,10 @@ class GtsSettingsPacketsTest {
         assertTrue(a9[11].toInt() and 0xFF == 0xFF) // HR alerts left untouched
         // Null tempCelsius must still write 0x01 (°C), never 0xFF (avoids firmware 0x020B56BC uninit-r8 °F bug)
         assertEquals(1, GtsSettingsPackets.buildDeviceParamsA9(screenTimeoutSec = 10)[17].toInt() and 0xFF)
+        assertEquals("260603", GtsSettingsPackets.buildSetActiveWatchFace26(3).toHex())
+        assertEquals("260500", GtsSettingsPackets.buildQueryActiveWatchFace26(0).toHex())
+        assertEquals("d10d4b", GtsSmartPackets.buildMusicVolumeLevelPacketD1(75).toHex())
+        assertEquals("d10e64", GtsSmartPackets.buildMusicVolumeMaxPacketD1(100).toHex())
     }
 
     private fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }

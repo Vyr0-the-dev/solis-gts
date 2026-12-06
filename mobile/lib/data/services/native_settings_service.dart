@@ -213,4 +213,14 @@ class NativeSettingsService {
       throw StateError((res?['error'] as String?) ?? 'Wrist hand failed');
     }
   }
+
+  Future<void> setActiveWatchFace(int slotIndex) async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+      'setActiveWatchFace',
+      {'slotIndex': slotIndex},
+    );
+    if (res == null || res['ok'] != true) {
+      throw StateError((res?['error'] as String?) ?? 'Switch watchface failed');
+    }
+  }
 }

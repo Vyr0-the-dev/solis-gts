@@ -333,4 +333,12 @@ class NativeSmartService {
     );
     return res ?? const {'ok': false};
   }
+
+  Future<Map<dynamic, dynamic>> syncMusicVolume({int? volumePercent}) async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+      'syncMusicVolume',
+      {'volumePercent': ?volumePercent},
+    );
+    return res ?? const {'ok': false};
+  }
 }

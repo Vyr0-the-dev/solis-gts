@@ -45,6 +45,99 @@ class _HomeViewState extends State<HomeView> {
     });
   }
 
+  Future<void> _showCardLayoutSheet(BuildContext context) async {
+    final c = widget.controller;
+    final isTr = c.s.isTr;
+    var order = List<String>.from(c.homeCardOrder);
+    var hidden = Set<String>.from(c.hiddenHomeCards);
+
+    String cardTitle(String id) => switch (id) {
+          'steps_ring' => isTr ? 'Nabız & Adım Bento' : 'Heart Rate & Steps Bento',
+          'gps_tracker' => isTr ? 'GPS Rota & Spor' : 'GPS Route & Sport',
+          'biometrics' => isTr ? 'SpO2 & Uyku · REM' : 'SpO2 & Sleep · REM',
+          'weather' => isTr ? 'Günlük Akış (Hava · Medya)' : 'Daily Flow (Weather · Media)',
+          'media' => isTr ? 'Kilo, VKİ & Ayakta Kalma' : 'Weight, BMI & Standing',
+          'quick_actions' => isTr ? 'Saat Tanı & Güvenlik' : 'Watch Probe & Shield',
+          'active_dial' => isTr ? 'Pil Optimizasyonu' : 'Battery Optimization',
+          _ => id,
+        };
+
+    await showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.72,
+          maxChildSize: 0.9,
+          builder: (ctx, _) => SolisGlassSheetFrame(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isTr ? 'Ana Ekran Kartlarını Düzenle' : 'Customize Home Cards',
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  isTr
+                      ? 'Kartları sürükleyerek sırala veya anahtarla gizle/göster.'
+                      : 'Drag to reorder cards or toggle visibility.',
+                  style: const TextStyle(fontSize: 12.5, color: SolisColors.inkSecondary),
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: ReorderableListView.builder(
+                    itemCount: order.length,
+                    onReorder: (oldIndex, newIndex) {
+                      setSheet(() {
+                        if (newIndex > oldIndex) newIndex -= 1;
+                        final moved = order.removeAt(oldIndex);
+                        order.insert(newIndex, moved);
+                      });
+                    },
+                    itemBuilder: (_, idx) {
+                      final id = order[idx];
+                      final visible = !hidden.contains(id);
+                      return ListTile(
+                        key: ValueKey('home_card_cfg_$id'),
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(CupertinoIcons.bars, size: 18, color: SolisColors.inkMuted),
+                        title: Text(cardTitle(id), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                        trailing: CupertinoSwitch(
+                          value: visible,
+                          activeTrackColor: SolisColors.vermilion,
+                          onChanged: (v) => setSheet(() {
+                            if (v) {
+                              hidden.remove(id);
+                            } else {
+                              hidden.add(id);
+                            }
+                          }),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SolisPrimaryButton(
+                  label: isTr ? 'Düzeni Kaydet' : 'Save Layout',
+                  icon: CupertinoIcons.checkmark,
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    await c.updateHomeCardLayout(order: order, hidden: hidden);
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = widget.controller;
@@ -104,6 +197,25 @@ class _HomeViewState extends State<HomeView> {
                           child: Text(
                             s.navHome,
                             style: Theme.of(context).textTheme.headlineLarge,
+                          ),
+                        ),
+                        SolisBouncyTap(
+                          pressedScale: 0.94,
+                          onTap: () => _showCardLayoutSheet(context),
+                          child: Container(
+                            width: 34,
+                            height: 34,
+                            margin: const EdgeInsets.only(right: 8),
+                            decoration: BoxDecoration(
+                              color: SolisColors.surfaceShell,
+                              borderRadius: BorderRadius.circular(11),
+                              border: Border.all(color: SolisColors.borderStrong, width: 0.85),
+                            ),
+                            child: const Icon(
+                              CupertinoIcons.slider_horizontal_3,
+                              size: 16,
+                              color: SolisColors.inkSecondary,
+                            ),
                           ),
                         ),
                         _ConnectionPill(
@@ -464,112 +576,225 @@ class _HomeViewState extends State<HomeView> {
 
                   const SizedBox(height: 16),
 
-                  // Asymmetric Biometric Bento Grid (Row 1 = 7:5, Row 2 = 5:7)
-                  SolisEntrance(
-                    delay: const Duration(milliseconds: 85),
-                    offsetY: 12,
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              flex: 7,
-                              child: _HeartRateBentoCard(
-                                title: isTr ? 'Nabız' : 'Heart Rate',
-                                bpm: hrBpm,
-                                samples: hrSeries,
-                                isMeasuring: controller.isMeasuringLiveHr,
-                                onTap: () => context.go('/health'),
+                  // Customizable & Reorderable Home Cards
+                  ...() {
+                    final sections = <Widget>[];
+                    for (final cardId in controller.homeCardOrder) {
+                      if (controller.hiddenHomeCards.contains(cardId)) continue;
+                      Widget? card;
+                      switch (cardId) {
+                        case 'steps_ring':
+                          card = Row(
+                            children: [
+                              Expanded(
+                                flex: 7,
+                                child: _HeartRateBentoCard(
+                                  title: isTr ? 'Nabız' : 'Heart Rate',
+                                  bpm: hrBpm,
+                                  samples: hrSeries,
+                                  isMeasuring: controller.isMeasuringLiveHr,
+                                  onTap: () => context.go('/health'),
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              flex: 5,
-                              child: _StepsBentoCard(
-                                title: isTr ? 'Adım' : 'Steps',
-                                steps: steps,
-                                stepGoal: stepGoal,
-                                onTap: () => context.go('/health'),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                flex: 5,
+                                child: _StepsBentoCard(
+                                  title: isTr ? 'Adım' : 'Steps',
+                                  steps: steps,
+                                  stepGoal: stepGoal,
+                                  onTap: () => context.go('/health'),
+                                ),
                               ),
+                            ],
+                          );
+                          break;
+                        case 'gps_tracker':
+                          final lastGps = controller.gpsWorkouts.isNotEmpty ? controller.gpsWorkouts.first : null;
+                          card = SolisGlassCard(
+                            padding: const EdgeInsets.all(15),
+                            accentGlow: controller.isGpsWorkoutActive,
+                            onTap: () => context.push('/gps-workout'),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 42,
+                                  height: 42,
+                                  decoration: BoxDecoration(
+                                    color: SolisColors.vermilionSoft,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: SolisColors.vermilion.withValues(alpha: 0.5)),
+                                  ),
+                                  child: const Icon(
+                                    CupertinoIcons.map_pin_ellipse,
+                                    color: SolisColors.vermilionBright,
+                                    size: 20,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        controller.isGpsWorkoutActive
+                                            ? (isTr ? 'Canlı GPS Rotası Kaydediliyor' : 'Recording Live GPS Route')
+                                            : (isTr ? 'GPS Rota & Spor Takibi' : 'GPS Route Tracker'),
+                                        style: const TextStyle(
+                                          color: SolisColors.inkPrimary,
+                                          fontSize: 14.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        controller.isGpsWorkoutActive
+                                            ? '${((controller.liveGpsState['distanceKm'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)} km · ${isTr ? "Haritayı aç" : "Open map"}'
+                                            : (lastGps != null
+                                                ? '${lastGps.title} · ${lastGps.distanceKm.toStringAsFixed(2)} km'
+                                                : (isTr
+                                                    ? 'Strava tarzı canlı güzergah, km splitler & GPX'
+                                                    : 'Live Strava-style route map, km splits & GPX')),
+                                        style: const TextStyle(color: SolisColors.inkSecondary, fontSize: 12),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Icon(CupertinoIcons.chevron_forward, size: 15, color: SolisColors.vermilionBright),
+                              ],
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              flex: 5,
-                              child: _Spo2BentoCard(
-                                title: 'SpO2',
-                                spo2: spo2,
-                                isMeasuring: controller.isMeasuringLiveSpo2,
-                                subtitle: isTr ? 'Kan Oksijeni' : 'Blood Oxygen',
-                                onTap: () => context.go('/health'),
+                          );
+                          break;
+                        case 'biometrics':
+                          card = Row(
+                            children: [
+                              Expanded(
+                                flex: 5,
+                                child: _Spo2BentoCard(
+                                  title: 'SpO2',
+                                  spo2: spo2,
+                                  isMeasuring: controller.isMeasuringLiveSpo2,
+                                  subtitle: isTr ? 'Kan Oksijeni' : 'Blood Oxygen',
+                                  onTap: () => context.go('/health'),
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              flex: 7,
-                              child: _SleepBentoCard(
-                                title: isTr ? 'Uyku · REM' : 'Sleep · REM',
-                                sleep: sleep,
-                                isTr: isTr,
-                                onTap: () => context.go('/health'),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                flex: 7,
+                                child: _SleepBentoCard(
+                                  title: isTr ? 'Uyku · REM' : 'Sleep · REM',
+                                  sleep: sleep,
+                                  isTr: isTr,
+                                  onTap: () => context.go('/health'),
+                                ),
                               ),
+                            ],
+                          );
+                          break;
+                        case 'media':
+                          card = SolisGlassCard(
+                            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+                            onTap: () => context.go('/health'),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        isTr ? 'Kilo & VKİ' : 'Weight & BMI',
+                                        style: const TextStyle(fontSize: 12, color: SolisColors.inkSecondary),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        '${controller.currentWeightKg.toStringAsFixed(1)} kg · VKİ ${controller.currentBmi.toStringAsFixed(1)}',
+                                        style: SolisTheme.mono(size: 13.5, weight: FontWeight.w700),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Container(
+                                  width: 1,
+                                  height: 28,
+                                  color: SolisColors.separator,
+                                  margin: const EdgeInsets.symmetric(horizontal: 12),
+                                ),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      isTr ? 'Ayakta Kalma' : 'Standing',
+                                      style: const TextStyle(fontSize: 12, color: SolisColors.inkSecondary),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      '${controller.todayStandingHours} / 12 ${isTr ? "sa" : "hr"}',
+                                      style: SolisTheme.mono(
+                                        size: 13.5,
+                                        weight: FontWeight.w700,
+                                        color: SolisColors.signalEmerald,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Samsung S20 FE Battery Optimization Banner (only if restricted)
-                  if (sys != null && !sys.ignoringBatteryOptimizations) ...[
-                    const SizedBox(height: 14),
-                    IosGroupedList(
-                      children: [
-                        IosSettingsRow(
-                          icon: CupertinoIcons.battery_25,
-                          iconColor: SolisColors.signalAmber,
-                          title: s.batteryOptTitle,
-                          subtitle: s.batteryOptNeeded,
-                          onTap: controller.requestBatteryExemption,
-                        ),
-                      ],
-                    ),
-                  ],
-
-                  const SizedBox(height: 14),
-
-                  // Hardware & Flow Modules
-                  SolisEntrance(
-                    delay: const Duration(milliseconds: 140),
-                    child: IosGroupedList(
-                      children: [
-                        IosSettingsRow(
-                          icon: CupertinoIcons.sun_max_fill,
-                          iconColor: SolisColors.inkPrimary,
-                          title: isTr ? 'Günlük Akış' : 'Daily Flow',
-                          subtitle: controller.weatherForecast != null
-                              ? '${controller.weatherForecast!.cityName} ${controller.weatherForecast!.currentTempC}° · ${isTr ? 'Hava · Medya · Kamera' : 'Weather · Media · Camera'}'
-                              : (isTr
-                                  ? '7G Hava Durumu · Medya · Kamera'
-                                  : '7D Weather · Media · Camera'),
-                          onTap: () => context.push('/flow'),
-                        ),
-                        IosSettingsRow(
-                          icon: CupertinoIcons.shield_lefthalf_fill,
-                          iconColor: SolisColors.signalEmerald,
-                          title: s.watchProbeTitle,
-                          subtitle: s.dfuShieldActive,
-                          valueText: probe?.firmwareVersion != null
-                              ? 'MTU ${controller.mtu}'
-                              : null,
-                          onTap: () => context.push('/probe'),
-                        ),
-                      ],
-                    ),
-                  ),
+                          );
+                          break;
+                        case 'active_dial':
+                          if (sys != null && !sys.ignoringBatteryOptimizations) {
+                            card = IosGroupedList(
+                              children: [
+                                IosSettingsRow(
+                                  icon: CupertinoIcons.battery_25,
+                                  iconColor: SolisColors.signalAmber,
+                                  title: s.batteryOptTitle,
+                                  subtitle: s.batteryOptNeeded,
+                                  onTap: controller.requestBatteryExemption,
+                                ),
+                              ],
+                            );
+                          }
+                          break;
+                        case 'weather':
+                          card = IosGroupedList(
+                            children: [
+                              IosSettingsRow(
+                                icon: CupertinoIcons.sun_max_fill,
+                                iconColor: SolisColors.inkPrimary,
+                                title: isTr ? 'Günlük Akış' : 'Daily Flow',
+                                subtitle: controller.weatherForecast != null
+                                    ? '${controller.weatherForecast!.cityName} ${controller.weatherForecast!.currentTempC}° · ${isTr ? 'Hava · Medya · Kamera' : 'Weather · Media · Camera'}'
+                                    : (isTr
+                                        ? '7G Hava Durumu · Medya · Kamera'
+                                        : '7D Weather · Media · Camera'),
+                                onTap: () => context.push('/flow'),
+                              ),
+                            ],
+                          );
+                          break;
+                        case 'quick_actions':
+                          card = IosGroupedList(
+                            children: [
+                              IosSettingsRow(
+                                icon: CupertinoIcons.shield_lefthalf_fill,
+                                iconColor: SolisColors.signalEmerald,
+                                title: s.watchProbeTitle,
+                                subtitle: s.dfuShieldActive,
+                                valueText: probe?.firmwareVersion != null ? 'MTU ${controller.mtu}' : null,
+                                onTap: () => context.push('/probe'),
+                              ),
+                            ],
+                          );
+                          break;
+                      }
+                      if (card != null) {
+                        sections.add(card);
+                        sections.add(const SizedBox(height: 12));
+                      }
+                    }
+                    return sections;
+                  }(),
                 ],
               ),
             ),

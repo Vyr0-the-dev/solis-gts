@@ -18,7 +18,7 @@ class LocalDatabaseService {
     final dbPath = p.join(dbDir, 'solis_gts.db');
     _db = await openDatabase(
       dbPath,
-      version: 4,
+      version: 5,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE battery_samples (
@@ -48,6 +48,7 @@ class LocalDatabaseService {
         await _createStudioTable(db);
         await _createHealthTables(db);
         await _createV4HealthTables(db);
+        await _createV5Tables(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -58,6 +59,9 @@ class LocalDatabaseService {
         }
         if (oldVersion < 4) {
           await _createV4HealthTables(db);
+        }
+        if (oldVersion < 5) {
+          await _createV5Tables(db);
         }
       },
     );
@@ -152,6 +156,50 @@ class LocalDatabaseService {
         breaths_per_min INTEGER NOT NULL,
         PRIMARY KEY (date_key, minute_of_day)
       )
+    ''');
+  }
+
+  Future<void> _createV5Tables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS standing_samples (
+        date_key TEXT NOT NULL,
+        start_minute INTEGER NOT NULL,
+        duration_min INTEGER NOT NULL,
+        PRIMARY KEY (date_key, start_minute)
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS weight_samples (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        timestamp_ms INTEGER NOT NULL,
+        weight_kg REAL NOT NULL,
+        note TEXT NOT NULL DEFAULT ''
+      )
+    ''');
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_weight_ts ON weight_samples(timestamp_ms DESC)
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS gps_workouts (
+        id TEXT PRIMARY KEY,
+        sport_id INTEGER NOT NULL,
+        title TEXT NOT NULL,
+        started_at_ms INTEGER NOT NULL,
+        duration_sec INTEGER NOT NULL,
+        distance_m REAL NOT NULL,
+        avg_speed_kmh REAL NOT NULL,
+        max_speed_kmh REAL NOT NULL,
+        avg_pace_sec INTEGER NOT NULL,
+        elev_gain_m REAL NOT NULL,
+        calories INTEGER NOT NULL,
+        avg_hr INTEGER NOT NULL,
+        max_hr INTEGER NOT NULL,
+        points_json TEXT NOT NULL,
+        splits_json TEXT NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_gps_workouts_start ON gps_workouts(started_at_ms DESC)
     ''');
   }
 
@@ -293,6 +341,7 @@ class LocalDatabaseService {
     required List<WorkoutSessionRecord> workouts,
     List<BpSampleRecord> bpSamples = const [],
     List<BreatheSampleRecord> breatheSamples = const [],
+    List<StandingSampleRecord> standingSamples = const [],
   }) async {
     final db = await _open();
     await db.transaction((txn) async {
@@ -401,6 +450,17 @@ class LocalDatabaseService {
             'date_key': br.dateKey,
             'minute_of_day': br.minuteOfDay,
             'breaths_per_min': br.breathsPerMin,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      for (final st in standingSamples) {
+        batch.insert(
+          'standing_samples',
+          {
+            'date_key': st.dateKey,
+            'start_minute': st.startMinute,
+            'duration_min': st.durationMin,
           },
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
@@ -547,7 +607,7 @@ class LocalDatabaseService {
     return rows.reversed.map((r) => BpSampleRecord.fromMap(r)).toList();
   }
 
-  Future<List<BreatheSampleRecord>> loadBreatheSamples({int limit = 200}) async {
+  Future<List<BreatheSampleRecord>> loadBreatheSamples({int limit = 400}) async {
     final db = await _open();
     final rows = await db.query(
       'breathe_samples',
@@ -555,5 +615,83 @@ class LocalDatabaseService {
       limit: limit,
     );
     return rows.reversed.map((r) => BreatheSampleRecord.fromMap(r)).toList();
+  }
+
+  Future<List<StandingSampleRecord>> loadStandingSamples({int limit = 400}) async {
+    final db = await _open();
+    final rows = await db.query(
+      'standing_samples',
+      orderBy: 'date_key DESC, start_minute DESC',
+      limit: limit,
+    );
+    return rows.reversed.map((r) => StandingSampleRecord.fromMap(r)).toList();
+  }
+
+  Future<int> insertWeightSample({
+    required double weightKg,
+    int? timestampMs,
+    String note = '',
+  }) async {
+    final db = await _open();
+    return db.insert('weight_samples', {
+      'timestamp_ms': timestampMs ?? DateTime.now().millisecondsSinceEpoch,
+      'weight_kg': weightKg,
+      'note': note,
+    });
+  }
+
+  Future<void> deleteWeightSample(int id) async {
+    final db = await _open();
+    await db.delete('weight_samples', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<List<WeightSampleRecord>> loadWeightSamples({int limit = 120}) async {
+    final db = await _open();
+    final rows = await db.query(
+      'weight_samples',
+      orderBy: 'timestamp_ms DESC',
+      limit: limit,
+    );
+    return rows.map(WeightSampleRecord.fromDbRow).toList();
+  }
+
+  Future<void> upsertGpsWorkout(GpsWorkoutRecord workout) async {
+    final db = await _open();
+    await db.insert(
+      'gps_workouts',
+      {
+        'id': workout.id,
+        'sport_id': workout.sportId,
+        'title': workout.title,
+        'started_at_ms': workout.startedAtMs,
+        'duration_sec': workout.durationSec,
+        'distance_m': workout.distanceMeters,
+        'avg_speed_kmh': workout.avgSpeedKmh,
+        'max_speed_kmh': workout.maxSpeedKmh,
+        'avg_pace_sec': workout.avgPaceSec,
+        'elev_gain_m': workout.elevationGainM,
+        'calories': workout.calories,
+        'avg_hr': workout.avgHr,
+        'max_hr': workout.maxHr,
+        'points_json': jsonEncode(workout.points.map((p) => p.toMap()).toList()),
+        'splits_json': jsonEncode(workout.splits.map((s) => s.toMap()).toList()),
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> deleteGpsWorkout(String id) async {
+    final db = await _open();
+    await db.delete('gps_workouts', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<List<GpsWorkoutRecord>> loadGpsWorkouts({int limit = 60}) async {
+    final db = await _open();
+    final rows = await db.query(
+      'gps_workouts',
+      orderBy: 'started_at_ms DESC',
+      limit: limit,
+    );
+    return rows.map(GpsWorkoutRecord.fromDbRow).toList();
   }
 }

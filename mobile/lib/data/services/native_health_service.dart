@@ -13,6 +13,7 @@ class HealthSyncPayload {
     required this.workouts,
     this.bpSamples = const [],
     this.breatheSamples = const [],
+    this.standingSamples = const [],
   });
 
   final List<StepHourlyRecord> stepsHourly;
@@ -22,6 +23,7 @@ class HealthSyncPayload {
   final List<StressSampleRecord> stressSamples;
   final List<BpSampleRecord> bpSamples;
   final List<BreatheSampleRecord> breatheSamples;
+  final List<StandingSampleRecord> standingSamples;
   final List<WorkoutSessionRecord> workouts;
 }
 
@@ -60,6 +62,7 @@ class NativeHealthService {
       stressSamples: listOfMaps('stressSamples').map(StressSampleRecord.fromMap).toList(),
       bpSamples: listOfMaps('bpSamples').map(BpSampleRecord.fromMap).toList(),
       breatheSamples: listOfMaps('breatheSamples').map(BreatheSampleRecord.fromMap).toList(),
+      standingSamples: listOfMaps('standingSamples').map(StandingSampleRecord.fromMap).toList(),
       workouts: listOfMaps('workouts').map(WorkoutSessionRecord.fromNativeMap).toList(),
     );
   }
@@ -242,6 +245,71 @@ class NativeHealthService {
       throw StateError((res?['error'] as String?) ?? 'Supported sports query failed');
     }
     return ((res['sportIds'] as List?) ?? const []).whereType<num>().map((e) => e.toInt()).toList();
+  }
+
+  Future<({bool isActive, int sportId})> queryCurrentSport() async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>('queryCurrentSport');
+    if (res == null || res['ok'] != true) {
+      throw StateError((res?['error'] as String?) ?? 'Current sport query failed');
+    }
+    return (isActive: res['isActive'] == true, sportId: (res['sportId'] as num?)?.toInt() ?? 0);
+  }
+
+  Future<List<int>> queryDisplaySports() async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>('queryDisplaySports');
+    if (res == null || res['ok'] != true) {
+      throw StateError((res?['error'] as String?) ?? 'Display sports query failed');
+    }
+    return ((res['sportIds'] as List?) ?? const []).whereType<num>().map((e) => e.toInt()).toList();
+  }
+
+  Future<void> setDisplaySports(List<int> sportIds) async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>('setDisplaySports', {'sportIds': sportIds});
+    if (res == null || res['ok'] != true) {
+      throw StateError((res?['error'] as String?) ?? 'Display sports update failed');
+    }
+  }
+
+  Future<void> deleteWatchStressHistory() async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>('deleteWatchStressHistory');
+    if (res == null || res['ok'] != true) {
+      throw StateError((res?['error'] as String?) ?? 'Delete watch stress history failed');
+    }
+  }
+
+  Future<Map<String, dynamic>> startGpsWorkout({
+    required int sportId,
+    required double weightKg,
+    bool syncToWatch = true,
+  }) async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+      'startGpsWorkout',
+      {'sportId': sportId, 'weightKg': weightKg, 'syncToWatch': syncToWatch},
+    );
+    if (res == null || res['ok'] != true) {
+      throw StateError((res?['error'] as String?) ?? 'GPS workout start failed');
+    }
+    return Map<String, dynamic>.from(res['state'] as Map? ?? const {});
+  }
+
+  Future<Map<String, dynamic>> pauseGpsWorkout({bool syncToWatch = true}) async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>('pauseGpsWorkout', {'syncToWatch': syncToWatch});
+    return Map<String, dynamic>.from(res?['state'] as Map? ?? const {});
+  }
+
+  Future<Map<String, dynamic>> resumeGpsWorkout({bool syncToWatch = true}) async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>('resumeGpsWorkout', {'syncToWatch': syncToWatch});
+    return Map<String, dynamic>.from(res?['state'] as Map? ?? const {});
+  }
+
+  Future<Map<String, dynamic>> stopGpsWorkout({bool syncToWatch = true}) async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>('stopGpsWorkout', {'syncToWatch': syncToWatch});
+    return Map<String, dynamic>.from(res?['workout'] as Map? ?? const {});
+  }
+
+  Future<Map<String, dynamic>> getGpsWorkoutState() async {
+    final res = await _channel.invokeMethod<Map<dynamic, dynamic>>('getGpsWorkoutState');
+    return Map<String, dynamic>.from(res ?? const {});
   }
 
   Future<HealthConnectStatus> getHealthConnectStatus() async {

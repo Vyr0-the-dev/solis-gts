@@ -206,6 +206,14 @@ object GtsSmartPackets {
     fun buildMusicControlStatePacket(isPlaying: Boolean): ByteArray =
         byteArrayOf(0xD1.toByte(), 0x0C, if (isPlaying) 0x01 else 0x02)
 
+    /** `D1 0D <vol>` current phone media volume (`WriteCommandToBLE.controlBandMusicVolume(vol, 0)`). */
+    fun buildMusicVolumeLevelPacketD1(currentVolume: Int): ByteArray =
+        byteArrayOf(0xD1.toByte(), 0x0D, currentVolume.coerceIn(0, 100).toByte())
+
+    /** `D1 0E <maxVol>` phone media max volume scale (`WriteCommandToBLE.controlBandMusicVolume(maxVol, 1)`). */
+    fun buildMusicVolumeMaxPacketD1(maxVolume: Int): ByteArray =
+        byteArrayOf(0xD1.toByte(), 0x0E, maxVolume.coerceIn(1, 100).toByte())
+
     fun buildCameraModePacket(open: Boolean): ByteArray =
         byteArrayOf(0xC4.toByte(), if (open) 0x01 else 0x03)
 

@@ -348,6 +348,18 @@ object GtsSettingsPackets {
         byteArrayOf(0xAF.toByte(), 0xAB.toByte(), (langId and 0xFF).toByte())
 
     /**
+     * `0x26 06 <slotIndex>` Switch active watchface slot on watch (`WriteCommandToBLE.setWhichWatchFace`, `33F1`).
+     */
+    fun buildSetActiveWatchFace26(slotIndex: Int): ByteArray =
+        byteArrayOf(0x26, 0x06, slotIndex.coerceIn(1, 20).toByte())
+
+    /**
+     * `0x26 05 <slotIndex>` Query active watchface slot info (`WriteCommandToBLE.queryWhichWatchFaceInfo`, `33F1`).
+     */
+    fun buildQueryActiveWatchFace26(slotIndex: Int = 0): ByteArray =
+        byteArrayOf(0x26, 0x05, slotIndex.coerceIn(0, 20).toByte())
+
+    /**
      * `0xDE FF <1=Left|2=Right>` Wrist Wear Preference (`WriteCommandToBLE.controlDialSwitchAandLeftRightHand`).
      */
     fun buildWristHandDE(isLeftHand: Boolean): ByteArray =

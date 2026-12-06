@@ -18,6 +18,7 @@ import 'ui/features/battery/battery_analysis_view.dart';
 import 'ui/features/diagnostics/watch_probe_view.dart';
 import 'ui/features/flow/daily_flow_view.dart';
 import 'ui/features/flow/remote_camera_view.dart';
+import 'ui/features/health/gps_workout_view.dart';
 import 'ui/features/health/health_hub_view.dart';
 import 'ui/features/home/home_view.dart';
 import 'ui/features/notifications/notifications_hub_view.dart';
@@ -143,6 +144,13 @@ class _SolisAppState extends State<SolisApp> {
           pageBuilder: (context, state) => SolisPageTransitions.slideFade(
             key: state.pageKey,
             child: RemoteCameraView(controller: widget.controller),
+          ),
+        ),
+        GoRoute(
+          path: '/gps-workout',
+          pageBuilder: (context, state) => SolisPageTransitions.slideFade(
+            key: state.pageKey,
+            child: GpsWorkoutView(controller: widget.controller),
           ),
         ),
       ],

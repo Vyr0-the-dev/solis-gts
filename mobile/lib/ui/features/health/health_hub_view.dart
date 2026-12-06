@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../data/repositories/watch_repository.dart';
 import '../../../domain/health/sport_catalog.dart';
@@ -10,6 +11,7 @@ import '../../core/solis_motion.dart';
 import '../../core/solis_theme.dart';
 import '../../core/solis_widgets.dart';
 import 'health_charts.dart';
+import 'health_trends_and_weight.dart';
 
 /// SOLIS Health Hub (`Sağlık`) — Apple Health dark editorial architecture with
 /// 100% live WA22GTSA biometrics, Sleep + REM hypnograms, 100+ Sports & Health Connect.
@@ -57,6 +59,7 @@ class _HealthHubViewState extends State<HealthHubView> {
         'stress' => isTr ? 'Stres verisi okunuyor…' : 'Syncing stress…',
         'blood_pressure' => isTr ? 'Tansiyon kayıtları okunuyor…' : 'Syncing blood pressure…',
         'breathe' => isTr ? 'Solunum verisi okunuyor…' : 'Syncing breathe rate…',
+        'standing' => isTr ? 'Ayakta kalma saatleri okunuyor…' : 'Syncing standing hours…',
         'workouts' => isTr ? 'Antrenman geçmişi okunuyor…' : 'Syncing workouts…',
         _ => isTr ? 'Saatten eşitleniyor…' : 'Syncing from watch…',
       };
@@ -189,6 +192,23 @@ class _HealthHubViewState extends State<HealthHubView> {
                   }
                 },
               ),
+              if (!isSpo2 && c.isConnected) ...[
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      Navigator.pop(ctx);
+                      await c.deleteWatchStressHistory();
+                    },
+                    icon: const Icon(CupertinoIcons.trash, size: 15, color: SolisColors.signalCrimson),
+                    label: Text(
+                      isTr ? 'Saatteki Stres Geçmişini Temizle (44 0C)' : 'Clear Watch Stress History (44 0C)',
+                      style: const TextStyle(color: SolisColors.signalCrimson, fontSize: 13),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -1466,6 +1486,16 @@ class _HealthHubViewState extends State<HealthHubView> {
         ),
         const SizedBox(height: 14),
 
+        // 4b. Weekly & Monthly Multi-Metric Health Trends
+        HealthTrendsSection(controller: c),
+        const SizedBox(height: 14),
+
+        // 4c. Standing Hours (3F 01 02) & Weight/BMI Tracking
+        StandingHoursCard(controller: c),
+        const SizedBox(height: 14),
+        WeightBmiCard(controller: c),
+        const SizedBox(height: 14),
+
         // 5. Google Health Connect Integration Card
         SolisGlassCard(
           padding: const EdgeInsets.all(16),
@@ -1922,6 +1952,54 @@ class _HealthHubViewState extends State<HealthHubView> {
           const SizedBox(height: 14),
         ],
 
+        // GPS Outdoor Route Tracker Banner (Strava-style Map & Splits)
+        SolisGlassCard(
+          padding: const EdgeInsets.all(16),
+          accentGlow: c.isGpsWorkoutActive,
+          onTap: () => context.push('/gps-workout'),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: SolisColors.vermilionSoft,
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: SolisColors.vermilion.withValues(alpha: 0.5)),
+                ),
+                child: const Icon(CupertinoIcons.map_pin_ellipse, color: SolisColors.vermilionBright, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      c.isGpsWorkoutActive
+                          ? (isTr ? 'Canlı GPS Rotası Kaydediliyor' : 'Live GPS Route Recording')
+                          : (isTr ? 'GPS Rota & Açık Hava Sporu' : 'GPS Route & Outdoor Tracker'),
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: SolisColors.inkPrimary),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      c.isGpsWorkoutActive
+                          ? '${((c.liveGpsState['distanceKm'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)} km · ${isTr ? "Haritayı aç" : "Open live map"}'
+                          : (c.gpsWorkouts.isNotEmpty
+                              ? '${c.gpsWorkouts.length} ${isTr ? "kayıtlı rota" : "saved routes"} · ${isTr ? "Son" : "Last"}: ${c.gpsWorkouts.first.distanceKm.toStringAsFixed(2)} km'
+                              : (isTr
+                                  ? 'Canlı harita, km splitler, tempo, yükselti ve GPX'
+                                  : 'Live map, km splits, pace, elevation & GPX')),
+                      style: const TextStyle(fontSize: 12, color: SolisColors.inkSecondary),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(CupertinoIcons.chevron_forward, size: 16, color: SolisColors.vermilionBright),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
         // 100+ Sport Mode Launcher
         SolisGlassCard(
           padding: const EdgeInsets.all(18),
@@ -1956,25 +2034,67 @@ class _HealthHubViewState extends State<HealthHubView> {
                 ],
               ),
               const SizedBox(height: 12),
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
                   SolisBouncyTap(
                     pressedScale: 0.95,
                     onTap: c.isConnected ? c.fetchWatchSupportedSports : null,
                     child: Opacity(
                       opacity: c.isConnected ? 1.0 : 0.45,
-                      child: Text(
-                        c.supportedSportIds.isNotEmpty
-                            ? (isTr
-                                ? 'Saat donanımında ${c.supportedSportIds.length} spor doğrulandı (FD 66)'
-                                : '${c.supportedSportIds.length} watch-supported sports verified')
-                            : (isTr
-                                ? 'Saatin desteklediği sporları sorgula (FD 66 AA)'
-                                : 'Query watch-supported sports (FD 66 AA)'),
-                        style: const TextStyle(
-                          color: SolisColors.inkSecondary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: SolisColors.surfaceElevated,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: SolisColors.border),
+                        ),
+                        child: Text(
+                          c.supportedSportIds.isNotEmpty
+                              ? (isTr
+                                  ? '${c.supportedSportIds.length} spor (FD 66)'
+                                  : '${c.supportedSportIds.length} supported (FD 66)')
+                              : (isTr ? 'Desteklenenler (FD 66)' : 'Supported (FD 66)'),
+                          style: const TextStyle(color: SolisColors.inkSecondary, fontSize: 11.5, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ),
+                  ),
+                  SolisBouncyTap(
+                    pressedScale: 0.95,
+                    onTap: c.isConnected ? c.queryWatchActiveSport : null,
+                    child: Opacity(
+                      opacity: c.isConnected ? 1.0 : 0.45,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: SolisColors.surfaceElevated,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: SolisColors.border),
+                        ),
+                        child: Text(
+                          isTr ? 'Açık Spor Sorgula (FD AA)' : 'Active Sport (FD AA)',
+                          style: const TextStyle(color: SolisColors.inkSecondary, fontSize: 11.5, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ),
+                  ),
+                  SolisBouncyTap(
+                    pressedScale: 0.95,
+                    onTap: c.isConnected ? () => showDisplaySportsEditorSheet(context, c) : null,
+                    child: Opacity(
+                      opacity: c.isConnected ? 1.0 : 0.45,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: SolisColors.surfaceElevated,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: SolisColors.borderStrong),
+                        ),
+                        child: Text(
+                          isTr ? 'Saat Menüsünü Düzenle (FD 77)' : 'Edit Watch Menu (FD 77)',
+                          style: const TextStyle(color: SolisColors.vermilionBright, fontSize: 11.5, fontWeight: FontWeight.w700),
                         ),
                       ),
                     ),

@@ -64,6 +64,18 @@ class SolisWatchController extends ChangeNotifier {
   static const String _prefWatchSettingsJson = 'solis_watch_settings_prefs';
   static const String _prefHiddenBundledIds = 'solis_hidden_bundled_watchfaces';
   static const String _prefLastHealthSyncTs = 'solis_last_health_sync_ts';
+  static const String _prefHomeCardOrder = 'solis_home_card_order';
+  static const String _prefHomeCardHidden = 'solis_home_card_hidden';
+
+  static const List<String> defaultHomeCardOrder = [
+    'steps_ring',
+    'gps_tracker',
+    'biometrics',
+    'weather',
+    'media',
+    'quick_actions',
+    'active_dial',
+  ];
 
   final NativeBleService _ble;
   final LocalDatabaseService _db;
@@ -165,7 +177,9 @@ class SolisWatchController extends ChangeNotifier {
   String _weatherCityName = 'İstanbul';
   String get weatherCityName => _weatherCityName;
   double _weatherLat = 41.0082;
+  double get weatherLat => _weatherLat;
   double _weatherLon = 28.9784;
+  double get weatherLon => _weatherLon;
 
   CityWeatherForecast? _weatherForecast;
   CityWeatherForecast? get weatherForecast => _weatherForecast;
@@ -256,6 +270,53 @@ class SolisWatchController extends ChangeNotifier {
 
   List<BreatheSampleRecord> _breatheSamples = const [];
   List<BreatheSampleRecord> get breatheSamples => _breatheSamples;
+
+  List<StandingSampleRecord> _standingSamples = const [];
+  List<StandingSampleRecord> get standingSamples => _standingSamples;
+
+  List<WeightSampleRecord> _weightSamples = const [];
+  List<WeightSampleRecord> get weightSamples => _weightSamples;
+
+  List<GpsWorkoutRecord> _gpsWorkouts = const [];
+  List<GpsWorkoutRecord> get gpsWorkouts => _gpsWorkouts;
+
+  Map<String, dynamic> _liveGpsState = const {};
+  Map<String, dynamic> get liveGpsState => _liveGpsState;
+
+  final List<GpsTrackPointRecord> _liveGpsPoints = [];
+  List<GpsTrackPointRecord> get liveGpsPoints => List.unmodifiable(_liveGpsPoints);
+
+  bool get isGpsWorkoutActive => _liveGpsState['isActive'] == true;
+  bool get isGpsWorkoutPaused => _liveGpsState['isPaused'] == true;
+
+  List<int> _displaySportIds = const [];
+  List<int> get displaySportIds => _displaySportIds;
+
+  List<String> _homeCardOrder = List<String>.from(defaultHomeCardOrder);
+  List<String> get homeCardOrder => List.unmodifiable(_homeCardOrder);
+
+  final Set<String> _hiddenHomeCards = <String>{};
+  Set<String> get hiddenHomeCards => Set.unmodifiable(_hiddenHomeCards);
+
+  int get todayStandingHours {
+    final key = todayDateKey();
+    final hours = <int>{};
+    for (final s in _standingSamples) {
+      if (s.dateKey == key) {
+        hours.add(s.startMinute ~/ 60);
+      }
+    }
+    return hours.length;
+  }
+
+  double get currentWeightKg =>
+      _weightSamples.isNotEmpty ? _weightSamples.first.weightKg : _healthPrefs.weightKg;
+
+  double get currentBmi {
+    final h = _healthPrefs.heightCm / 100.0;
+    if (h <= 0.5) return 0;
+    return currentWeightKg / (h * h);
+  }
 
   HealthMonitorPrefs _healthPrefs = const HealthMonitorPrefs();
   HealthMonitorPrefs get healthPrefs => _healthPrefs;
@@ -479,6 +540,23 @@ class SolisWatchController extends ChangeNotifier {
       _hiddenBundledIds
         ..clear()
         ..addAll(savedHiddenBundled);
+    }
+
+    final savedCardOrder = prefs.getStringList(_prefHomeCardOrder);
+    if (savedCardOrder != null && savedCardOrder.isNotEmpty) {
+      final merged = <String>[
+        for (final id in savedCardOrder)
+          if (defaultHomeCardOrder.contains(id)) id,
+        for (final id in defaultHomeCardOrder)
+          if (!savedCardOrder.contains(id)) id,
+      ];
+      _homeCardOrder = merged;
+    }
+    final savedCardHidden = prefs.getStringList(_prefHomeCardHidden);
+    if (savedCardHidden != null) {
+      _hiddenHomeCards
+        ..clear()
+        ..addAll(savedCardHidden);
     }
 
     _bundledWatchfaces = await _catalog.loadBundledWatchfaces();
@@ -1528,20 +1606,42 @@ class SolisWatchController extends ChangeNotifier {
       case 'auto_reconnected':
         unawaited(probeWatch(deep: false));
         break;
+      case 'gps_workout_tick':
+        _liveGpsState = Map<String, dynamic>.from(event);
+        final lastPt = event['lastPoint'];
+        if (lastPt is Map) {
+          final pt = GpsTrackPointRecord.fromMap(Map<String, dynamic>.from(lastPt));
+          if (_liveGpsPoints.isEmpty || _liveGpsPoints.last.timestampMs != pt.timestampMs) {
+            _liveGpsPoints.add(pt);
+          }
+        }
+        final fullPts = event['points'];
+        if (fullPts is List && fullPts.isNotEmpty) {
+          _liveGpsPoints
+            ..clear()
+            ..addAll(
+              fullPts.whereType<Map>().map((e) => GpsTrackPointRecord.fromMap(Map<String, dynamic>.from(e))),
+            );
+        }
+        notifyListeners();
+        break;
     }
   }
 
   // --- Phase 4: Health Sync, Live Sensors, 100+ Workouts & Health Connect ---
 
   Future<void> _reloadHealthFromDb() async {
-    _stepsHourly = await _db.loadStepsHourly();
-    _hrSamples = await _db.loadHrSamples();
-    _sleepNights = await _db.loadSleepNights();
-    _spo2Samples = await _db.loadSpo2Samples();
-    _stressSamples = await _db.loadStressSamples();
-    _bpSamples = await _db.loadBpSamples();
-    _breatheSamples = await _db.loadBreatheSamples();
-    _workouts = await _db.loadWorkouts();
+    _stepsHourly = await _db.loadStepsHourly(limitDays: 35);
+    _hrSamples = await _db.loadHrSamples(limit: 2500);
+    _sleepNights = await _db.loadSleepNights(limit: 35);
+    _spo2Samples = await _db.loadSpo2Samples(limit: 600);
+    _stressSamples = await _db.loadStressSamples(limit: 600);
+    _bpSamples = await _db.loadBpSamples(limit: 400);
+    _breatheSamples = await _db.loadBreatheSamples(limit: 400);
+    _standingSamples = await _db.loadStandingSamples(limit: 600);
+    _weightSamples = await _db.loadWeightSamples(limit: 120);
+    _gpsWorkouts = await _db.loadGpsWorkouts(limit: 60);
+    _workouts = await _db.loadWorkouts(limit: 80);
     notifyListeners();
   }
 
@@ -1582,6 +1682,7 @@ class SolisWatchController extends ChangeNotifier {
         stressSamples: payload.stressSamples,
         bpSamples: payload.bpSamples,
         breatheSamples: payload.breatheSamples,
+        standingSamples: payload.standingSamples,
         workouts: payload.workouts,
       );
       await _reloadHealthFromDb();
@@ -1597,6 +1698,7 @@ class SolisWatchController extends ChangeNotifier {
           payload.stressSamples.length +
           payload.bpSamples.length +
           payload.breatheSamples.length +
+          payload.standingSamples.length +
           payload.workouts.length;
       _lastStatusMessage = s.isTr
           ? 'Sağlık verileri saatten eşitlendi ($totalRecs kayıt)'
@@ -1951,6 +2053,267 @@ class SolisWatchController extends ChangeNotifier {
       notifyListeners();
       return _supportedSportIds;
     }
+  }
+
+  Future<({bool isActive, int sportId})?> queryWatchActiveSport() async {
+    if (!isConnected) return null;
+    _lastError = null;
+    try {
+      final res = await _health.queryCurrentSport();
+      if (res.isActive && res.sportId > 0) {
+        _activeWorkoutSportId = res.sportId;
+        _activeWorkoutStartedAt ??= DateTime.now();
+      } else {
+        _activeWorkoutSportId = null;
+      }
+      notifyListeners();
+      return res;
+    } catch (e) {
+      _lastError = e.toString();
+      notifyListeners();
+      return null;
+    }
+  }
+
+  Future<List<int>> fetchWatchDisplaySports() async {
+    if (!isConnected) return _displaySportIds;
+    _lastError = null;
+    try {
+      _displaySportIds = await _health.queryDisplaySports();
+      notifyListeners();
+      return _displaySportIds;
+    } catch (e) {
+      _lastError = e.toString();
+      notifyListeners();
+      return _displaySportIds;
+    }
+  }
+
+  Future<bool> saveWatchDisplaySports(List<int> sportIds) async {
+    if (!isConnected || sportIds.isEmpty) return false;
+    _lastError = null;
+    try {
+      await _health.setDisplaySports(sportIds);
+      _displaySportIds = List<int>.from(sportIds);
+      _lastStatusMessage = s.isTr
+          ? 'Saat spor menüsü güncellendi (${sportIds.length} spor, FD 55)'
+          : 'Watch sport menu updated (${sportIds.length} sports)';
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _lastError = e.toString();
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> deleteWatchStressHistory() async {
+    if (!isConnected) return false;
+    _lastError = null;
+    try {
+      await _health.deleteWatchStressHistory();
+      _lastStatusMessage = s.isTr
+          ? 'Saatteki stres/ruh hali geçmişi temizlendi (0x44 0C)'
+          : 'Watch stress history cleared (0x44 0C)';
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _lastError = e.toString();
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> switchActiveWatchFaceSlot(int slotIndex) async {
+    if (!isConnected) return false;
+    _lastError = null;
+    try {
+      await _settings.setActiveWatchFace(slotIndex);
+      _lastStatusMessage = s.isTr
+          ? 'Saat kadranı Slot #$slotIndex olarak değiştirildi (0x26 06)'
+          : 'Switched active watchface to Slot #$slotIndex (0x26 06)';
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _lastError = e.toString();
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<void> syncMusicVolumeToWatch({int? volumePercent}) async {
+    if (!isConnected) return;
+    try {
+      await _smart.syncMusicVolume(volumePercent: volumePercent);
+    } catch (_) {}
+  }
+
+  // --- Weight & BMI Tracker ---
+
+  Future<void> addWeightSample(double weightKg, {String note = '', bool syncToWatch = true}) async {
+    final clamped = double.parse(weightKg.clamp(25.0, 250.0).toStringAsFixed(1));
+    await _db.insertWeightSample(weightKg: clamped, note: note.trim());
+    await _saveHealthPrefs(_healthPrefs.copyWith(weightKg: clamped));
+    _weightSamples = await _db.loadWeightSamples(limit: 120);
+    if (syncToWatch && isConnected) {
+      unawaited(
+        _settings
+            .setDeviceParams(
+              heightCm: _healthPrefs.heightCm,
+              weightKg: clamped.round(),
+              age: _healthPrefs.age,
+              isMale: _healthPrefs.isMale,
+              tempCelsius: _watchSettings.isCelsius,
+            )
+            .catchError((_) {}),
+      );
+    }
+    _lastStatusMessage = s.isTr ? 'Kilo kaydedildi: ${clamped.toStringAsFixed(1)} kg' : 'Weight logged: ${clamped.toStringAsFixed(1)} kg';
+    notifyListeners();
+  }
+
+  Future<void> deleteWeightSample(int id) async {
+    await _db.deleteWeightSample(id);
+    _weightSamples = await _db.loadWeightSamples(limit: 120);
+    notifyListeners();
+  }
+
+  // --- Strava-Grade Outdoor GPS Workout Tracker ---
+
+  Future<void> syncLiveGpsStateFromNative() async {
+    try {
+      final snap = await _health.getGpsWorkoutState();
+      if (snap.isNotEmpty) {
+        _liveGpsState = snap;
+        final pts = snap['points'];
+        if (pts is List) {
+          _liveGpsPoints
+            ..clear()
+            ..addAll(pts.whereType<Map>().map((e) => GpsTrackPointRecord.fromMap(Map<String, dynamic>.from(e))));
+        }
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
+  Future<bool> startGpsWorkout({required int sportId, bool syncToWatch = true}) async {
+    final locStatus = await Permission.locationWhenInUse.request();
+    if (!locStatus.isGranted) {
+      _lastError = s.isTr ? 'GPS rota kaydı için konum izni gerekli.' : 'Location permission required for GPS tracking.';
+      notifyListeners();
+      return false;
+    }
+    _lastError = null;
+    _liveGpsPoints.clear();
+    try {
+      final state = await _health.startGpsWorkout(
+        sportId: sportId,
+        weightKg: currentWeightKg,
+        syncToWatch: syncToWatch && isConnected,
+      );
+      _liveGpsState = state;
+      final pts = state['points'];
+      if (pts is List) {
+        _liveGpsPoints.addAll(
+          pts.whereType<Map>().map((e) => GpsTrackPointRecord.fromMap(Map<String, dynamic>.from(e))),
+        );
+      }
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _lastError = e.toString();
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<void> togglePauseGpsWorkout({bool syncToWatch = true}) async {
+    if (!isGpsWorkoutActive) return;
+    final state = isGpsWorkoutPaused
+        ? await _health.resumeGpsWorkout(syncToWatch: syncToWatch && isConnected)
+        : await _health.pauseGpsWorkout(syncToWatch: syncToWatch && isConnected);
+    _liveGpsState = state;
+    notifyListeners();
+  }
+
+  Future<GpsWorkoutRecord?> stopAndSaveGpsWorkout({String? customTitle, bool syncToWatch = true}) async {
+    if (!isGpsWorkoutActive) return null;
+    try {
+      final raw = await _health.stopGpsWorkout(syncToWatch: syncToWatch && isConnected);
+      final sportId = (raw['sportId'] as num?)?.toInt() ?? 1;
+      final startedAtMs = (raw['startedAtMs'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch;
+      final durationSec = (raw['durationSec'] as num?)?.toInt() ?? 0;
+      final distanceM = (raw['distanceMeters'] as num?)?.toDouble() ?? 0.0;
+      final ptsRaw = raw['points'] as List? ?? const [];
+      final splitsRaw = raw['splits'] as List? ?? const [];
+      final pts = ptsRaw.whereType<Map>().map((e) => GpsTrackPointRecord.fromMap(Map<String, dynamic>.from(e))).toList();
+      final splits = splitsRaw.whereType<Map>().map((e) => GpsKmSplitRecord.fromMap(Map<String, dynamic>.from(e))).toList();
+      final dt = DateTime.fromMillisecondsSinceEpoch(startedAtMs);
+      final periodLabel = dt.hour < 12
+          ? (s.isTr ? 'Sabah' : 'Morning')
+          : (dt.hour < 17 ? (s.isTr ? 'Öğle' : 'Afternoon') : (s.isTr ? 'Akşam' : 'Evening'));
+      final sportName = switch (sportId) {
+        1 => s.isTr ? 'Koşu' : 'Run',
+        3 => s.isTr ? 'Yürüyüş' : 'Walk',
+        5 => s.isTr ? 'Bisiklet' : 'Ride',
+        11 => s.isTr ? 'Doğa Yürüyüşü' : 'Hike',
+        _ => s.isTr ? 'Açık Hava' : 'Outdoor',
+      };
+      final record = GpsWorkoutRecord(
+        id: 'gps_$startedAtMs',
+        sportId: sportId,
+        title: (customTitle != null && customTitle.trim().isNotEmpty) ? customTitle.trim() : '$periodLabel $sportName',
+        startedAtMs: startedAtMs,
+        durationSec: durationSec,
+        distanceMeters: distanceM,
+        avgSpeedKmh: (raw['avgSpeedKmh'] as num?)?.toDouble() ?? 0.0,
+        maxSpeedKmh: (raw['maxSpeedKmh'] as num?)?.toDouble() ?? 0.0,
+        avgPaceSec: (raw['avgPaceSec'] as num?)?.toInt() ?? 0,
+        elevationGainM: (raw['elevationGainM'] as num?)?.toDouble() ?? 0.0,
+        calories: (raw['calories'] as num?)?.toInt() ?? 0,
+        avgHr: (raw['avgHr'] as num?)?.toInt() ?? 0,
+        maxHr: (raw['maxHr'] as num?)?.toInt() ?? 0,
+        points: pts.isNotEmpty ? pts : List<GpsTrackPointRecord>.from(_liveGpsPoints),
+        splits: splits,
+      );
+      if (durationSec >= 5 || record.points.length >= 2) {
+        await _db.upsertGpsWorkout(record);
+        _gpsWorkouts = await _db.loadGpsWorkouts(limit: 60);
+      }
+      _liveGpsState = const {};
+      _liveGpsPoints.clear();
+      _lastStatusMessage = s.isTr
+          ? 'GPS antrenmanı kaydedildi (${record.distanceKm.toStringAsFixed(2)} km)'
+          : 'GPS workout saved (${record.distanceKm.toStringAsFixed(2)} km)';
+      notifyListeners();
+      return record;
+    } catch (e) {
+      _lastError = e.toString();
+      notifyListeners();
+      return null;
+    }
+  }
+
+  Future<void> deleteGpsWorkout(String id) async {
+    await _db.deleteGpsWorkout(id);
+    _gpsWorkouts = await _db.loadGpsWorkouts(limit: 60);
+    notifyListeners();
+  }
+
+  // --- Home Dashboard Card Customization ---
+
+  Future<void> updateHomeCardLayout({
+    required List<String> order,
+    required Set<String> hidden,
+  }) async {
+    _homeCardOrder = List<String>.from(order);
+    _hiddenHomeCards
+      ..clear()
+      ..addAll(hidden);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_prefHomeCardOrder, _homeCardOrder);
+    await prefs.setStringList(_prefHomeCardHidden, _hiddenHomeCards.toList());
+    notifyListeners();
   }
 
   Future<void> refreshBt3State() async {

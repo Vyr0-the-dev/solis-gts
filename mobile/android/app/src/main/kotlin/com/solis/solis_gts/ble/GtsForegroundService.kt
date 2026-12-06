@@ -20,6 +20,7 @@ import com.solis.solis_gts.MainActivity
 import com.solis.solis_gts.R
 import com.solis.solis_gts.smart.FindPhoneAlarmController
 import com.solis.solis_gts.smart.SolisCallBridge
+import com.solis.solis_gts.smart.SolisGpsTracker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -63,6 +64,7 @@ class GtsForegroundService : Service() {
     @Volatile var userRequestedDisconnect: Boolean = false
     @Volatile var lastConnectedMac: String? = null
     private var reconnectJob: Job? = null
+    private var gpsTickJob: Job? = null
 
     lateinit var bleManager: GtsBleManager
         private set
@@ -71,6 +73,9 @@ class GtsForegroundService : Service() {
         private set
 
     lateinit var callBridge: SolisCallBridge
+        private set
+
+    lateinit var gpsTracker: SolisGpsTracker
         private set
 
     override fun onCreate() {
@@ -85,6 +90,10 @@ class GtsForegroundService : Service() {
             onEvent = { event ->
                 handleForegroundLifecycleForEvent(event)
                 handleAutoReconnectForEvent(event)
+                if (event["type"] == "live_hr" && ::gpsTracker.isInitialized && gpsTracker.isActive) {
+                    val bpm = (event["bpm"] as? Number)?.toInt() ?: 0
+                    if (bpm > 0) gpsTracker.recordLiveHeartRate(bpm)
+                }
                 broadcastEvent(event)
             },
             onNotificationTextChanged = { text ->
@@ -93,6 +102,10 @@ class GtsForegroundService : Service() {
                 }
             },
             onWatchAction = { action, payload -> handleWatchAction(action, payload) },
+        )
+        gpsTracker = SolisGpsTracker(
+            context = applicationContext,
+            onTick = { tick -> broadcastEvent(tick) },
         )
         callBridge = SolisCallBridge(
             context = applicationContext,
@@ -128,6 +141,8 @@ class GtsForegroundService : Service() {
 
     override fun onDestroy() {
         reconnectJob?.cancel()
+        gpsTickJob?.cancel()
+        if (::gpsTracker.isInitialized && gpsTracker.isActive) gpsTracker.stop()
         if (::callBridge.isInitialized) callBridge.stop()
         findPhoneController.stopRinging {}
         demoteFromForeground()
@@ -251,11 +266,103 @@ class GtsForegroundService : Service() {
             "play_pause", "media_play_pause" -> sendMediaKeyEvent(audio, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
             "next", "media_next" -> sendMediaKeyEvent(audio, KeyEvent.KEYCODE_MEDIA_NEXT)
             "previous", "media_previous" -> sendMediaKeyEvent(audio, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
-            "volume_up", "media_volume_up" ->
+            "volume_up", "media_volume_up" -> {
                 audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
-            "volume_down", "media_volume_down" ->
+                syncCurrentVolumeToWatchAsync(audio)
+            }
+            "volume_down", "media_volume_down" -> {
                 audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
+                syncCurrentVolumeToWatchAsync(audio)
+            }
         }
+    }
+
+    private fun syncCurrentVolumeToWatchAsync(audio: AudioManager) {
+        val maxVol = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        val curVol = audio.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, maxVol)
+        val pct = ((curVol * 100.0) / maxVol).toInt().coerceIn(0, 100)
+        serviceScope.launch {
+            bleManager.pushMusicVolume(pct, 100)
+        }
+    }
+
+    fun startGpsWorkout(sportId: Int, weightKg: Double, syncToWatch: Boolean): Map<String, Any?> {
+        val res = gpsTracker.start(sportId, weightKg)
+        if (res["ok"] != true) return res
+        promoteToForeground("SOLIS · GPS Rota Kaydediliyor (0.00 km)", includeLocation = true)
+        if (syncToWatch) {
+            serviceScope.launch {
+                bleManager.sendHealthControlPacket(GtsHealthPackets.buildWorkoutControl(true, sportId), "GPS Workout Start")
+            }
+        }
+        gpsTickJob?.cancel()
+        gpsTickJob = serviceScope.launch {
+            var tickCount = 0
+            while (gpsTracker.isActive) {
+                delay(1_000L)
+                val snap = gpsTracker.emitPeriodicTick() ?: break
+                tickCount++
+                val distKm = (snap["distanceKm"] as? Number)?.toDouble() ?: 0.0
+                val durSec = (snap["durationSec"] as? Number)?.toInt() ?: 0
+                val distM = (snap["distanceMeters"] as? Number)?.toDouble() ?: 0.0
+                val cal = (snap["calories"] as? Number)?.toInt() ?: 0
+                val pace = (snap["avgPaceSec"] as? Number)?.toInt() ?: 0
+                if (tickCount % 3 == 0) {
+                    val stateLabel = if (gpsTracker.isPaused) "Duraklatıldı" else String.format("%.2f km", distKm)
+                    updateNotification("SOLIS · GPS Antrenman ($stateLabel)")
+                    if (syncToWatch && !gpsTracker.isPaused) {
+                        bleManager.sendHealthControlPacket(
+                            GtsHealthPackets.buildWorkoutGpsLiveData(sportId, durSec, distM, cal, pace),
+                            "GPS Live FD 44",
+                        )
+                    }
+                }
+            }
+        }
+        return res
+    }
+
+    fun pauseGpsWorkout(syncToWatch: Boolean): Map<String, Any?> {
+        val res = gpsTracker.pause()
+        val state = res["state"] as? Map<*, *>
+        val sportId = (state?.get("sportId") as? Number)?.toInt() ?: 1
+        val dur = (state?.get("durationSec") as? Number)?.toInt() ?: 0
+        if (syncToWatch) {
+            serviceScope.launch {
+                bleManager.sendHealthControlPacket(GtsHealthPackets.buildWorkoutPauseResume(true, sportId, dur), "GPS Pause FD 22")
+            }
+        }
+        return res
+    }
+
+    fun resumeGpsWorkout(syncToWatch: Boolean): Map<String, Any?> {
+        val res = gpsTracker.resume()
+        val state = res["state"] as? Map<*, *>
+        val sportId = (state?.get("sportId") as? Number)?.toInt() ?: 1
+        val dur = (state?.get("durationSec") as? Number)?.toInt() ?: 0
+        if (syncToWatch) {
+            serviceScope.launch {
+                bleManager.sendHealthControlPacket(GtsHealthPackets.buildWorkoutPauseResume(false, sportId, dur), "GPS Resume FD 33")
+            }
+        }
+        return res
+    }
+
+    fun stopGpsWorkout(syncToWatch: Boolean): Map<String, Any?> {
+        gpsTickJob?.cancel()
+        gpsTickJob = null
+        val res = gpsTracker.stop()
+        val workout = res["workout"] as? Map<*, *>
+        val sportId = (workout?.get("sportId") as? Number)?.toInt() ?: 1
+        if (syncToWatch) {
+            serviceScope.launch {
+                bleManager.sendHealthControlPacket(GtsHealthPackets.buildWorkoutControl(false, sportId), "GPS Workout Stop")
+            }
+        }
+        if (!findPhoneController.isRinging) {
+            demoteFromForeground()
+        }
+        return res
     }
 
     fun stopFindPhoneAlarm() {
@@ -276,7 +383,7 @@ class GtsForegroundService : Service() {
                 promoteToForeground("SOLIS · Kadran aktarılıyor (%$pct)…")
             }
             "complete", "error", "idle" -> {
-                if (!findPhoneController.isRinging) {
+                if (!findPhoneController.isRinging && (!::gpsTracker.isInitialized || !gpsTracker.isActive)) {
                     demoteFromForeground()
                 }
             }
@@ -396,16 +503,20 @@ class GtsForegroundService : Service() {
     }
 
     @Synchronized
-    private fun promoteToForeground(text: String) {
+    private fun promoteToForeground(text: String, includeLocation: Boolean = false) {
         try {
             val notification = buildNotification(text)
-            if (!isForegroundActive) {
+            if (!isForegroundActive || includeLocation) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    var types = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+                    if (includeLocation) {
+                        types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+                    }
                     startForeground(
                         NOTIFICATION_ID,
                         notification,
-                        ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
-                            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+                        types,
                     )
                 } else {
                     startForeground(NOTIFICATION_ID, notification)

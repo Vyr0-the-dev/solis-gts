@@ -220,5 +220,35 @@ class GtsHealthPacketsTest {
         assertEquals(listOf(118, 134, 156, 168), w.hrSamples)
     }
 
+    @Test
+    fun standingDisplaySportsActiveSportAndStressDeleteCodecs() {
+        assertEquals("3f0102", GtsHealthPackets.buildSyncStandingTime3F().toHex())
+        assertEquals("440c", GtsHealthPackets.buildDeleteMoodStressData44().toHex())
+        assertEquals("fd77aa", GtsHealthPackets.buildQueryDisplaySportsFd77().toHex())
+        assertTrue(GtsHealthPackets.isStandingSyncDone3F(byteArrayOf(0x3F, 0x01, 0xFA.toByte())))
+
+        // Standing RX: 2026-12-06, 09:15 dur=12min, 10:30 dur=8min
+        val standFrame = byteArrayOf(0x3F, 0x01, 0x02, 0x07, 0xEA.toByte(), 12, 6, 9, 15, 0, 12, 10, 30, 0, 8)
+        val standing = GtsHealthPackets.parseStandingOffline3F(standFrame)
+        assertEquals(2, standing.size)
+        assertEquals("20261206", standing[0].dateKey)
+        assertEquals(9 * 60 + 15, standing[0].startMinute)
+        assertEquals(12, standing[0].durationMin)
+
+        val active = GtsHealthPackets.parseCurrentSportFdAA(byteArrayOf(0xFD.toByte(), 0xAA.toByte(), 0x11, 5))
+        assertEquals(true to 5, active)
+
+        val (done0, ids0) = GtsHealthPackets.parseDisplaySportsFd77Frame(byteArrayOf(0xFD.toByte(), 0x77, 0x00, 0x00, 0x03, 1, 3, 5))
+        assertEquals(false, done0)
+        assertEquals(listOf(1, 3, 5), ids0)
+        val (doneEnd, _) = GtsHealthPackets.parseDisplaySportsFd77Frame(byteArrayOf(0xFD.toByte(), 0x77, 0xFD.toByte()))
+        assertEquals(true, doneEnd)
+
+        val pkts = GtsHealthPackets.buildDisplaySportsWritePacketsFd55((1..17).toList())
+        assertEquals(2, pkts.size)
+        assertEquals(20, pkts[0].size)
+        assertEquals(5, pkts[1].size) // FD 55 01 + 2 remaining IDs
+    }
+
     private fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
 }

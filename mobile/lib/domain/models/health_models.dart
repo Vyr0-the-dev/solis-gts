@@ -268,6 +268,206 @@ class BreatheSampleRecord {
       );
 }
 
+class StandingSampleRecord {
+  const StandingSampleRecord({
+    required this.dateKey,
+    required this.startMinute,
+    required this.durationMin,
+  });
+
+  final String dateKey;
+  final int startMinute;
+  final int durationMin;
+
+  factory StandingSampleRecord.fromMap(Map<String, dynamic> map) => StandingSampleRecord(
+        dateKey: map['dateKey'] as String? ?? map['date_key'] as String? ?? '',
+        startMinute: (map['startMinute'] as num? ?? map['start_minute'] as num?)?.toInt() ?? 0,
+        durationMin: (map['durationMin'] as num? ?? map['duration_min'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class WeightSampleRecord {
+  const WeightSampleRecord({
+    required this.id,
+    required this.timestampMs,
+    required this.weightKg,
+    this.note = '',
+  });
+
+  final int id;
+  final int timestampMs;
+  final double weightKg;
+  final String note;
+
+  DateTime get dateTime => DateTime.fromMillisecondsSinceEpoch(timestampMs);
+
+  double computeBmi(int heightCm) {
+    final h = heightCm / 100.0;
+    if (h <= 0.5) return 0;
+    return weightKg / (h * h);
+  }
+
+  factory WeightSampleRecord.fromDbRow(Map<String, Object?> row) => WeightSampleRecord(
+        id: (row['id'] as num?)?.toInt() ?? 0,
+        timestampMs: (row['timestamp_ms'] as num?)?.toInt() ?? 0,
+        weightKg: (row['weight_kg'] as num?)?.toDouble() ?? 70.0,
+        note: (row['note'] as String?) ?? '',
+      );
+}
+
+class GpsTrackPointRecord {
+  const GpsTrackPointRecord({
+    required this.lat,
+    required this.lng,
+    required this.altitudeM,
+    required this.speedMps,
+    required this.accuracyM,
+    required this.timestampMs,
+    required this.cumDistanceM,
+  });
+
+  final double lat;
+  final double lng;
+  final double altitudeM;
+  final double speedMps;
+  final double accuracyM;
+  final int timestampMs;
+  final double cumDistanceM;
+
+  factory GpsTrackPointRecord.fromMap(Map<String, dynamic> m) => GpsTrackPointRecord(
+        lat: (m['lat'] as num?)?.toDouble() ?? 0,
+        lng: (m['lng'] as num?)?.toDouble() ?? 0,
+        altitudeM: (m['alt'] as num?)?.toDouble() ?? 0,
+        speedMps: (m['speed'] as num?)?.toDouble() ?? 0,
+        accuracyM: (m['acc'] as num?)?.toDouble() ?? 0,
+        timestampMs: (m['ts'] as num?)?.toInt() ?? 0,
+        cumDistanceM: (m['dist'] as num?)?.toDouble() ?? 0,
+      );
+
+  Map<String, dynamic> toMap() => {
+        'lat': lat,
+        'lng': lng,
+        'alt': altitudeM,
+        'speed': speedMps,
+        'acc': accuracyM,
+        'ts': timestampMs,
+        'dist': cumDistanceM,
+      };
+}
+
+class GpsKmSplitRecord {
+  const GpsKmSplitRecord({
+    required this.kmIndex,
+    required this.durationSec,
+    required this.paceSecPerKm,
+    required this.elevationGainM,
+    required this.avgHr,
+  });
+
+  final int kmIndex;
+  final int durationSec;
+  final int paceSecPerKm;
+  final double elevationGainM;
+  final int avgHr;
+
+  factory GpsKmSplitRecord.fromMap(Map<String, dynamic> m) => GpsKmSplitRecord(
+        kmIndex: (m['km'] as num?)?.toInt() ?? 1,
+        durationSec: (m['durationSec'] as num?)?.toInt() ?? 0,
+        paceSecPerKm: (m['paceSec'] as num?)?.toInt() ?? 0,
+        elevationGainM: (m['elevGainM'] as num?)?.toDouble() ?? 0,
+        avgHr: (m['avgHr'] as num?)?.toInt() ?? 0,
+      );
+
+  Map<String, dynamic> toMap() => {
+        'km': kmIndex,
+        'durationSec': durationSec,
+        'paceSec': paceSecPerKm,
+        'elevGainM': elevationGainM,
+        'avgHr': avgHr,
+      };
+}
+
+class GpsWorkoutRecord {
+  const GpsWorkoutRecord({
+    required this.id,
+    required this.sportId,
+    required this.title,
+    required this.startedAtMs,
+    required this.durationSec,
+    required this.distanceMeters,
+    required this.avgSpeedKmh,
+    required this.maxSpeedKmh,
+    required this.avgPaceSec,
+    required this.elevationGainM,
+    required this.calories,
+    required this.avgHr,
+    required this.maxHr,
+    required this.points,
+    required this.splits,
+  });
+
+  final String id;
+  final int sportId;
+  final String title;
+  final int startedAtMs;
+  final int durationSec;
+  final double distanceMeters;
+  final double avgSpeedKmh;
+  final double maxSpeedKmh;
+  final int avgPaceSec;
+  final double elevationGainM;
+  final int calories;
+  final int avgHr;
+  final int maxHr;
+  final List<GpsTrackPointRecord> points;
+  final List<GpsKmSplitRecord> splits;
+
+  double get distanceKm => distanceMeters / 1000.0;
+  DateTime get startTime => DateTime.fromMillisecondsSinceEpoch(startedAtMs);
+
+  String toGpxXml() {
+    final buf = StringBuffer()
+      ..writeln('<?xml version="1.0" encoding="UTF-8"?>')
+      ..writeln('<gpx version="1.1" creator="SOLIS GTS" xmlns="http://www.topografix.com/GPX/1/1">')
+      ..writeln('  <trk>')
+      ..writeln('    <name>${title.replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</name>')
+      ..writeln('    <trkseg>');
+    for (final pt in points) {
+      final iso = DateTime.fromMillisecondsSinceEpoch(pt.timestampMs, isUtc: true).toIso8601String();
+      buf.writeln(
+        '      <trkpt lat="${pt.lat.toStringAsFixed(6)}" lon="${pt.lng.toStringAsFixed(6)}"><ele>${pt.altitudeM.toStringAsFixed(1)}</ele><time>$iso</time></trkpt>',
+      );
+    }
+    buf
+      ..writeln('    </trkseg>')
+      ..writeln('  </trk>')
+      ..writeln('</gpx>');
+    return buf.toString();
+  }
+
+  factory GpsWorkoutRecord.fromDbRow(Map<String, Object?> row) {
+    final rawPts = jsonDecode((row['points_json'] as String?) ?? '[]') as List;
+    final rawSplits = jsonDecode((row['splits_json'] as String?) ?? '[]') as List;
+    return GpsWorkoutRecord(
+      id: (row['id'] as String?) ?? '',
+      sportId: (row['sport_id'] as num?)?.toInt() ?? 1,
+      title: (row['title'] as String?) ?? '',
+      startedAtMs: (row['started_at_ms'] as num?)?.toInt() ?? 0,
+      durationSec: (row['duration_sec'] as num?)?.toInt() ?? 0,
+      distanceMeters: (row['distance_m'] as num?)?.toDouble() ?? 0,
+      avgSpeedKmh: (row['avg_speed_kmh'] as num?)?.toDouble() ?? 0,
+      maxSpeedKmh: (row['max_speed_kmh'] as num?)?.toDouble() ?? 0,
+      avgPaceSec: (row['avg_pace_sec'] as num?)?.toInt() ?? 0,
+      elevationGainM: (row['elev_gain_m'] as num?)?.toDouble() ?? 0,
+      calories: (row['calories'] as num?)?.toInt() ?? 0,
+      avgHr: (row['avg_hr'] as num?)?.toInt() ?? 0,
+      maxHr: (row['max_hr'] as num?)?.toInt() ?? 0,
+      points: rawPts.whereType<Map>().map((e) => GpsTrackPointRecord.fromMap(Map<String, dynamic>.from(e))).toList(),
+      splits: rawSplits.whereType<Map>().map((e) => GpsKmSplitRecord.fromMap(Map<String, dynamic>.from(e))).toList(),
+    );
+  }
+}
+
 class HrZoneDistribution {
   const HrZoneDistribution({
     required this.z1WarmupSec,

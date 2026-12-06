@@ -409,6 +409,23 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                 }
             }
+            "syncMusicVolume" -> {
+                val vol = (call.argument<Number>("volumePercent"))?.toInt()
+                val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                val computedPct = vol ?: if (audio != null) {
+                    val maxV = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                    val curV = audio.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, maxV)
+                    ((curV * 100.0) / maxV).toInt().coerceIn(0, 100)
+                } else 50
+                activityScope.launch {
+                    try {
+                        val svc = ensureService()
+                        replyOnMain(result, svc.bleManager.pushMusicVolume(computedPct, 100))
+                    } catch (e: Exception) {
+                        replyOnMain(result, mapOf("ok" to false, "error" to (e.message ?: "Volume sync failed")))
+                    }
+                }
+            }
             "savePhotoToGallery" -> {
                 val path = call.argument<String>("path").orEmpty()
                 activityScope.launch {
@@ -690,6 +707,102 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                 }
             }
+            "queryCurrentSport" -> {
+                activityScope.launch {
+                    try {
+                        val svc = ensureService()
+                        replyOnMain(result, svc.bleManager.queryCurrentSport())
+                    } catch (e: Exception) {
+                        replyOnMain(result, mapOf("ok" to false, "error" to (e.message ?: "Current sport query failed")))
+                    }
+                }
+            }
+            "queryDisplaySports" -> {
+                activityScope.launch {
+                    try {
+                        val svc = ensureService()
+                        replyOnMain(result, svc.bleManager.queryDisplaySports())
+                    } catch (e: Exception) {
+                        replyOnMain(result, mapOf("ok" to false, "error" to (e.message ?: "Display sports query failed")))
+                    }
+                }
+            }
+            "setDisplaySports" -> {
+                val ids = (call.argument<List<*>>("sportIds") ?: emptyList<Any>())
+                    .mapNotNull { (it as? Number)?.toInt() }
+                activityScope.launch {
+                    try {
+                        val svc = ensureService()
+                        replyOnMain(result, svc.bleManager.setDisplaySports(ids))
+                    } catch (e: Exception) {
+                        replyOnMain(result, mapOf("ok" to false, "error" to (e.message ?: "Display sports update failed")))
+                    }
+                }
+            }
+            "deleteWatchStressHistory" -> {
+                activityScope.launch {
+                    try {
+                        val svc = ensureService()
+                        replyOnMain(result, svc.bleManager.deleteWatchStressHistory())
+                    } catch (e: Exception) {
+                        replyOnMain(result, mapOf("ok" to false, "error" to (e.message ?: "Stress history delete failed")))
+                    }
+                }
+            }
+            "startGpsWorkout" -> {
+                val sportId = (call.argument<Number>("sportId"))?.toInt() ?: 1
+                val weightKg = (call.argument<Number>("weightKg"))?.toDouble() ?: 70.0
+                val syncToWatch = call.argument<Boolean>("syncToWatch") ?: true
+                activityScope.launch {
+                    try {
+                        val svc = ensureService()
+                        replyOnMain(result, svc.startGpsWorkout(sportId, weightKg, syncToWatch))
+                    } catch (e: Exception) {
+                        replyOnMain(result, mapOf("ok" to false, "error" to (e.message ?: "GPS workout start failed")))
+                    }
+                }
+            }
+            "pauseGpsWorkout" -> {
+                val syncToWatch = call.argument<Boolean>("syncToWatch") ?: true
+                activityScope.launch {
+                    try {
+                        val svc = ensureService()
+                        replyOnMain(result, svc.pauseGpsWorkout(syncToWatch))
+                    } catch (e: Exception) {
+                        replyOnMain(result, mapOf("ok" to false, "error" to (e.message ?: "GPS workout pause failed")))
+                    }
+                }
+            }
+            "resumeGpsWorkout" -> {
+                val syncToWatch = call.argument<Boolean>("syncToWatch") ?: true
+                activityScope.launch {
+                    try {
+                        val svc = ensureService()
+                        replyOnMain(result, svc.resumeGpsWorkout(syncToWatch))
+                    } catch (e: Exception) {
+                        replyOnMain(result, mapOf("ok" to false, "error" to (e.message ?: "GPS workout resume failed")))
+                    }
+                }
+            }
+            "stopGpsWorkout" -> {
+                val syncToWatch = call.argument<Boolean>("syncToWatch") ?: true
+                activityScope.launch {
+                    try {
+                        val svc = ensureService()
+                        replyOnMain(result, svc.stopGpsWorkout(syncToWatch))
+                    } catch (e: Exception) {
+                        replyOnMain(result, mapOf("ok" to false, "error" to (e.message ?: "GPS workout stop failed")))
+                    }
+                }
+            }
+            "getGpsWorkoutState" -> {
+                val svc = bleService
+                if (svc != null) {
+                    result.success(svc.gpsTracker.snapshot(includePoints = true))
+                } else {
+                    result.success(mapOf("isActive" to false, "isPaused" to false, "points" to emptyList<Any>()))
+                }
+            }
             "healthConnectStatus" -> {
                 activityScope.launch {
                     try {
@@ -897,6 +1010,17 @@ class MainActivity : FlutterFragmentActivity() {
             "setWristHand" -> {
                 val isLeft = call.argument<Boolean>("isLeftHand") ?: true
                 sendHealthPacket(GtsSettingsPackets.buildWristHandDE(isLeft), "Wrist Hand (0xDE)", result)
+            }
+            "setActiveWatchFace" -> {
+                val slotIndex = (call.argument<Number>("slotIndex"))?.toInt() ?: 1
+                activityScope.launch {
+                    try {
+                        val svc = ensureService()
+                        replyOnMain(result, svc.bleManager.setActiveWatchFace(slotIndex))
+                    } catch (e: Exception) {
+                        replyOnMain(result, mapOf("ok" to false, "error" to (e.message ?: "Switch watchface failed")))
+                    }
+                }
             }
             else -> result.notImplemented()
         }
